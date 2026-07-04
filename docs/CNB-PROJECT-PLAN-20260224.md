@@ -309,14 +309,20 @@ cnb-project/
 ### ~~Configurator Sessions 1–5~~ ✓ COMPLETE
 - Architecture + build, unit tests (75→193), UI fixes, per-shape overlap, stem thickness, Krzywinski palette, SVG import rewrite, type system, coordinate scaling fix
 
-### Phase 4: Inkscape Extension Update (1 session)
+### ~~Phase 4: Inkscape Extension Update~~ ✓ COMPLETE (shipped prior to 2026-07-04)
 
 **Goal:** Add `data-lilypond-*` attributes to SVG output.
 
-- [ ] Add `data-lilypond-notehead` attribute to `#notehead` element
-- [ ] Add `data-lilypond-hollow` attribute to `#hollow` element
-- [ ] Add checkbox "Include LilyPond path data" in extension UI
-- [ ] Tests and README update
+Shipped: the `data-lilypond-notehead` / `data-lilypond-hollow` / `data-lilypond-glyph`
+attribute set, plus the opt-out "Include LilyPond path data" checkbox in the
+extension UI, are all live in `music_glyph_toolkit.py` and documented in that
+repo's `README.md` ("LilyPond Path Data Attributes" section), backed by the
+87+22 test suite.
+
+- [x] Add `data-lilypond-notehead` attribute to `#notehead` element
+- [x] Add `data-lilypond-hollow` attribute to `#hollow` element
+- [x] Add checkbox "Include LilyPond path data" in extension UI
+- [x] Tests and README update
 
 ### Phase 5: Engine Accessible Color Support (1 session)
 

@@ -11,6 +11,7 @@ This toolkit standardizes musical assets by applying strict mathematical coordin
 * **Intelligent Stem Anchoring:** Automatically attaches stems (as `<rect>` elements) to the exact visual `minY at maxX` (Top-Right) and `maxY at minX` (Bottom-Left) of the notehead curve. Stems can be repositioned in Inkscape before export.
 * **Standard Stem Height:** 350 units (3.5 semitones), matching standard engraving proportions.
 * **Dynamic Stem Width:** Calculated based on standard typographic rules: `max(Height/9, 20 units)`. This ensures stems are never thinner than a standard staff line, even for tall cluster chords.
+* **Stemless Notehead Support:** Uncheck the "Stem placemarkers" option to process noteheads with no stems at all, for semibreves, breves, and other stemless notation.
 * **Strict MCLZ Path Conversion:** Automatically normalizes messy SVG outputs (translating `S`, `Q`, `T`, `A`, `H`, `V` commands) into strictly absolute `M` (Move), `L` (Line), `C` (Cubic Bezier), and `Z` (ClosePath) coordinates.
 * **LilyPond Export:** Generates a `.ly` Scheme file with `\version` header, path coordinates scaled to staff-space units (/100), Y-axis inverted, and stem attachment point defines.
 * **Export Validation:** The LilyPond exporter validates that all paths use strict M/C/L/Z commands and that noteheads are centered at the origin before exporting.
@@ -40,6 +41,7 @@ Inkscape Python extensions do not have access to your system's typography engine
 3. Open the Object Properties (`Ctrl+Shift+O`) and set the ID of the main shape to `notehead`. If you have a cutout, set its ID to `hollow`.
 4. Run the extension, select the **Notehead Formatter** tab, ensure the Action is set to **Update SVG Canvas**, input the desired height in semitones, and click Apply.
 5. The tool generates stem rectangles (`stem-up` and `stem-down`) automatically. You can reposition these in Inkscape before exporting.
+6. For stemless noteheads (semibreves, breves, and other whole-note-style notation), uncheck **Stem placemarkers** before applying. No stem rectangles are generated, and the semitone guidelines and full-view bounds are computed from the notehead geometry alone.
 
 ### Mode 2: General Glyph (Clefs, Rests, Accidentals)
 1. Draw your glyph and convert to a path. Union multiple paths if needed.
@@ -201,3 +203,21 @@ python -m pytest tests/test_integration.py -v -k "LilyPond"
 ```
 
 See `tests/README.md` for full setup instructions.
+
+## License
+
+This project's own original code is dedicated to the public domain under
+the [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)
+license — see the [`LICENSE`](LICENSE) file for the full legal text. To the
+extent possible under law, the author has waived all copyright and related
+or neighboring rights to this work.
+
+**Dependency note:** this extension is built on Inkscape's `inkex` Python
+library (`import inkex`), which is licensed **GPL v2+**. That dependency's
+own license is unaffected by this project's CC0 dedication — `inkex` and
+Inkscape itself remain GPL v2+, obtained separately by anyone running this
+extension. If this extension is ever bundled/redistributed together with
+`inkex` or Inkscape itself (rather than published as a standalone script
+that a user drops into their own existing Inkscape install), that combined
+distribution would need to satisfy GPL v2+'s terms — check this before any
+such bundling.
