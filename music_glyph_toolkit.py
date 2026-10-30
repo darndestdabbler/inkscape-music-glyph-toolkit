@@ -22,8 +22,11 @@ import os
 from inkex import PathElement
 
 
+# Optional user-drawn minim stem placemarkers (both or neither)
+MINIM_STEM_IDS = ('stem-minim-up', 'stem-minim-down')
+
 # IDs that the toolkit manages — used to skip during MCLZ normalization
-STEM_IDS = {'stem-up', 'stem-down'}
+STEM_IDS = {'stem-up', 'stem-down', *MINIM_STEM_IDS}
 GUIDELINES_LAYER_ID = 'guidelines-layer'
 FULL_VIEW_ID = 'full-view'
 
@@ -599,6 +602,47 @@ def format_scheme(commands, scale=0.01, decimals=4):
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
+#  Stem placemarker helpers
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def stem_attachment_point(x, y, width, height, up):
+    """Return the SVG point where a stem rect meets the notehead.
+
+    Bottom-centre of an up rect, top-centre of a down rect.
+    """
+    return (x + width / 2.0, y + height if up else y)
+
+
+def stem_define(name, point):
+    """Format an SVG point as a LilyPond define: /100, Y inverted."""
+    ax = round(point[0] * 0.01, 4)
+    ay = round(-point[1] * 0.01, 4)
+    return f"#(define {name} '({ax} . {ay}))"
+
+
+def minim_stem_pair(rects):
+    """Check the minim placemarkers found: both or neither.
+
+    Args:
+        rects: dict of minim stem id → (x, y, width, height) for the rects found.
+
+    Returns:
+        rects, unchanged, when both or neither are present.
+
+    Raises:
+        inkex.AbortExtension: naming the missing id when only one is present.
+    """
+    missing = [sid for sid in MINIM_STEM_IDS if sid not in rects]
+    if len(missing) == 1:
+        raise inkex.AbortExtension(
+            f"Missing minim stem placemarker: {missing[0]}.\n\n"
+            f"The minim pair needs both <rect id=\"{MINIM_STEM_IDS[0]}\"> and "
+            f"<rect id=\"{MINIM_STEM_IDS[1]}\">: draw the missing one, or delete the other."
+        )
+    return rects
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
 #  Validation helpers
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -732,7 +776,7 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         colors = []
         for elem in self.svg.descendants():
             eid = elem.get('id', '')
-            if eid in ('notehead', 'hollow', 'stem-up', 'stem-down'):
+            if eid in ('notehead', 'hollow') or eid in STEM_IDS:
                 style = elem.get('style', '')
                 colors.extend(parse_hex_color(style))
                 # Also check direct fill/stroke attributes
@@ -834,16 +878,15 @@ class MusicGlyphToolkit(inkex.EffectExtension):
                 'style': f'stroke:{color_b};stroke-width:{stroke_w};stroke-dasharray:{dash};stroke-opacity:0.8',
             })
 
-    def generate_full_view(self, tnw, tnh, stem_coords):
+    def generate_full_view(self, tnw, tnh, rects):
         """Create or update a <view> element whose viewBox encompasses all objects
         including stems, so a consuming program can optionally show everything.
-        
+
         Args:
             tnw: Target notehead/glyph width in SVG units.
             tnh: Target notehead/glyph height in SVG units.
-            stem_coords: dict with keys 'x_up', 'y_up', 'x_down', 'y_down',
-                         'w_stem' describing the stem rectangles, or None if
-                         no stems (glyph mode).
+            rects: list of (x, y, width, height) stem placemarker rects to
+                   include, empty if no stems (glyph mode).
         """
         svg = self.svg
         DEC_PLACES = self.options.round_decimals
@@ -854,18 +897,11 @@ class MusicGlyphToolkit(inkex.EffectExtension):
                 svg.remove(elem)
                 break
         
-        if stem_coords is not None:
-            # Compute extent that includes stems
-            x_left = min(-tnw / 2.0, stem_coords['x_down'])
-            x_right = max(tnw / 2.0, stem_coords['x_up'] + stem_coords['w_stem'])
-            y_top = min(-tnh / 2.0, stem_coords['y_up'])
-            y_bottom = max(tnh / 2.0, stem_coords['y_down'] + STEM_HEIGHT)
-        else:
-            # Glyph mode — no stems, just use the glyph dimensions
-            x_left = -tnw / 2.0
-            x_right = tnw / 2.0
-            y_top = -tnh / 2.0
-            y_bottom = tnh / 2.0
+        # Extent of the glyph box united with every stem rect
+        x_left = min([-tnw / 2.0] + [x for x, y, w, h in rects])
+        x_right = max([tnw / 2.0] + [x + w for x, y, w, h in rects])
+        y_top = min([-tnh / 2.0] + [y for x, y, w, h in rects])
+        y_bottom = max([tnh / 2.0] + [y + h for x, y, w, h in rects])
         
         full_w = x_right - x_left
         full_h = y_bottom - y_top
@@ -905,6 +941,12 @@ class MusicGlyphToolkit(inkex.EffectExtension):
             if elem.get('id') == stem_id:
                 return elem
         return None
+
+    def _read_rects(self, ids):
+        """Return {id: (x, y, width, height)} for the elements whose id is in ids."""
+        return {elem.get('id'): tuple(float(elem.get(a, '0'))
+                                      for a in ('x', 'y', 'width', 'height'))
+                for elem in self.svg.descendants() if elem.get('id') in ids}
 
     def _embed_lilypond_data(self, tab):
         """Embed pre-baked LilyPond path data as data- attributes on SVG elements.
@@ -1077,6 +1119,9 @@ class MusicGlyphToolkit(inkex.EffectExtension):
             if notehead.get(attr) is not None:
                 del notehead.attrib[attr]
 
+        # --- User-drawn minim stem rects stay in place but count in the bounds ---
+        rects = list(minim_stem_pair(self._read_rects(MINIM_STEM_IDS)).values())
+
         if self.options.stem_placemarkers:
             # --- Generate stems as rectangles ---
             SVG_NS = '{http://www.w3.org/2000/svg}'
@@ -1106,27 +1151,16 @@ class MusicGlyphToolkit(inkex.EffectExtension):
                         parent.remove(el)
                     layer.append(el)
 
-            # --- Semitone guidelines: notehead bbox + both stems ---
-            all_y_min = min(-tnh / 2.0, y_up)
-            all_y_max = max(tnh / 2.0, y_down + STEM_HEIGHT)
-            self.generate_guidelines(tnw, tnh, all_y_min, all_y_max,
-                                     show=self.options.show_guidelines)
+            rects += [(x_up, y_up, w_stem, STEM_HEIGHT),
+                      (x_down, y_down, w_stem, STEM_HEIGHT)]
 
-            # --- Full view encompassing stems ---
-            stem_coords = {
-                'x_up': x_up, 'y_up': y_up,
-                'x_down': x_down, 'y_down': y_down,
-                'w_stem': w_stem,
-            }
-            self.generate_full_view(tnw, tnh, stem_coords)
-
-        else:
-            # --- No stems (semibreve / breve) ---
-            # Semitone guidelines cover notehead only
-            self.generate_guidelines(tnw, tnh, -tnh / 2.0, tnh / 2.0,
-                                     show=self.options.show_guidelines)
-            # Full view covers notehead only
-            self.generate_full_view(tnw, tnh, stem_coords=None)
+        # --- Semitone guidelines and full view: notehead bbox + every stem rect ---
+        # (notehead only for stemless noteheads such as semibreves / breves)
+        all_y_min = min([-tnh / 2.0] + [y for x, y, w, h in rects])
+        all_y_max = max([tnh / 2.0] + [y + h for x, y, w, h in rects])
+        self.generate_guidelines(tnw, tnh, all_y_min, all_y_max,
+                                 show=self.options.show_guidelines)
+        self.generate_full_view(tnw, tnh, rects)
 
     def process_glyph(self):
         svg = self.svg
@@ -1208,7 +1242,7 @@ class MusicGlyphToolkit(inkex.EffectExtension):
                                  show=self.options.show_guidelines)
         
         # --- Full view (no stems in glyph mode) ---
-        self.generate_full_view(tnw, tnh, stem_coords=None)
+        self.generate_full_view(tnw, tnh, rects=[])
 
     def export_lilypond(self):
         """Export all path elements as LilyPond Scheme definitions.
@@ -1262,22 +1296,11 @@ class MusicGlyphToolkit(inkex.EffectExtension):
             clean_id = re.sub(r'[^a-zA-Z0-9-]', '-', eid).strip('-')
             
             if self.options.stem_placemarkers:
-                # Find stem-up and stem-down rect elements by ID
-                stem_up_elem = None
-                stem_down_elem = None
-                for elem in self.svg.descendants():
-                    sid = elem.get('id', '')
-                    if sid == 'stem-up':
-                        stem_up_elem = elem
-                    elif sid == 'stem-down':
-                        stem_down_elem = elem
-                
+                # Find all stem placemarker rects by ID
+                stem_rects = self._read_rects(STEM_IDS)
+
                 # Validate: if stems are expected but missing, error
-                missing = []
-                if stem_up_elem is None:
-                    missing.append('stem-up')
-                if stem_down_elem is None:
-                    missing.append('stem-down')
+                missing = [sid for sid in ('stem-up', 'stem-down') if sid not in stem_rects]
                 if missing:
                     raise inkex.AbortExtension(
                         f"Missing stem placemarker(s): {', '.join(missing)}.\n\n"
@@ -1287,27 +1310,15 @@ class MusicGlyphToolkit(inkex.EffectExtension):
                         "  • Re-run 'Update SVG Canvas' with 'Stem placemarkers' "
                         "checked to regenerate them."
                     )
-                
-                if stem_up_elem is not None:
-                    # Attachment point: center-x of rect, bottom edge (where stem meets notehead)
-                    su_x = float(stem_up_elem.get('x', '0'))
-                    su_y = float(stem_up_elem.get('y', '0'))
-                    su_w = float(stem_up_elem.get('width', '0'))
-                    su_h = float(stem_up_elem.get('height', '0'))
-                    ax = round((su_x + su_w / 2.0) * 0.01, 4)
-                    ay = round(-(su_y + su_h) * 0.01, 4)  # negate Y for LilyPond
-                    var_stem_up = f"{clean_base}-{clean_id}-stem-up"
-                    out_lines.append(f"#(define {var_stem_up} '({ax} . {ay}))")
-                    
-                if stem_down_elem is not None:
-                    # Attachment point: center-x of rect, top edge (where stem meets notehead)
-                    sd_x = float(stem_down_elem.get('x', '0'))
-                    sd_y = float(stem_down_elem.get('y', '0'))
-                    sd_w = float(stem_down_elem.get('width', '0'))
-                    ax = round((sd_x + sd_w / 2.0) * 0.01, 4)
-                    ay = round(-sd_y * 0.01, 4)  # negate Y for LilyPond
-                    var_stem_down = f"{clean_base}-{clean_id}-stem-down"
-                    out_lines.append(f"#(define {var_stem_down} '({ax} . {ay}))")
+                minim_stem_pair({sid: stem_rects[sid] for sid in MINIM_STEM_IDS
+                                 if sid in stem_rects})
+
+                # Attachment points where each stem meets the notehead,
+                # the minim pair (if drawn) beside the regular one
+                for sid in ('stem-up', 'stem-down') + MINIM_STEM_IDS:
+                    if sid in stem_rects:
+                        point = stem_attachment_point(*stem_rects[sid], up=sid.endswith('-up'))
+                        out_lines.append(stem_define(f"{clean_base}-{clean_id}-{sid}", point))
             
             out_lines.append("")
 

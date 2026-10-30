@@ -30,6 +30,9 @@ from music_glyph_toolkit import (
     _cubic_axis_extremes,
     path_extreme_points,
     parse_semitones,
+    stem_attachment_point,
+    stem_define,
+    minim_stem_pair,
 )
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -1241,3 +1244,48 @@ class TestParseSemitones:
         with pytest.raises(Exception, match=r"Target Height: 60\.0 is out of range\. "
                                             r"Please enter a value between 0\.5 and 50\.0"):
             parse_semitones("60", "Target Height", 0.5, 50.0)
+
+
+class TestStemAttachmentPoint:
+    """stem_attachment_point: where a stem rect meets the notehead (SVG units)."""
+
+    def test_up_is_bottom_centre(self):
+        assert stem_attachment_point(80.0, -340.0, 20.0, 350.0, up=True) == (90.0, 10.0)
+
+    def test_down_is_top_centre(self):
+        assert stem_attachment_point(-100.0, 15.0, 20.0, 350.0, up=False) == (-90.0, 15.0)
+
+
+class TestStemDefine:
+    """stem_define: SVG point → LilyPond define, /100 with Y inverted."""
+
+    def test_scaling_and_y_inversion(self):
+        assert stem_define("nh-notehead-stem-minim-up", (90.0, 10.0)) == \
+            "#(define nh-notehead-stem-minim-up '(0.9 . -0.1))"
+
+    def test_negative_svg_y_becomes_positive(self):
+        assert stem_define("nh-notehead-stem-minim-down", (-90.0, -15.0)) == \
+            "#(define nh-notehead-stem-minim-down '(-0.9 . 0.15))"
+
+    def test_rounds_to_four_places(self):
+        assert stem_define("s", (12.345678, -98.76543)) == "#(define s '(0.1235 . 0.9877))"
+
+
+class TestMinimStemPair:
+    """minim_stem_pair: the minim placemarkers are both present or both absent."""
+
+    def test_both_present(self):
+        rects = {'stem-minim-up': (80.0, -340.0, 20.0, 350.0),
+                 'stem-minim-down': (-100.0, 15.0, 20.0, 350.0)}
+        assert minim_stem_pair(rects) == rects
+
+    def test_both_absent(self):
+        assert minim_stem_pair({}) == {}
+
+    def test_missing_down_raises_naming_it(self):
+        with pytest.raises(Exception, match=r"Missing minim stem placemarker: stem-minim-down\."):
+            minim_stem_pair({'stem-minim-up': (80.0, -340.0, 20.0, 350.0)})
+
+    def test_missing_up_raises_naming_it(self):
+        with pytest.raises(Exception, match=r"Missing minim stem placemarker: stem-minim-up\."):
+            minim_stem_pair({'stem-minim-down': (-100.0, 15.0, 20.0, 350.0)})
