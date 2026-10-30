@@ -70,9 +70,9 @@
     {
       "number": 4,
       "title": "Minim stem anchors",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-10-30T07:20:11.616000-04:00",
-      "completedAt": null,
+      "completedAt": "2026-10-30T07:26:07.978000-04:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
