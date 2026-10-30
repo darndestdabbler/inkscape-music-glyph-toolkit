@@ -45,7 +45,7 @@ tag from `version.json` and pushes it to origin.
   and `project-guidance.md` / `lessons-*.md` describe the retired v1
   `python -m ai_router` workflow.
 - One open cross-repo item owned here: minim-specific stem anchors
-  (`data-stem-minim-*`), recorded in the engine's
+  (a second stem-placemarker pair), recorded in the engine's
   `docs/planning/configurator-coordination-backlog.md` §4.
 
 ## 4. Work (sessions 3 onward)
@@ -64,9 +64,12 @@ tag from `version.json` and pushes it to origin.
    `tests/README.md` and `project-plan.md`.
 
 **T2 — Minim stem anchors.**
-1. Emit `data-stem-minim-up-x/y` and `data-stem-minim-down-x/y` when a second
-   placemarker pair (`stem-minim-up`, `stem-minim-down`) is present; document
-   the contract in the README's data-attribute table.
+1. Accept a second placemarker pair (`<rect id="stem-minim-up">`,
+   `<rect id="stem-minim-down">`) treated like the regular stem rects, and
+   export it as `.ly` defines; document it in the README. (Amended
+   2026-10-30: rects, not `data-stem-minim-*` attributes, because the
+   Configurator's importer reads stem anchors from the rects; see
+   project-plan §0.4.)
 2. Unit tests for presence, absence and Y-inversion.
 
 **T3 — Documentation and guidance cleanup.** `Policy: fast`.

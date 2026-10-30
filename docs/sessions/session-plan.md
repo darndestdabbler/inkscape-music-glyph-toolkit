@@ -130,10 +130,14 @@ second suite.
 1. Register.
 2. In `test_integration.py`, point `FIXTURES_INPUT` at `tests/` (the
    fixtures stay where they are) and `sys.path` at the file's own
-   directory, and open every file with `encoding="utf-8"`. Tier 2 skips
-   with a reason that says `inkex` is importable only from Inkscape's own
-   Python; its references are not frozen (§0.4), and the module docstring
-   says so. Add `requirements-dev.txt` naming `pytest`.
+   directory, fix every other path built from `TEST_DIR` and `".."` (the
+   source-file reads near lines 259, 269 and 437 still point at the
+   repository's parent), and open every file with `encoding="utf-8"`.
+   Tier 2 skips with a stated reason when `inkex` is not importable **or**
+   its expected references are missing: `inkex` is on PyPI (1.4.1), so a
+   machine that installs it must not run comparisons against references
+   that were never frozen (§0.4). The module docstring says so. Add
+   `requirements-dev.txt` naming `pytest`.
 3. Add tests for `parse_semitones` to `test_music_glyph_toolkit.py`: a
    valid value, a non-numeric value and an out-of-range value, the last two
    raising with their messages.
@@ -158,24 +162,27 @@ with no environment variables set is green, Tier 2 reported as skipped.
 **Why.** The one open cross-repo item owned here (the engine's
 `configurator-coordination-backlog.md` §4): the SVG contract has one stem
 placemarker pair, so minim anchors cannot differ from crotchet anchors. The
-Configurator's plan reads them as `data-stem-minim-*` attributes in SVG
-units (project plan §0.4).
+minim pair travels the way the regular pair does, as rects the
+Configurator's importer reads (project plan §0.4, amended after Session 2):
+no `data-stem-minim-*` attributes.
 
 1. Register.
-2. In `music_glyph_toolkit.py`: when the user has drawn
-   `<rect id="stem-minim-up">` and `<rect id="stem-minim-down">`, "Update
-   SVG Canvas" leaves both rects in place and sets
-   `data-stem-minim-up-x/y` (bottom-centre of the up rect) and
-   `data-stem-minim-down-x/y` (top-centre of the down rect) on
-   `#notehead`; with neither rect it removes any stale `data-stem-minim-*`;
-   with only one it aborts naming the missing one. Export validation
-   accepts the two rects, and the `.ly` export adds `-stem-minim-up` /
-   `-stem-minim-down` defines (`/100`, Y inverted). The attachment points
-   and the define lines come from pure functions.
+2. In `music_glyph_toolkit.py`: treat `<rect id="stem-minim-up">` and
+   `<rect id="stem-minim-down">` as placemarkers like `stem-up`/`stem-down`
+   (add them where `STEM_IDS` is consulted, so "Update SVG Canvas" keeps
+   them in place, never normalizes them as geometry and never exports them
+   as paths, while still counting them in the full-view bounds); with only
+   one of the pair present, abort naming the missing one. Export validation
+   accepts the pair, and the `.ly` export adds `-stem-minim-up` /
+   `-stem-minim-down` defines beside the existing stem defines
+   (bottom-centre of the up rect, top-centre of the down rect, `/100`, Y
+   inverted). The attachment points and the define lines come from pure
+   functions.
 3. In `test_music_glyph_toolkit.py`, tests named after those functions for
    presence, absence, a half pair and Y inversion.
-4. README: the four attributes in the data-attribute table, and a workflow
-   step for drawing the minim pair after the first "Update SVG Canvas".
+4. README: the minim pair in the contract section (rect ids and how the
+   point is taken from each), and a workflow step for drawing the pair
+   after the first "Update SVG Canvas".
 
 **Non-goals.** Generating the minim rects automatically. Any change in the
 Configurator, which reads the attributes in its own Session 6.

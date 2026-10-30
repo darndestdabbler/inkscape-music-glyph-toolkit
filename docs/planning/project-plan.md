@@ -127,17 +127,23 @@ the Configurator's importer (`cnb/ui/svg-importer.js`) and session plan.
   decision most likely to change is the `data-*` SVG contract the
   Configurator reads — the regular stem anchors already moved once, from
   `data-stem-*` attributes to `#stem-up`/`#stem-down` rects. The open
-  question was how minim anchors travel. **Settled:** the Configurator's
-  own plan (its Session 6, step 4) commits to reading
-  `data-stem-minim-*` attributes into `anchors.minimUp`/`minimDown`, and
-  its importer already reads attribute points in native SVG units. So the
-  toolkit emits `data-stem-minim-up-x/y` and `data-stem-minim-down-x/y` on
-  `#notehead`, in SVG units, computed from user-drawn
-  `<rect id="stem-minim-up">` / `<rect id="stem-minim-down">` the same way
-  the importer reads the regular rects (bottom-centre of up, top-centre of
-  down). Y inversion applies only to the `.ly` export, which gains
-  matching `-stem-minim-up` / `-stem-minim-down` defines (`/100`, Y
-  inverted) beside the existing stem defines. T2 (§3) is worded to match.
+  question was how minim anchors travel. **Settled (amended by the
+  operator after Session 2, 2026-10-30): as rects, like the regular
+  stems.** The minim pair is user-drawn `<rect id="stem-minim-up">` /
+  `<rect id="stem-minim-down">`, and the rects themselves are the
+  contract: no `data-stem-minim-*` attributes. Session 2 had chosen
+  attributes because the Configurator's plan named them, but the code
+  points the other way: the Configurator's importer
+  (`cnb/ui/svg-importer.js`, `readStemRect`) reads the regular anchors
+  live from the rects (bottom-centre of up, top-centre of down) and keeps
+  `data-stem-*` only as a legacy fallback, and this toolkit deletes stale
+  `data-stem-*` attributes and computes its `.ly` stem points from the
+  rects at export time. Attributes for minims would revive the retired
+  mechanism and go stale whenever a rect is nudged. The Configurator's
+  Session 6 step 4 is amended to read the minim rects. Y inversion applies
+  only to the `.ly` export, which gains matching `-stem-minim-up` /
+  `-stem-minim-down` defines (`/100`, Y inverted) beside the existing stem
+  defines. T2 (§3) is worded to match.
 - **Deferred cuts, decided.**
   - *Clef/glyph management* stays deferred: General Glyph mode already
     normalizes any glyph, and *managing* glyphs (assigning them roles) is
@@ -219,7 +225,7 @@ Functionally complete for everything currently scoped:
   placeholder, and `project-guidance.md` / `lessons-*.md` describe the
   retired v1 `python -m ai_router` workflow.
 - **One open cross-repo item owned here:** minim-specific stem anchors
-  (`data-stem-minim-*`), recorded in the engine's
+  (a second stem-placemarker pair), recorded in the engine's
   `docs/planning/configurator-coordination-backlog.md` §4.
 
 There is no open bug in the extension's behaviour. The remaining work (§3)
@@ -278,20 +284,20 @@ environment variables set.
 ### T2 — Minim stem anchors
 1. When the user has drawn a second placemarker pair
    (`<rect id="stem-minim-up">`, `<rect id="stem-minim-down">`), "Update
-   SVG Canvas" leaves the rects in place and sets
-   `data-stem-minim-up-x/y` and `data-stem-minim-down-x/y` on `#notehead`,
-   in SVG units (bottom-centre of the up rect, top-centre of the down
-   rect); with neither rect it removes any stale `data-stem-minim-*`; with
-   only one it aborts naming the missing one. Export validation accepts the
-   two rects, and the `.ly` export adds `-stem-minim-up` /
-   `-stem-minim-down` defines (`/100`, Y inverted). The point and define
-   computations are pure functions.
+   SVG Canvas" keeps both rects in place as placemarkers, treated like
+   `stem-up`/`stem-down` (never normalized as geometry, never exported as
+   paths); with only one it aborts naming the missing one. No `data-*`
+   attribute is written for them. Export validation accepts the two rects,
+   and the `.ly` export adds `-stem-minim-up` / `-stem-minim-down` defines
+   (bottom-centre of the up rect, top-centre of the down rect, `/100`, Y
+   inverted). The point and define computations are pure functions.
 2. Unit tests for presence, absence, a half pair and Y inversion; the
-   README's data-attribute table and workflow document the pair.
+   README's contract section and workflow document the pair.
 
 **Key deliverable:** the open cross-repo item in the engine's
-`configurator-coordination-backlog.md` §4 is answered, in the form the
-Configurator's own plan reads (`data-stem-minim-*`, §0.4).
+`configurator-coordination-backlog.md` §4 is answered, as rects the
+Configurator's importer reads the same way it reads the regular stems
+(§0.4).
 
 ### T3 — Documentation and guidance cleanup (`Policy: fast`)
 1. Replace the placeholder `lessons-learned.md` with real lessons harvested
