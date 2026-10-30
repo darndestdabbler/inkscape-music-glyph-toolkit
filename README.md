@@ -4,6 +4,15 @@ A professional Inkscape extension designed to bridge the gap between visual vect
 
 This toolkit standardizes musical assets by applying strict mathematical coordinate translations, proportional semitone-based scaling, absolute path conversion, and direct code generation.
 
+**Status:** 1.0.0 — complete for its scope. The SVGs it produces are made for the [Chromatic Notation Configurator](https://github.com/darndestdabbler/chromatic-notation-configurator), which imports them as noteheads and glyphs.
+
+## Known limitations
+
+* **Inkscape is required.** The toolkit runs only as an Inkscape extension; it has no standalone command line.
+* **Text must be converted to paths.** The extension cannot read text or unconverted shapes (see [Pre-Requisites & Safety](#pre-requisites--safety)).
+* **Attributes go stale after manual edits.** The `data-lilypond-*` attributes reflect the paths as of the last **Update SVG Canvas**; edit a path by hand and they are out of date until you run the extension again.
+* **Tier 2 tests need Inkscape's Python.** They require an importable `inkex` (and frozen references in `tests/expected/`), and skip otherwise. See [Testing](#testing).
+
 ## Features
 
 * **Multi-Tabbed Interface:** Choose between dedicated `Notehead` processing or `General Glyph` (Clefs, Time Signatures) formatting, with always-visible export settings below.
