@@ -23,8 +23,9 @@ variables set, the README's claims match the code, and a 1.0.0 tag exists.
 One module: the repository itself. It runs inside the user's Inkscape as an
 extension (`music_glyph_toolkit.inx` + `music_glyph_toolkit.py`), reaches no
 database, and is handed over as those two files copied into the Inkscape user
-extensions folder. The release is an annotated `v1.0.0` tag
-(`packaging: release: tag`), published by the operator pushing the tag.
+extensions folder. The release is a source archive plus an annotated
+`v1.0.0` tag: the release session runs the declared `pack`, then creates the
+tag from `version.json` and pushes it to origin.
 
 ## 3. State on 2026-10-30
 
@@ -78,9 +79,16 @@ extensions folder. The release is an annotated `v1.0.0` tag
    attributes go stale after manual edits until re-run), and a link to the
    Configurator for what the SVGs are for.
 
-**Packaging** — writes `packaging:` with `release: tag` into `dabbler.yaml`
-and does nothing else (the framework reserves that block for a session of its
-own).
+T3 also adds a root `version.json` reading `{ "version": "1.0.0" }`; the
+release reads its version and tag from it.
+
+**Packaging** — writes the `packaging:` block into `dabbler.yaml` and does
+nothing else: a `pack` with no `push`, whose artifact is a source archive,
+`argv: ["git", "archive", "--format=zip",
+"--output={output}/inkscape-music-glyph-toolkit-1.0.0.zip", "HEAD"]`. Check it
+with `dabbler packaging --rehearse`. (`release: tag` is not usable here: in
+Dabbler 3.27.0 it validates the orchestration repository's own manifests and
+names a `vsix-v*` tag.)
 
 **Release 1.0.0** — `### Session N: Release 1.0.0 (release: 1.0.0)`, no steps.
 A major version: this is the first release.
