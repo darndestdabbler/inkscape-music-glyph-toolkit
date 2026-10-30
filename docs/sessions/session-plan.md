@@ -116,3 +116,117 @@ starting with the skeleton session.
 
 > Do NOT hand-author `sessions.json`. The first `session start`
 > bootstraps it from this plan — state files are the writers' job.
+
+### Session 3: The integration suite runs from a clean clone
+
+**Why.** `test_integration.py` moved from `tests/` to the root without its
+paths: it looks for `tests/fixtures/input/` (the SVGs sit in `tests/`) and
+puts the repository's *parent* on `sys.path`, and it opens files without
+`encoding="utf-8"`, so it fails on a cp1252 console. It is also the only
+suite that proves the `.ly` export (project plan §0.4). This session stands
+in for the skeleton: there are no projects to write, and it declares the
+second suite.
+
+1. Register.
+2. In `test_integration.py`, point `FIXTURES_INPUT` at `tests/` (the
+   fixtures stay where they are) and `sys.path` at the file's own
+   directory, and open every file with `encoding="utf-8"`. Tier 2 skips
+   with a reason that says `inkex` is importable only from Inkscape's own
+   Python; its references are not frozen (§0.4), and the module docstring
+   says so. Add `requirements-dev.txt` naming `pytest`.
+3. Add tests for `parse_semitones` to `test_music_glyph_toolkit.py`: a
+   valid value, a non-numeric value and an out-of-range value, the last two
+   raising with their messages.
+4. Declare `test_integration.py` in `dabbler.yaml` as a second suite,
+   `toolkit-integration` (`command: python -m pytest -q test_integration.py`
+   — without `-X utf8`, so the run of record proves the encoding fix —
+   `expensive: true`, `whole_at_close: true`, `runs_whole: true`), and
+   replace the comment that says it is not declared. Correct
+   `tests/README.md` to the real layout and commands, and drop the
+   hard-coded test counts there and in `README.md` in favour of what each
+   tier covers.
+
+**Non-goals.** Freezing Tier 2 references. Any change to
+`music_glyph_toolkit.py`.
+
+**Tests.** The run of record runs both suites, `toolkit-unit` and
+`toolkit-integration`, whole; `python -m pytest` from the repository root
+with no environment variables set is green, Tier 2 reported as skipped.
+
+### Session 4: Minim stem anchors
+
+**Why.** The one open cross-repo item owned here (the engine's
+`configurator-coordination-backlog.md` §4): the SVG contract has one stem
+placemarker pair, so minim anchors cannot differ from crotchet anchors. The
+Configurator's plan reads them as `data-stem-minim-*` attributes in SVG
+units (project plan §0.4).
+
+1. Register.
+2. In `music_glyph_toolkit.py`: when the user has drawn
+   `<rect id="stem-minim-up">` and `<rect id="stem-minim-down">`, "Update
+   SVG Canvas" leaves both rects in place and sets
+   `data-stem-minim-up-x/y` (bottom-centre of the up rect) and
+   `data-stem-minim-down-x/y` (top-centre of the down rect) on
+   `#notehead`; with neither rect it removes any stale `data-stem-minim-*`;
+   with only one it aborts naming the missing one. Export validation
+   accepts the two rects, and the `.ly` export adds `-stem-minim-up` /
+   `-stem-minim-down` defines (`/100`, Y inverted). The attachment points
+   and the define lines come from pure functions.
+3. In `test_music_glyph_toolkit.py`, tests named after those functions for
+   presence, absence, a half pair and Y inversion.
+4. README: the four attributes in the data-attribute table, and a workflow
+   step for drawing the minim pair after the first "Update SVG Canvas".
+
+**Non-goals.** Generating the minim rects automatically. Any change in the
+Configurator, which reads the attributes in its own Session 6.
+
+**Tests.** The run of record runs `toolkit-unit` and
+`toolkit-integration` whole; the new tests are in `toolkit-unit`.
+
+### Session 5: Documentation and guidance cleanup
+
+Policy: fast
+
+**Why.** `docs/planning/lessons-learned.md` still holds the v1 template
+placeholder, `project-guidance.md` and `lessons-*.md` describe the retired
+v1 `python -m ai_router` workflow, and the README has no status line or
+list of known limitations.
+
+1. Register.
+2. Replace the placeholder `lessons-learned.md` with real lessons
+   harvested from `docs/session-sets/001-docs-reconciliation/change-log.md`,
+   or delete it with `lessons-archive.md` and `project-guidance.md` if
+   nothing durable remains; remove the v1 `ai_router` instructions from
+   whatever is kept, and fix any link to a deleted file.
+   `docs/session-sets/` stays as read-only history.
+3. README: a "Status" line (1.0.0, complete for its scope), a "Known
+   limitations" list (Inkscape required; text must be converted to paths;
+   attributes go stale after manual edits until re-run; Tier 2 tests need
+   Inkscape's Python), and a link to the Configurator for what the SVGs are
+   for. No claim about generating any named notation system.
+4. Add a root `version.json` reading `{ "version": "1.0.0" }`.
+
+**Non-goals.** Any change to `music_glyph_toolkit.py` or the tests.
+
+**Tests.** The run of record runs `toolkit-unit` and
+`toolkit-integration` whole; this session changes neither.
+
+### Session 6: Packaging
+
+1. Register.
+2. Replace the commented example in `dabbler.yaml` with a `packaging:`
+   block holding a `pack` and no `push`: `argv: ["git", "archive",
+   "--format=zip",
+   "--output={output}/inkscape-music-glyph-toolkit-1.0.0.zip", "HEAD"]`.
+   Its check is `dabbler packaging --rehearse`, which runs the pack and
+   pushes nothing.
+
+**Non-goals.** Anything else: this session writes the `packaging:` block
+only.
+
+### Session 7: Release 1.0.0 (release: 1.0.0)
+
+No steps: the framework runs the declared `pack`, then creates the
+annotated `v1.0.0` tag read from `version.json` and pushes it to origin.
+**Proposed version: 1.0.0 — major**, the first release, for the operator
+to approve with this plan.

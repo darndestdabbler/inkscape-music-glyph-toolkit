@@ -4,6 +4,8 @@
 > **Amended:** 2026-10-30 — imports the wrap-up brief
 > (`docs/planning/brief.md`): objective, production split, handoff
 > artifacts, module contract and the remaining work toward 1.0.0 (§0, §3).
+> **Amended:** 2026-10-30 (Session 2) — the cuts challenged and the minim
+> anchor contract settled (§0.4); T1 and T2 reworded to match.
 > **Repo role:** Python Inkscape extension — the first stage of the
 > three-repo chromatic-notation pipeline (shape authoring & normalization).
 > **`requiresUAT` / `requiresE2E`:** `false` / `false` — this is a headless
@@ -88,6 +90,72 @@ Inkscape.
   them on their own; the extension is deployed as two files by design.
 - **Deferred cuts:** none. Clef/glyph *management* stays the Configurator's
   call (§3, Deferred).
+
+### 0.4 Challenge (Session 2)
+
+Session 2 challenged the cuts above against the code, the unit suite and
+the Configurator's importer (`cnb/ui/svg-importer.js`) and session plan.
+
+- **Should the one module exist as one? Yes.** The three pure pipeline
+  functions (`parse_and_normalize`, `format_svg_d` / `format_scheme`,
+  `path_extreme_points`) are already separable *inside* the file, which is
+  all the unit suite needs: it imports them with `inkex` mocked. A separate
+  package would be a third file to install, with no consumer — the
+  Configurator reads the SVG, never this Python — and Inkscape loads an
+  extension as the `.inx` + `.py` pair.
+- **Is the contract provable? Partly, and the plan now says which part.**
+  - *Path normalization* (absolute M/C/L/Z, every command type, arcs) and
+    the *format* of `data-lilypond-*` strings: proven by the unit suite
+    (`toolkit-unit`), which is the run of record.
+  - *The `.ly` export* (`/100` scaling, Y inversion, stem exclusion,
+    `\version` header): proven by Tier 3 of `test_integration.py`, once
+    Session 3 makes it run and declares it as a suite.
+  - *Effect-level output* — where attributes land, the stem rects, the
+    guidelines layer, the viewBox and `full-view` — and the
+    `AbortExtension` messages: no suite in the run of record proves these.
+    They need a real `inkex`, which plain Python does not have, so Tier 2
+    can only skip there. **Decision:** Tier 2 skips with a clear reason
+    when `inkex` is unavailable, and its references are *not* frozen: a
+    reference no recorded run ever compares against proves nothing, and
+    freezing them needs pytest inside Inkscape's own Python. The gap is
+    accepted for "reliable for simple exploration"; it is narrowed two
+    ways — Session 3 unit-tests `parse_semitones` (pure, so its abort
+    messages are provable with the mock), and Session 4 writes the minim
+    logic as pure functions the unit suite calls, so the new contract
+    does not widen the gap.
+- **Does the dependency direction hide the likeliest change? It did.** The
+  decision most likely to change is the `data-*` SVG contract the
+  Configurator reads — the regular stem anchors already moved once, from
+  `data-stem-*` attributes to `#stem-up`/`#stem-down` rects. The open
+  question was how minim anchors travel. **Settled:** the Configurator's
+  own plan (its Session 6, step 4) commits to reading
+  `data-stem-minim-*` attributes into `anchors.minimUp`/`minimDown`, and
+  its importer already reads attribute points in native SVG units. So the
+  toolkit emits `data-stem-minim-up-x/y` and `data-stem-minim-down-x/y` on
+  `#notehead`, in SVG units, computed from user-drawn
+  `<rect id="stem-minim-up">` / `<rect id="stem-minim-down">` the same way
+  the importer reads the regular rects (bottom-centre of up, top-centre of
+  down). Y inversion applies only to the `.ly` export, which gains
+  matching `-stem-minim-up` / `-stem-minim-down` defines (`/100`, Y
+  inverted) beside the existing stem defines. T2 (§3) is worded to match.
+- **Deferred cuts, decided.**
+  - *Clef/glyph management* stays deferred: General Glyph mode already
+    normalizes any glyph, and *managing* glyphs (assigning them roles) is
+    the Configurator's model, which has requested nothing from this
+    toolkit. Opening it here would build a contract with no reader.
+  - *No skeleton session.* There is no solution or build file to write:
+    the module is two files that already exist, the unit suite is already
+    declared, and there is no database, so no architecture rule. Session
+    3 declares the second suite (`test_integration.py`), which is the
+    skeleton's remaining job.
+  - *No hang limit in the suite commands.* pytest has none without a
+    plugin; both suites are pure, sub-second and read only local
+    fixtures, and `pytest-timeout` would be a dependency the
+    run-of-record environment does not have.
+  - *Test counts.* The README says 87 and `tests/README.md` says 61 while
+    the suite has 117: hard-coded counts go stale every session. Session 3
+    drops them and says what each tier covers instead, so Session 4's new
+    tests stale nothing.
 
 ---
 
@@ -200,26 +268,30 @@ The Configurator's SVG importer has been rebuilt against this toolkit's
    reason when `inkex` is unavailable. Add `requirements-dev.txt` (pytest).
 3. Declare `test_integration.py` as a second suite in `dabbler.yaml`
    (`command:` form, `expensive: true`, `whole_at_close: true`,
-   `runs_whole: true`), and reconcile the test counts in `README.md`,
-   `tests/README.md` and this plan.
+   `runs_whole: true`), and drop the hard-coded test counts from
+   `README.md` and `tests/README.md` in favour of what each tier covers
+   (§0.4).
 
 **Key deliverable:** `python -m pytest` green from a fresh clone with no
 environment variables set.
 
 ### T2 — Minim stem anchors
-1. Emit `data-stem-minim-up-x/y` and `data-stem-minim-down-x/y` when a
-   second placemarker pair (`stem-minim-up`, `stem-minim-down`) is present;
-   document the contract in the README's data-attribute table.
-2. Unit tests for presence, absence and Y-inversion.
+1. When the user has drawn a second placemarker pair
+   (`<rect id="stem-minim-up">`, `<rect id="stem-minim-down">`), "Update
+   SVG Canvas" leaves the rects in place and sets
+   `data-stem-minim-up-x/y` and `data-stem-minim-down-x/y` on `#notehead`,
+   in SVG units (bottom-centre of the up rect, top-centre of the down
+   rect); with neither rect it removes any stale `data-stem-minim-*`; with
+   only one it aborts naming the missing one. Export validation accepts the
+   two rects, and the `.ly` export adds `-stem-minim-up` /
+   `-stem-minim-down` defines (`/100`, Y inverted). The point and define
+   computations are pure functions.
+2. Unit tests for presence, absence, a half pair and Y inversion; the
+   README's data-attribute table and workflow document the pair.
 
 **Key deliverable:** the open cross-repo item in the engine's
-`configurator-coordination-backlog.md` §4 is answered.
-**For Session 2 to settle:** the regular stem anchors are carried by the
-`#stem-up`/`#stem-down` rects, and the extension *strips* the old
-`data-stem-up/down-*` attributes as stale (§2). T2 as written adds
-`data-stem-minim-*` attributes beside rect-only regular stems; Session 2
-confirms with the Configurator's importer whether it reads minim anchors
-as attributes or as `#stem-minim-*` rects, and words T2 to match.
+`configurator-coordination-backlog.md` §4 is answered, in the form the
+Configurator's own plan reads (`data-stem-minim-*`, §0.4).
 
 ### T3 — Documentation and guidance cleanup (`Policy: fast`)
 1. Replace the placeholder `lessons-learned.md` with real lessons harvested
