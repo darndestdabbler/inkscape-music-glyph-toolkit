@@ -8,25 +8,27 @@
 # the model registry in order to say how to run a test suite.
 schema_version: 1
 
-# No suite is declared, because nothing at the root of this repository says
-# how its tests run. Setup reads what is there -- a pytest section, a
-# `scripts.test`, a POM, a solution -- and where none of it says how the
-# tests run, it declares nothing rather than emitting a command that would
-# fail on its first use. That is a declaration, not an omission.
+# The unit suite is the run of record: pure pytest, no Inkscape, about a
+# fifth of a second, so it runs whole every time.
 #
-# A repository whose build files live BELOW the root reaches this too: a
-# suite declares a command and no working directory, so `service/pom.xml`
-# has no runnable line to become. Declare the suite yourself -- a name, the
-# command that runs it, the paths it covers, and where its tests live:
-#
-#   testing:
-#     suites:
-#       - name: python
-#         command: python -m pytest
-#         expensive: true
-#         covers: ["."]
-#         test_roots: [tests]
-#         test_glob: "test_*.py"
+# test_integration.py is deliberately NOT declared yet. On 2026-10-30 it
+# fails from a clean clone (fixture paths point at tests/fixtures/input/,
+# which does not exist, and file reads use the console code page). The
+# session that fixes it (wrap-up plan T1) declares it here as a second suite,
+# in the same session, so the run of record proves the fix.
+testing:
+  suites:
+    - name: toolkit-unit
+      # A suite must use `command`: the run-of-record reader refuses an
+      # argv-only suite (testEvidence.loadSuitesChecked in the router).
+      command: python -X utf8 -m pytest -q test_music_glyph_toolkit.py
+      expensive: true
+      whole_at_close: true
+      runs_whole: true
+      covers: [music_glyph_toolkit.py, music_glyph_toolkit.inx, test_music_glyph_toolkit.py]
+      test_roots: ["."]
+      test_glob: "test_music_glyph_toolkit.py"
+      test_name: "test_{name}.py"
 
 # Step (f) of the lifecycle: pack, then push to a feed. A session that
 # declared itself releasable publishes through these -- both argv, never
