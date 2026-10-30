@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 003 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 003 transcript</h1>
+<p class="stamp">Rendered 2026-10-30T11:15:12.563Z by dabbler-ai-router 3.27.0 at 8365c13372dba7c88d5935f8593dbca06ab617fc.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-10-30T07:10:04.480-04:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 3: The integration suite runs from a clean clone</h3>
+<p><strong>Why.</strong> <code>test_integration.py</code> moved from <code>tests/</code> to the root without its paths: it looks for <code>tests/fixtures/input/</code> (the SVGs sit in <code>tests/</code>) and puts the repository's *parent* on <code>sys.path</code>, and it opens files without <code>encoding=&quot;utf-8&quot;</code>, so it fails on a cp1252 console. It is also the only suite that proves the <code>.ly</code> export (project plan §0.4). This session stands in for the skeleton: there are no projects to write, and it declares the second suite.</p>
+<ol><li>Register.</li><li>In <code>test_integration.py</code>, point <code>FIXTURES_INPUT</code> at <code>tests/</code> (the fixtures stay where they are) and <code>sys.path</code> at the file's own directory, fix every other path built from <code>TEST_DIR</code> and <code>&quot;..&quot;</code> (the source-file reads near lines 259, 269 and 437 still point at the repository's parent), and open every file with <code>encoding=&quot;utf-8&quot;</code>. Tier 2 skips with a stated reason when <code>inkex</code> is not importable <strong>or</strong> its expected references are missing: <code>inkex</code> is on PyPI (1.4.1), so a machine that installs it must not run comparisons against references that were never frozen (§0.4). The module docstring says so. Add <code>requirements-dev.txt</code> naming <code>pytest</code>.</li><li>Add tests for <code>parse_semitones</code> to <code>test_music_glyph_toolkit.py</code>: a valid value, a non-numeric value and an out-of-range value, the last two raising with their messages.</li><li>Declare <code>test_integration.py</code> in <code>dabbler.yaml</code> as a second suite, <code>toolkit-integration</code> (<code>command: python -m pytest -q test_integration.py</code> — without <code>-X utf8</code>, so the run of record proves the encoding fix — <code>expensive: true</code>, <code>whole_at_close: true</code>, <code>runs_whole: true</code>), and replace the comment that says it is not declared. Correct <code>tests/README.md</code> to the real layout and commands, and drop the hard-coded test counts there and in <code>README.md</code> in favour of what each tier covers.</li></ol>
+<p><strong>Non-goals.</strong> Freezing Tier 2 references. Any change to <code>music_glyph_toolkit.py</code>.</p>
+<p><strong>Tests.</strong> The run of record runs both suites, <code>toolkit-unit</code> and <code>toolkit-integration</code>, whole; <code>python -m pytest</code> from the repository root with no environment variables set is green, Tier 2 reported as skipped.</p>
+<h2>Work Plan</h2>
+<p>Make test_integration.py run green from a clean clone at the repository root and declare it as the second suite. Its fixture paths point at tests/ (where the SVGs already sit), sys.path points at the file's own directory, the source-file reads that still build paths from TEST_DIR and &quot;..&quot; (near lines 259, 269 and 437) point at the root, and every open() passes encoding=&quot;utf-8&quot;. Tier 2 is defined only when inkex is importable and its expected references exist; otherwise one test skips with the stated reason, and the module docstring says so. requirements-dev.txt names pytest. test_music_glyph_toolkit.py gains tests for parse_semitones: a valid value, a non-numeric value and an out-of-range value, the last two raising with their messages. dabbler.yaml declares toolkit-integration (python -m pytest -q test_integration.py, without -X utf8, expensive, whole_at_close, runs_whole) in place of the comment saying it is not declared, and tests/README.md and README.md describe the real layout and commands and what each tier covers, without hard-coded test counts.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/commit/8491904a92d50fef3a55d05695d1864c444748eb"><code>8491904a92d50fef3a55d05695d1864c444748eb</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Integration paths</td><td><p>In test_integration.py: FIXTURES_INPUT = tests/ beside the file, FIXTURES_EXPECTED = tests/expected, sys.path at the file's own directory; the source-file reads in TestLilyPondHeaderFormat and _find_source resolve music_glyph_toolkit.py/.inx in the file's own directory; every open() passes encoding=&quot;utf-8&quot;. Tier 2 classes are defined only when inkex imports and FIXTURES_EXPECTED holds references; otherwise a single placeholder test skips naming which condition failed. Update the module docstring to the real layout, commands and skip rule. Add requirements-dev.txt naming pytest.</p></td><td><span class="mono">test_integration.py</span><br><span class="mono">requirements-dev.txt</span></td><td><code>python -m pytest -q test_integration.py</code><br><code>python -c import pathlib; assert 'pytest' in pathlib.Path('requirements-dev.txt').read_text(encoding='utf-8').split()</code></td><td>yes</td></tr>
+<tr><td>Parse semitones tests</td><td><p>Import parse_semitones in test_music_glyph_toolkit.py and add a TestParseSemitones class: a valid string returns its float; a non-numeric value raises with the 'is not a valid number' message; an out-of-range value raises with the 'is out of range' message.</p></td><td><span class="mono">test_music_glyph_toolkit.py</span></td><td><code>python -X utf8 -m pytest -q test_music_glyph_toolkit.py -k ParseSemitones</code></td><td>yes</td></tr>
+<tr><td>Declare suite</td><td><p>Declare toolkit-integration in dabbler.yaml (command: python -m pytest -q test_integration.py, expensive: true, whole_at_close: true, runs_whole: true, covers and test discovery for test_integration.py) and replace the comment that says it is not declared. Rewrite tests/README.md to the real layout (fixtures in tests/, test files at the root) and commands, and drop the hard-coded test counts there and in README.md's Testing section in favour of what each tier covers.</p></td><td><span class="mono">dabbler.yaml</span><br><span class="mono">tests/README.md</span><br><span class="mono">README.md</span></td><td><code>python -c import pathlib, re; r = lambda p: pathlib.Path(p).read_text(encoding='utf-8'); y = r('dabbler.yaml'); assert 'name: toolkit-integration' in y and 'command: python -m pytest -q test_integration.py' in y and 'NOT declared' not in y; t = r('tests/README.md'); m = r('README.md'); assert 'fixtures/input' not in t and 'tests/test_integration.py' not in t + m; assert not re.search(r'(?i)\b\d+ (pure )?(python |pytest )?tests\b', t + m)</code><br><code>python -m pytest -q</code></td><td>yes</td></tr>
+</table>
+<p>Non-goals:</p>
+<ul><li>Freezing Tier 2 reference outputs (tests/expected stays absent; Tier 2 skips).</li><li>Any change to music_glyph_toolkit.py or music_glyph_toolkit.inx.</li><li>Moving the fixture SVGs out of tests/ or restructuring the test files beyond the path, encoding and skip fixes.</li></ul>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[11:10:04]</span> <span class="muted">run-started</span> session=003 mode=pull</div>
+<div class="line"><span class="at">[11:10:04]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[11:11:13]</span> <span class="muted">run-resumed</span> session=003 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[11:11:13]</span> <span class="muted">plan-accepted</span> steps=[&quot;integration-paths&quot;,&quot;parse-semitones-tests&quot;,&quot;declare-suite&quot;] non_goals=3</div>
+<div class="line"><span class="at">[11:11:15]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[11:11:15]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=integration-paths</div>
+<div class="line"><span class="at">[11:11:58]</span> <span class="muted">run-resumed</span> session=003 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:12:00]</span> <span class="muted">check-passed</span> step=integration-paths argv=[&quot;python&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;test_integration.py&quot;]</div>
+<div class="line"><span class="at">[11:12:02]</span> <span class="muted">check-passed</span> step=integration-paths argv=[&quot;python&quot;,&quot;-c&quot;,&quot;import pathlib; assert 'pytest' in pathlib.Path('requirements-dev.txt').read_text(encoding='utf-8').split()&quot;]</div>
+<div class="line"><span class="at">[11:12:02]</span> <span class="muted">report-accepted</span> seq=2 step=integration-paths files=[&quot;test_integration.py&quot;,&quot;requirements-dev.txt&quot;] notes=Fixture/source paths resolve beside the file, all opens utf-8, Tier 2 gated on inkex and tests/expected references with a reasoned skip; requirements-dev.txt names pytest.</div>
+<div class="line"><span class="at">[11:12:02]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=parse-semitones-tests</div>
+<div class="line"><span class="at">[11:12:30]</span> <span class="muted">run-resumed</span> session=003 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:12:32]</span> <span class="muted">check-passed</span> step=parse-semitones-tests argv=[&quot;python&quot;,&quot;-X&quot;,&quot;utf8&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;test_music_glyph_toolkit.py&quot;,&quot;-k&quot;,&quot;ParseSemitones&quot;]</div>
+<div class="line"><span class="at">[11:12:32]</span> <span class="muted">report-accepted</span> seq=3 step=parse-semitones-tests files=[&quot;test_music_glyph_toolkit.py&quot;] notes=TestParseSemitones covers a valid value, a non-numeric value and an out-of-range value, the last two matched on their messages.</div>
+<div class="line"><span class="at">[11:12:32]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=declare-suite</div>
+<div class="line"><span class="at">[11:13:34]</span> <span class="muted">run-resumed</span> session=003 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:13:36]</span> <span class="muted">check-passed</span> step=declare-suite argv=[&quot;python&quot;,&quot;-c&quot;,&quot;import pathlib, re; r = lambda p: pathlib.Path(p).read_text(encoding='utf-8'); y = r('dabbler.yaml'); assert 'name: toolkit-integration' in y and 'command: python -m pytest -q test_integration.py' in y and 'NOT declared' not in y; t = r('tests/README.md'); m = r('README.md'); assert 'fixtures/input' not in t and 'tests/test_integration.py' not in t + m; assert not re.search(r'(?i)\\b\\d+ (pure )?(python |pytest )?tests\\b', t + m)&quot;]</div>
+<div class="line"><span class="at">[11:13:37]</span> <span class="muted">check-passed</span> step=declare-suite argv=[&quot;python&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;]</div>
+<div class="line"><span class="at">[11:13:38]</span> <span class="muted">report-accepted</span> seq=4 step=declare-suite files=[&quot;dabbler.yaml&quot;,&quot;tests/README.md&quot;,&quot;README.md&quot;] notes=toolkit-integration declared as a second whole-run suite without -X utf8; tests/README.md rewritten to the root layout and commands; test counts replaced by tier coverage in both READMEs.</div>
+<div class="line"><span class="at">[11:13:38]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[11:13:38]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[11:13:39]</span> <span class="muted">job-started</span> name=verification pid=43836 log=.dabbler/runs/s3/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:14:41]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s3/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:14:41]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[11:14:41]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[11:14:41]</span> <span class="muted">run-of-record</span> suite=toolkit-unit stage=final-full why=toolkit-unit declares whole_at_close command=python -X utf8 -m pytest -q test_music_glyph_toolkit.py</div>
+<div class="line"><span class="at">[11:14:42]</span> <span class="muted">job-started</span> name=run of record: toolkit-unit pid=9132 log=.dabbler/runs/s3/driver/jobs/run-of-record-toolkit-unit.log</div>
+<div class="line"><span class="at">[11:14:44]</span> <span class="muted">job-finished</span> name=run of record: toolkit-unit exit=<span class="good">0</span> log=.dabbler/runs/s3/driver/jobs/run-of-record-toolkit-unit.log</div>
+<div class="line"><span class="at">[11:14:45]</span> <span class="muted">run-of-record</span> suite=toolkit-integration stage=final-full why=toolkit-integration declares whole_at_close command=python -m pytest -q test_integration.py</div>
+<div class="line"><span class="at">[11:14:46]</span> <span class="muted">job-started</span> name=run of record: toolkit-integration pid=60000 log=.dabbler/runs/s3/driver/jobs/run-of-record-toolkit-integration.log</div>
+<div class="line"><span class="at">[11:14:48]</span> <span class="muted">job-finished</span> name=run of record: toolkit-integration exit=<span class="good">0</span> log=.dabbler/runs/s3/driver/jobs/run-of-record-toolkit-integration.log</div>
+<div class="line"><span class="at">[11:14:48]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[11:14:56]</span> <span class="muted">landed</span> commit=8491904a92d50fef3a55d05695d1864c444748eb</div>
+<div class="line"><span class="at">[11:14:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[11:14:56]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[11:14:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[11:14:58]</span> <span class="muted">job-started</span> name=close pid=66304 log=.dabbler/runs/s3/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:15:12]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s3/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:15:12]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gpt-5.6-terra</td><td>openai</td><td>api</td><td><details><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `test_integration.py` treats any non-empty `tests/expected/` directory as proof that all Tier 2 references exist: `HAS_REFERENCES = os.path.isdir(FIXTURES_EXPECTED) and bool(os.listdir(FIXTURES_EXPECTED))`. A partial freeze, `.gitkeep`, or unrelated file would enable every comparison despite required outputs still being absent.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>toolkit-unit</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q test_music_glyph_toolkit.py</span></td></tr>
+<tr><td>toolkit-integration</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">python -m pytest -q test_integration.py</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-integration</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-unit</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
