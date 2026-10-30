@@ -29,6 +29,7 @@ from music_glyph_toolkit import (
     quadratic_to_cubic,
     _cubic_axis_extremes,
     path_extreme_points,
+    parse_semitones,
 )
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -1223,3 +1224,20 @@ class TestArcToBeziers:
         assert pts[5] == pytest.approx(1, abs=1e-10)
         assert pts[10] == pytest.approx(-1, abs=1e-10)
         assert pts[11] == pytest.approx(0, abs=1e-10)
+
+
+class TestParseSemitones:
+    """parse_semitones: string → float with range validation."""
+
+    def test_valid_value(self):
+        assert parse_semitones("2.72", "Notehead Height", 0.5, 20.0) == pytest.approx(2.72)
+
+    def test_non_numeric_value_raises(self):
+        # AbortExtension is mocked as Exception
+        with pytest.raises(Exception, match=r"Notehead Height: 'abc' is not a valid number"):
+            parse_semitones("abc", "Notehead Height", 0.5, 20.0)
+
+    def test_out_of_range_value_raises(self):
+        with pytest.raises(Exception, match=r"Target Height: 60\.0 is out of range\. "
+                                            r"Please enter a value between 0\.5 and 50\.0"):
+            parse_semitones("60", "Target Height", 0.5, 50.0)

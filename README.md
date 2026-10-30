@@ -188,19 +188,21 @@ The extension has two operating modes controlled by the always-visible **Action*
 
 The test suite has three tiers:
 
-**Tier 1 — Unit tests** (`test_music_glyph_toolkit.py`): 87 pure pytest tests covering every SVG command type, edge cases, all three pipeline functions, and `data-lilypond-*` attribute format verification. No Inkscape required.
+**Tier 1 — Unit tests** (`test_music_glyph_toolkit.py`): pure pytest tests covering every SVG command type, edge cases, all three pipeline functions, semitone parsing, and `data-lilypond-*` attribute format verification. No Inkscape required.
 
 ```bash
 python -m pytest test_music_glyph_toolkit.py -v
 ```
 
-**Tier 2 — Integration tests** (`tests/test_integration.py`): Uses `inkex.tester` to run the full extension on fixture SVGs and compare against frozen reference outputs. Requires Inkscape.
+**Tier 2 — Integration tests** (`test_integration.py`): Uses `inkex.tester` to run the full extension on the fixture SVGs in `tests/` and compare against frozen reference outputs in `tests/expected/`. Skipped until `inkex` is importable and those references exist.
 
 **Tier 3 — LilyPond export verification** (same file): String-level tests validating Scheme syntax, coordinate scaling, Y-inversion, stem exclusion, and `\version` header. No Inkscape required.
 
 ```bash
-python -m pytest tests/test_integration.py -v -k "LilyPond"
+python -m pytest test_integration.py -v -k "LilyPond"
 ```
+
+From the repository root, `python -m pytest` runs both files (install `pytest` with `python -m pip install -r requirements-dev.txt`).
 
 See `tests/README.md` for full setup instructions.
 

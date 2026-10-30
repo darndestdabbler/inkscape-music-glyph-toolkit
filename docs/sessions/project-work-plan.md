@@ -14,6 +14,11 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | ---: | --- | --- | --- |
 | 1 | Author or import the solution plan | no | 2026-10-30 |
 | 2 | Challenge the plan, then break it into numbered sessions | no | 2026-10-30 |
+| 3 | The integration suite runs from a clean clone | no | 2026-10-30 |
+| 4 | Minim stem anchors | — | not declared |
+| 5 | Documentation and guidance cleanup | — | not declared |
+| 6 | Packaging | — | not declared |
+| 7 | Release 1.0.0 (release: 1.0.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -26,3 +31,9 @@ Import the operator-approved wrap-up brief (docs/planning/brief.md) into the rep
 **Releasable: no.**
 
 Challenge the cuts in docs/planning/project-plan.md and record the answers in a new rationale subsection of that plan: whether the single module (the repository itself) should stay one, whether each promise in its contract is something a test can prove (and which suite proves it, given that the run of record has no inkex so Tier 2 can only skip there), whether the dependency direction hides the decisions most likely to change (the SVG data-* contract the Configurator reads), and the deferred items (clef/glyph management stays deferred to the Configurator; Tier 2 reference freezing is decided as a skip-with-reason rather than frozen references; no skeleton session and no hang limit, with the reasons). It also settles the open T2 question from the Configurator's own importer and session plan: minim anchors are emitted as data-stem-minim-up-x/y and data-stem-minim-down-x/y attributes on #notehead in SVG units, read from user-drawn stem-minim-up / stem-minim-down rects, with matching Y-inverted /100 defines in the .ly export. Then append numbered sessions 3-7 to docs/sessions/session-plan.md: Session 3 the integration suite from a clean clone (T1, which also declares the second suite in dabbler.yaml, standing in for the skeleton), Session 4 minim stem anchors (T2), Session 5 documentation and guidance cleanup plus version.json (T3, Policy: fast), Session 6 packaging (the packaging: block only, checked with dabbler packaging --rehearse), and Session 7 Release 1.0.0 (release: 1.0.0) with no steps, proposed as a major version for the operator to approve.
+
+### Session 3 — The integration suite runs from a clean clone
+
+**Releasable: no.**
+
+Make test_integration.py run green from a clean clone at the repository root and declare it as the second suite. Its fixture paths point at tests/ (where the SVGs already sit), sys.path points at the file's own directory, the source-file reads that still build paths from TEST_DIR and ".." (near lines 259, 269 and 437) point at the root, and every open() passes encoding="utf-8". Tier 2 is defined only when inkex is importable and its expected references exist; otherwise one test skips with the stated reason, and the module docstring says so. requirements-dev.txt names pytest. test_music_glyph_toolkit.py gains tests for parse_semitones: a valid value, a non-numeric value and an out-of-range value, the last two raising with their messages. dabbler.yaml declares toolkit-integration (python -m pytest -q test_integration.py, without -X utf8, expensive, whole_at_close, runs_whole) in place of the comment saying it is not declared, and tests/README.md and README.md describe the real layout and commands and what each tier covers, without hard-coded test counts.

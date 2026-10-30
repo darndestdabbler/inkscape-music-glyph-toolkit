@@ -2,22 +2,26 @@
 Tier 2: Integration Tests — inkex.tester (requires Inkscape installation)
 Tier 3: LilyPond Export Verification (string-level, no Inkscape needed)
 
-SETUP (Tier 2 only):
-  1. Install Inkscape (1.2+)
-  2. Ensure `inkex` is importable (it ships with Inkscape's Python)
-  3. Copy music_glyph_toolkit.py + music_glyph_toolkit.inx into this test dir
-     (or adjust EXTENSION_DIR below)
-  4. Run: python -m pytest tests/test_integration.py -v
+LAYOUT:
+  This file sits at the repository root beside music_glyph_toolkit.py and
+  music_glyph_toolkit.inx. The input fixture SVGs are in tests/; frozen
+  Tier 2 references belong in tests/expected/.
 
-FREEZING REFERENCE FILES (first run):
-  Tier 2 tests use ComparisonMixin which compares output SVGs against frozen
-  reference files in tests/fixtures/expected/. On first run these won't exist
-  and tests will fail. To create them:
+RUN (from the repository root):
+  python -m pytest -q test_integration.py
 
+TIER 2 SKIPS unless both hold:
+  1. `inkex` is importable (it ships with Inkscape's Python, and is on PyPI)
+  2. tests/expected/ holds frozen reference outputs
+  Otherwise a single placeholder test skips, naming the condition that failed:
+  installing inkex alone must not run comparisons against references that
+  were never frozen.
+
+FREEZING REFERENCE FILES:
   1. Run the extension manually in Inkscape on each input fixture
   2. Visually verify the output looks correct
-  3. Save the output SVG into tests/fixtures/expected/ with a matching name
-  4. Re-run the tests — they should now pass
+  3. Save the output SVG into tests/expected/ with a matching name
+  4. Re-run the tests — Tier 2 now runs
 
   Alternatively, use --create-references (if supported by your inkex version)
   to auto-generate, then manually inspect before committing.
@@ -33,11 +37,11 @@ import pytest
 # ═══════════════════════════════════════════════════════════════════════════════
 
 TEST_DIR = os.path.dirname(os.path.abspath(__file__))
-FIXTURES_INPUT = os.path.join(TEST_DIR, "fixtures", "input")
-FIXTURES_EXPECTED = os.path.join(TEST_DIR, "fixtures", "expected")
+FIXTURES_INPUT = os.path.join(TEST_DIR, "tests")
+FIXTURES_EXPECTED = os.path.join(TEST_DIR, "tests", "expected")
 
-# Add parent dir so music_glyph_toolkit is importable
-sys.path.insert(0, os.path.join(TEST_DIR, ".."))
+# music_glyph_toolkit.py sits beside this file
+sys.path.insert(0, TEST_DIR)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -52,7 +56,9 @@ try:
 except ImportError:
     HAS_INKEX = False
 
-if HAS_INKEX:
+HAS_REFERENCES = os.path.isdir(FIXTURES_EXPECTED) and bool(os.listdir(FIXTURES_EXPECTED))
+
+if HAS_INKEX and HAS_REFERENCES:
     from music_glyph_toolkit import MusicGlyphToolkit
 
     class TestNoteheadBasic(ComparisonMixin, InkscapeExtensionTestMixin):
@@ -121,10 +127,12 @@ if HAS_INKEX:
 
 else:
     # Placeholder so pytest doesn't silently skip everything
-    class TestInkexNotAvailable:
-        def test_inkex_warning(self):
+    class TestTier2NotAvailable:
+        def test_tier2_skipped(self):
+            reason = ("inkex is not importable" if not HAS_INKEX
+                      else "no frozen references in tests/expected/")
             pytest.skip(
-                "inkex not installed — Tier 2 integration tests require Inkscape. "
+                f"Tier 2 skipped: {reason}. "
                 "Tier 1 unit tests (test_music_glyph_toolkit.py) and Tier 3 below "
                 "run without Inkscape."
             )
@@ -156,7 +164,7 @@ from music_glyph_toolkit import parse_and_normalize, format_scheme, format_svg_d
 def _read_svg_path_ds(svg_path, exclude_ids=None):
     """Extract (id, d) pairs from an SVG file using simple regex (no lxml needed)."""
     exclude_ids = exclude_ids or set()
-    with open(svg_path) as f:
+    with open(svg_path, encoding="utf-8") as f:
         content = f.read()
     # Match <path id="..." d="..."/> — good enough for our clean fixtures
     pattern = re.compile(
@@ -256,20 +264,16 @@ class TestLilyPondHeaderFormat:
         ]
         # We can't call export_lilypond() without Inkscape, so we verify
         # that the header strings exist in the source code as a safeguard.
-        source_path = os.path.join(TEST_DIR, "..", "music_glyph_toolkit.py")
-        if not os.path.exists(source_path):
-            source_path = os.path.join(os.path.dirname(TEST_DIR), "music_glyph_toolkit.py")
-        with open(source_path) as f:
+        source_path = os.path.join(TEST_DIR, "music_glyph_toolkit.py")
+        with open(source_path, encoding="utf-8") as f:
             source = f.read()
         for fragment in expected_fragments:
             assert fragment in source, f"Missing header fragment in source: {fragment}"
 
     def test_version_is_first_output_line(self):
         """The \\version directive must be the very first line of output."""
-        source_path = os.path.join(TEST_DIR, "..", "music_glyph_toolkit.py")
-        if not os.path.exists(source_path):
-            source_path = os.path.join(os.path.dirname(TEST_DIR), "music_glyph_toolkit.py")
-        with open(source_path) as f:
+        source_path = os.path.join(TEST_DIR, "music_glyph_toolkit.py")
+        with open(source_path, encoding="utf-8") as f:
             source = f.read()
         # Find the out_lines list construction — \\version should be the first element
         match = re.search(r'out_lines\s*=\s*\[(.*?)\]', source, re.DOTALL)
@@ -350,7 +354,7 @@ def _read_svg_data_attrs(svg_path, element_id, attr_name):
     
     Returns the attribute value string, or None if not found.
     """
-    with open(svg_path) as f:
+    with open(svg_path, encoding="utf-8") as f:
         content = f.read()
     # Find element with matching id, then extract the data attribute
     # This handles multi-line attribute values (the LilyPond path data spans lines)
@@ -432,38 +436,30 @@ class TestLilyPondDataAttributeSourceVerification:
 
     @staticmethod
     def _find_source(filename):
-        """Find a project file relative to TEST_DIR or in same directory."""
-        candidates = [
-            os.path.join(TEST_DIR, "..", filename),
-            os.path.join(os.path.dirname(TEST_DIR), filename),
-            os.path.join(TEST_DIR, filename),
-        ]
-        for p in candidates:
-            if os.path.exists(p):
-                return p
-        pytest.skip(f"Could not find {filename}")
+        """Find a project file beside this test file."""
+        return os.path.join(TEST_DIR, filename)
 
     def test_embed_method_exists(self):
         """The MusicGlyphToolkit class should have _embed_lilypond_data method."""
-        with open(self._find_source("music_glyph_toolkit.py")) as f:
+        with open(self._find_source("music_glyph_toolkit.py"), encoding="utf-8") as f:
             source = f.read()
         assert "def _embed_lilypond_data" in source
 
     def test_strip_method_exists(self):
         """The MusicGlyphToolkit class should have _strip_lilypond_data method."""
-        with open(self._find_source("music_glyph_toolkit.py")) as f:
+        with open(self._find_source("music_glyph_toolkit.py"), encoding="utf-8") as f:
             source = f.read()
         assert "def _strip_lilypond_data" in source
 
     def test_include_lilypond_data_argument(self):
         """The extension should accept --include_lilypond_data argument."""
-        with open(self._find_source("music_glyph_toolkit.py")) as f:
+        with open(self._find_source("music_glyph_toolkit.py"), encoding="utf-8") as f:
             source = f.read()
         assert "--include_lilypond_data" in source
 
     def test_data_attr_names_in_source(self):
         """Verify the correct attribute names are used in the source."""
-        with open(self._find_source("music_glyph_toolkit.py")) as f:
+        with open(self._find_source("music_glyph_toolkit.py"), encoding="utf-8") as f:
             source = f.read()
         assert "data-lilypond-notehead" in source
         assert "data-lilypond-hollow" in source
@@ -471,7 +467,7 @@ class TestLilyPondDataAttributeSourceVerification:
 
     def test_embed_called_after_mclz(self):
         """The embed method should be called after MCLZ normalization in effect()."""
-        with open(self._find_source("music_glyph_toolkit.py")) as f:
+        with open(self._find_source("music_glyph_toolkit.py"), encoding="utf-8") as f:
             source = f.read()
         # Find positions of MCLZ normalization and embed call
         mclz_pos = source.find("strict_mclz")
@@ -480,7 +476,7 @@ class TestLilyPondDataAttributeSourceVerification:
 
     def test_inx_has_checkbox(self):
         """The .inx file should include the LilyPond data checkbox."""
-        with open(self._find_source("music_glyph_toolkit.inx")) as f:
+        with open(self._find_source("music_glyph_toolkit.inx"), encoding="utf-8") as f:
             content = f.read()
         assert "include_lilypond_data" in content
         assert "Include LilyPond path data" in content

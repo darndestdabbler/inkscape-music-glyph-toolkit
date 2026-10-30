@@ -8,14 +8,12 @@
 # the model registry in order to say how to run a test suite.
 schema_version: 1
 
-# The unit suite is the run of record: pure pytest, no Inkscape, about a
-# fifth of a second, so it runs whole every time.
-#
-# test_integration.py is deliberately NOT declared yet. On 2026-10-30 it
-# fails from a clean clone (fixture paths point at tests/fixtures/input/,
-# which does not exist, and file reads use the console code page). The
-# session that fixes it (wrap-up plan T1) declares it here as a second suite,
-# in the same session, so the run of record proves the fix.
+# Two suites make the run of record, both pure pytest, both well under a
+# second, so both run whole every time. toolkit-unit is Tier 1;
+# toolkit-integration is Tier 3 (the .ly export) plus Tier 2, which skips
+# until inkex is importable and references are frozen in tests/expected/.
+# toolkit-integration runs without -X utf8, so the run of record proves its
+# file reads do not depend on the console code page.
 testing:
   suites:
     - name: toolkit-unit
@@ -28,6 +26,15 @@ testing:
       covers: [music_glyph_toolkit.py, music_glyph_toolkit.inx, test_music_glyph_toolkit.py]
       test_roots: ["."]
       test_glob: "test_music_glyph_toolkit.py"
+      test_name: "test_{name}.py"
+    - name: toolkit-integration
+      command: python -m pytest -q test_integration.py
+      expensive: true
+      whole_at_close: true
+      runs_whole: true
+      covers: [music_glyph_toolkit.py, music_glyph_toolkit.inx, test_integration.py]
+      test_roots: ["."]
+      test_glob: "test_integration.py"
       test_name: "test_{name}.py"
 
 # Step (f) of the lifecycle: pack, then push to a feed. A session that
