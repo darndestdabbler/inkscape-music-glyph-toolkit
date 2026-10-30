@@ -1,15 +1,93 @@
 # Project Plan — inkscape-music-glyph-toolkit
 
 > **Created:** 2026-07-04
+> **Amended:** 2026-10-30 — imports the wrap-up brief
+> (`docs/planning/brief.md`): objective, production split, handoff
+> artifacts, module contract and the remaining work toward 1.0.0 (§0, §3).
 > **Repo role:** Python Inkscape extension — the first stage of the
 > three-repo chromatic-notation pipeline (shape authoring & normalization).
-> **Tier recommendation:** `lightweight` (small, solo-maintained, dormant
-> ~4 months with no open bugs; `verificationMode: out-of-band-or-none`
-> is more than enough for the thin remaining work).
 > **`requiresUAT` / `requiresE2E`:** `false` / `false` — this is a headless
-> Inkscape extension with its own pytest-style unit + integration suite
-> (87 + 22 tests); that suite is the verification surface, not a UAT
-> checklist.
+> Inkscape extension with its own pytest suites (117 unit tests in
+> `test_music_glyph_toolkit.py`, plus `test_integration.py`, which does not
+> yet run from a clean clone — see T1); those suites are the verification
+> surface, not a UAT checklist.
+
+---
+
+## 0. Objective (wrap-up, 2026-10-30)
+
+Finish, clean up and document this extension to the level of **"reliable
+for simple exploration"**, as the first stage of the three-tool pipeline
+(this toolkit → `chromatic-notation-configurator` →
+`lilypond-chromatic-notation-base`), then release it as **1.0.0** and make
+the repository public under CC0.
+
+**Who uses it:** someone drawing notehead and glyph shapes in Inkscape who
+hands the resulting SVGs to the Configurator.
+
+**Out of scope:** new glyph modes, new export formats, Inkscape packaging or
+an Inkscape Marketplace listing, and anything that needs `inkex`
+redistributed.
+
+**Success:** from a fresh clone, `python -m pytest` is green with no
+environment variables set, the README's claims match the code, and an
+annotated `v1.0.0` tag exists on origin.
+
+### 0.1 Production split
+
+One separately running part: the extension itself. It runs **inside the
+user's own Inkscape** as an extension (`music_glyph_toolkit.inx` describes
+the UI, `music_glyph_toolkit.py` does the work) and **reaches no database**
+— there is no application/API tier split because there is no server and no
+data store. Its only I/O is the open SVG document and, for the export mode,
+one `.ly` file the user names.
+
+### 0.2 Handoff artifacts
+
+| Part | Handed over as | Standard command |
+|---|---|---|
+| The extension | The two files `music_glyph_toolkit.inx` and `music_glyph_toolkit.py`, copied into the Inkscape user extensions folder (README §Installation) | none — a file copy |
+| The release | A source archive of `HEAD` plus an annotated `v1.0.0` tag | `git archive --format=zip --output={output}/inkscape-music-glyph-toolkit-1.0.0.zip HEAD`; the tag name and version are read from the root `version.json` (`{ "version": "1.0.0" }`) and pushed to origin |
+
+There is no database, so there is no migration script.
+
+### 0.3 Module, contract and cuts
+
+**One module: the repository itself.** Most small solutions are one, and
+this is one: a single Inkscape extension whose three pure pipeline functions
+(path normalization, attachment-point building, `.ly` generation) are
+already separated inside `music_glyph_toolkit.py` and unit-tested without
+Inkscape.
+
+- **Responsibility:** normalize a hand-drawn notehead or glyph into the
+  strict shape the Configurator reads — absolute M/C/L/Z paths, 1 semitone
+  = 100 units, origin-centered — and annotate it; optionally export the
+  same geometry as a LilyPond `.ly` file.
+- **Contract going in:** an SVG open in Inkscape, with text already
+  converted to paths. Notehead mode needs exactly one path with
+  `id="notehead"` (optionally `id="hollow"`); glyph mode needs at least one
+  path; the semitone-height option must be a valid in-range number.
+- **Guaranteed coming out:** the paths rewritten to absolute M/C/L/Z on the
+  semitone grid; `data-semitone-height` on the processed paths; stem
+  placemarkers as `<rect id="stem-up">` / `<rect id="stem-down">` (unless
+  "Stem placemarkers" is unchecked); `data-lilypond-notehead` /
+  `data-lilypond-hollow` / `data-lilypond-glyph` when "Include LilyPond path
+  data" is on; a viewBox and a `full-view` `<view>`; a *Semitone Guidelines*
+  layer; and, in export mode, a `.ly` file with `/100` scaling and Y
+  inversion, leaving the canvas unchanged.
+- **How it fails:** `inkex.AbortExtension` with a message saying what is
+  wrong (no or several `notehead` paths, no paths, no bounding box, an
+  invalid option value); Inkscape shows the message and the document is not
+  changed. The `data-*` attributes go stale after a manual edit until the
+  extension is re-run — documented, not an error.
+- **Dependency direction:** this module depends only on Inkscape's `inkex`
+  (GPL v2+, never bundled — §2a). The Configurator depends on this module's
+  SVG contract; nothing here depends on the Configurator or the engine.
+- **Why no further cut:** splitting the pure functions into a separate
+  package would add a second artifact to install for no consumer that needs
+  them on their own; the extension is deployed as two files by design.
+- **Deferred cuts:** none. Clef/glyph *management* stays the Configurator's
+  call (§3, Deferred).
 
 ---
 
@@ -43,18 +121,42 @@ Functionally complete for everything currently scoped:
   in `buildAttachmentPoints`.
 - **`.ly` export** with `/100` scaling and Y-axis inversion for direct
   LilyPond consumption.
-- **`data-*` attribute embedding** — `data-semitone-height`,
-  `data-stem-up-x/y`, `data-stem-down-x/y`, and (already implemented, despite
-  stale unchecked boxes in the shared ecosystem plan doc)
+- **`data-*` attribute embedding** — `data-semitone-height` and
   `data-lilypond-notehead` / `data-lilypond-hollow` / `data-lilypond-glyph`
-  pre-baked LilyPond path data.
+  pre-baked LilyPond path data. Stem anchors are carried by the
+  `#stem-up` / `#stem-down` rects; the older `data-stem-up-x/y` and
+  `data-stem-down-x/y` attributes are no longer emitted, and the extension
+  strips them from a notehead processed by an earlier version.
 - **Semitone guideline layer** for visual reference while drawing.
-- **87 unit tests + 22 integration tests**, all passing; support for
-  noteheads without stems (semibreves/breves) already added.
+- Support for noteheads without stems (semibreves/breves).
 
-There is no open bug and no unfinished feature in this repo's current
-scope. The remaining work below is documentation/coordination, not new
-capability, unless the Configurator's rewrite surfaces a real gap.
+**State on 2026-10-30:**
+
+- Functionally complete for its scope. Phase A (docs reconciliation) shipped
+  as session set `001-docs-reconciliation`. Phase B is settled: the
+  Configurator's SVG importer was rebuilt against this toolkit's `data-*`
+  contract, so no re-validation session is needed.
+- **Unit suite:** 117 tests in `test_music_glyph_toolkit.py`, all passing,
+  declared in `dabbler.yaml` as `toolkit-unit` (the README still says 87).
+- **Integration suite fails from a clean clone:** `test_integration.py`
+  moved from `tests/` to the root without updating
+  `FIXTURES_INPUT`/`FIXTURES_EXPECTED` (it looks for
+  `tests/fixtures/input/`, which does not exist; the SVGs sit in `tests/`)
+  or its path to `music_glyph_toolkit.py`, and it opens files without
+  `encoding="utf-8"`, which fails on a cp1252 console.
+- **Tier 2** (`inkex.tester`) references were never frozen —
+  `tests/fixtures/expected/` does not exist. Inkscape is installed on the
+  maintainer's machine at `C:/Program Files/Inkscape/bin/inkscape.exe`.
+- `docs/planning/lessons-learned.md` still holds the v1 template
+  placeholder, and `project-guidance.md` / `lessons-*.md` describe the
+  retired v1 `python -m ai_router` workflow.
+- **One open cross-repo item owned here:** minim-specific stem anchors
+  (`data-stem-minim-*`), recorded in the engine's
+  `docs/planning/configurator-coordination-backlog.md` §4.
+
+There is no open bug in the extension's behaviour. The remaining work (§3)
+is the test harness, one small contract addition, documentation, and the
+1.0.0 release.
 
 ---
 
@@ -75,41 +177,87 @@ their own Inkscape install, as today) avoids that question entirely.
 
 ---
 
-## 3. Remaining work → session sets
+## 3. Remaining work → sessions
 
-### Phase A — Documentation reconciliation
-**Goal:** this repo's local copy of `docs/CNB-PROJECT-PLAN-20260224.md` (a
-shared doc mirrored across repos) still shows Phase 4 ("Inkscape Extension
-Update") as unchecked, even though the code has shipped it. Stale plan docs
-like this are exactly what causes confusion when re-orienting later.
-- Update (or replace with a pointer/changelog note) the local copy to
-  reflect Phase 4 as complete, with a short note on what shipped and when.
-- Update `README.md`'s feature list / changelog if it doesn't already
-  reflect the no-stem-notehead support and `data-lilypond-*` attributes.
-- Confirm this repo's docs make **no** unqualified claims about generating
-  Clairnote SN or Chromatic Lyre Notation output directly — this repo only
-  produces generic annotated SVGs; any named-system framing belongs in the
-  engine/Configurator docs, not here. See that guidance in the engine
-  repo's `docs/planning/project-plan.md` §5 if this repo's docs ever
-  reference those systems by name.
-- **Size:** 1 short session, docs-only.
-- **Depends on:** nothing.
+### Done — Phase A (documentation reconciliation)
+Shipped as session set `001-docs-reconciliation` (kept read-only under
+`docs/session-sets/`): the local `CNB-PROJECT-PLAN-20260224.md` shows Phase 4
+complete, the README reflects stemless noteheads and `data-lilypond-*`, and
+the docs make no claim about generating any named notation system.
 
-### Phase B — SVG contract re-validation checkpoint (coordination, not code)
-**Goal:** the Configurator's modular rewrite (`cnb/` in that repo) has not
-yet rebuilt its SVG-import feature — that logic currently only exists in
-the Configurator's frozen `legacy/` monolith. When the Configurator's
-rewrite reaches that point (its own Phase 5/UI-components work), this
-toolkit's SVG contract (`#notehead`/`#hollow`/`#stem-up`/`#stem-down` IDs,
-the `data-*` attribute set documented in the shared plan §3.2) needs to be
-re-confirmed still holds against the new import code.
-- This is most likely **zero new code in this repo** — just a verification
-  checkpoint. Only open a session set here if the Configurator's rewrite
-  actually surfaces a gap (e.g., a `data-*` attribute it now needs that
-  isn't emitted today).
-- **Size:** 0–1 sessions, opened reactively.
-- **Depends on:** Configurator reaching its SVG-import rebuild (see that
-  repo's project plan, Phase 5).
+### Settled — Phase B (SVG contract re-validation)
+The Configurator's SVG importer has been rebuilt against this toolkit's
+`data-*` contract, so the reactive checkpoint is closed with no session.
+
+### T1 — The integration suite runs from a clean clone
+1. Fix the path constants in `test_integration.py` so fixtures and
+   `music_glyph_toolkit.py` resolve from the file's real location — either
+   move the fixture SVGs to `tests/fixtures/input/` as `tests/README.md`
+   describes, or change the constants — and open every file with
+   `encoding="utf-8"`.
+2. Tier 2: freeze `tests/fixtures/expected/` references with the installed
+   Inkscape and commit them, or make the Tier 2 class skip with a clear
+   reason when `inkex` is unavailable. Add `requirements-dev.txt` (pytest).
+3. Declare `test_integration.py` as a second suite in `dabbler.yaml`
+   (`command:` form, `expensive: true`, `whole_at_close: true`,
+   `runs_whole: true`), and reconcile the test counts in `README.md`,
+   `tests/README.md` and this plan.
+
+**Key deliverable:** `python -m pytest` green from a fresh clone with no
+environment variables set.
+
+### T2 — Minim stem anchors
+1. Emit `data-stem-minim-up-x/y` and `data-stem-minim-down-x/y` when a
+   second placemarker pair (`stem-minim-up`, `stem-minim-down`) is present;
+   document the contract in the README's data-attribute table.
+2. Unit tests for presence, absence and Y-inversion.
+
+**Key deliverable:** the open cross-repo item in the engine's
+`configurator-coordination-backlog.md` §4 is answered.
+**For Session 2 to settle:** the regular stem anchors are carried by the
+`#stem-up`/`#stem-down` rects, and the extension *strips* the old
+`data-stem-up/down-*` attributes as stale (§2). T2 as written adds
+`data-stem-minim-*` attributes beside rect-only regular stems; Session 2
+confirms with the Configurator's importer whether it reads minim anchors
+as attributes or as `#stem-minim-*` rects, and words T2 to match.
+
+### T3 — Documentation and guidance cleanup (`Policy: fast`)
+1. Replace the placeholder `lessons-learned.md` with real lessons harvested
+   from `docs/session-sets/001-docs-reconciliation/change-log.md`, or delete
+   it with `lessons-archive.md` and `project-guidance.md` if nothing durable
+   remains; remove the v1 `ai_router` instructions from whatever is kept.
+2. README: add a "Status" line (1.0.0, complete for its scope), a "Known
+   limitations" list (Inkscape required; text must be converted to paths;
+   attributes go stale after manual edits until re-run), and a link to the
+   Configurator for what the SVGs are for.
+3. Add a root `version.json` reading `{ "version": "1.0.0" }`; the release
+   reads its version and tag from it.
+
+**Key deliverable:** the README's claims match the code; no retired v1
+workflow instructions remain.
+
+### Packaging
+A session that writes the `packaging:` block into `dabbler.yaml` and does
+nothing else: a `pack` with no `push`, whose artifact is the source archive,
+`argv: ["git", "archive", "--format=zip",
+"--output={output}/inkscape-music-glyph-toolkit-1.0.0.zip", "HEAD"]`. Its
+check is `dabbler packaging --rehearse`. (`release: tag` is not usable here:
+in Dabbler 3.27.0 it validates the orchestration repository's own manifests
+and names a `vsix-v*` tag.)
+
+### Release 1.0.0
+`### Session N: Release 1.0.0 (release: 1.0.0)`, with no steps. The
+framework runs the declared `pack`, then creates the annotated `v1.0.0` tag
+from `version.json` and pushes it to origin. **Proposed version: 1.0.0 —
+major**, as the first release; for the operator to approve with the plan.
+
+### Constraints
+- `docs/session-sets/` stays in place as read-only history; other docs link
+  into it.
+- IP posture: this repo produces generic annotated SVGs and makes no claim
+  about generating any named notation system (Phase A).
+- `inkex` is GPL v2+: publish this script standalone, never bundled with it
+  (§2a).
 
 ### Deferred / explicitly out of scope
 Clef/glyph support expansion (the extension's General Glyph mode already
@@ -129,24 +277,28 @@ inkscape-music-glyph-toolkit (this repo)  →  chromatic-notation-configurator  
 (SVG shape authoring & normalization)          (rule assignment, .ly export)       (rendering)
 ```
 
-- **`chromatic-notation-configurator`** — the active bottleneck across the
-  whole ecosystem right now, mid rewrite. Its legacy SVG-import code already
-  consumes this toolkit's `data-*` contract successfully; the open question
-  is only whether the *new* modular rewrite continues to honor that contract
-  once it gets there (Phase B above).
+- **`chromatic-notation-configurator`** — consumes this toolkit's SVGs. Its
+  rebuilt SVG importer reads this toolkit's `data-*` contract, which settled
+  Phase B. The one open item between the two is the minim stem anchors (T2).
 - **`lilypond-chromatic-notation-base`** — no direct dependency on this
   repo; it consumes the Configurator's `.ly` output, not this repo's SVGs
   directly.
 
 ---
 
-## 5. Recommended session-set decomposition
+## 5. Work areas toward 1.0.0
 
-| Set slug (suggested) | Phase | Sessions | Tier | Depends on |
-|---|---|---|---|---|
-| `001-docs-reconciliation` | A | 1 | lightweight | — |
-| `002-svg-contract-revalidation` | B | 0–1 (open reactively) | lightweight | Configurator's SVG-import rewrite (that repo's Phase 5) |
+Session 2 of `docs/sessions/session-plan.md` breaks these into numbered
+sessions (sessions 3 onward); this table is their order and scope, not the
+session list.
 
-Only set 001 needs to be created now. Hold off on 002 until the Configurator
-repo's plan signals it's rebuilding SVG import — check that repo's
-`docs/planning/project-plan.md` before opening it.
+| Area | Scope | Sessions (estimate) | Depends on |
+|---|---|---|---|
+| T1 — integration suite from a clean clone | tests, fixtures, `dabbler.yaml` suite, counts | 1–2 | — |
+| T2 — minim stem anchors | extension + unit tests + README table | 1 | T1 (so the integration suite proves it) |
+| T3 — docs and guidance cleanup, `version.json` | docs only (`Policy: fast`) | 1 | T2 (README documents the final contract) |
+| Packaging | `packaging:` block only | 1 | T3 (`version.json` exists) |
+| Release 1.0.0 | no steps | 1 | Packaging |
+
+Phase A's session set `001-docs-reconciliation` is complete; Phase B needs
+no session.
