@@ -38,20 +38,11 @@ testing:
       test_name: "test_{name}.py"
 
 # Step (f) of the lifecycle: pack, then push to a feed. A session that
-# declared itself releasable publishes through these -- both argv, never
-# shell strings, and `push` naming the credential rather than holding it.
-# This repository declares none, and that is the declaration: it publishes
-# to no feed today. A feed that is a folder on disk -- a drive path, a UNC
-# path or file:// -- takes no credential: leave `secret` out, and the push
-# runs without one. `dabbler packaging --dry-run` rehearses the block and
-# exits 0 when it loads, in a session that may not publish too;
-# `dabbler packaging --rehearse` runs the pack and pushes nothing.
-#
-#   packaging:
-#     pack:
-#       argv: ["dotnet", "pack", "-c", "Release", "-o", "{output}"]
-#     push:
-#       argv: ["dotnet", "nuget", "push", "{artifact}",
-#              "--source", "{feed}", "--api-key", "{secret}"]
-#       feed: https://pkgs.dev.azure.com/<org>/_packaging/<feed>/nuget/v3/index.json
-#       secret: DABBLER_FEED_PAT
+# declared itself releasable publishes through this block -- argv, never a
+# shell string. This repository packs a zip of HEAD and declares no `push`:
+# it publishes to no feed. `dabbler packaging --rehearse` runs the pack and
+# pushes nothing.
+packaging:
+  pack:
+    argv: ["git", "archive", "--format=zip",
+           "--output={output}/inkscape-music-glyph-toolkit-1.0.0.zip", "HEAD"]

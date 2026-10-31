@@ -17,7 +17,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 3 | The integration suite runs from a clean clone | no | 2026-10-30 |
 | 4 | Minim stem anchors | no | 2026-10-30 |
 | 5 | Documentation and guidance cleanup | no | 2026-10-30 |
-| 6 | Packaging | — | not declared |
+| 6 | Packaging | no | 2026-10-30 |
 | 7 | Release 1.0.0 (release: 1.0.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
@@ -49,3 +49,9 @@ Teach the toolkit a second, user-drawn stem placemarker pair for minims, travell
 **Releasable: no.**
 
 Retire the v1 guidance files and finish the README for 1.0.0. The v1 change-log (docs/session-sets/001-docs-reconciliation/change-log.md) records a one-off docs reconciliation and yields no durable lesson, and lessons-learned.md, lessons-archive.md and project-guidance.md hold only template placeholders and retired `python -m ai_router` instructions, so all three are deleted; no markdown link points at them, and the plain-text mentions in the plans and transcripts are history and stay. The README gains a Status line (1.0.0, complete for its scope), a Known limitations list (Inkscape required; text must be converted to paths; data-* attributes go stale after manual edits until re-run; Tier 2 tests need Inkscape's Python) and a link to the Chromatic Notation Configurator as what the SVGs are for, with no claim about generating any named notation system. A root version.json reading { "version": "1.0.0" } is added.
+
+### Session 6 — Packaging
+
+**Releasable: no.**
+
+Replace the commented packaging example at the end of dabbler.yaml with a real `packaging:` block that declares only a `pack` (no `push`): argv ["git", "archive", "--format=zip", "--output={output}/inkscape-music-glyph-toolkit-1.0.0.zip", "HEAD"]. The block is proven by `dabbler packaging --rehearse`, which runs the pack and pushes nothing.
