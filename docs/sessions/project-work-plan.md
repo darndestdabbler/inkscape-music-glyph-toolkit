@@ -18,7 +18,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 4 | Minim stem anchors | no | 2026-10-30 |
 | 5 | Documentation and guidance cleanup | no | 2026-10-30 |
 | 6 | Packaging | no | 2026-10-30 |
-| 7 | Release 1.0.0 (release: 1.0.0) | — | not declared |
+| 7 | Release 1.0.0 (release: 1.0.0) | yes | 2026-10-30 |
 
 ### Session 1 — Author or import the solution plan
 
@@ -55,3 +55,9 @@ Retire the v1 guidance files and finish the README for 1.0.0. The v1 change-log 
 **Releasable: no.**
 
 Replace the commented packaging example at the end of dabbler.yaml with a real `packaging:` block that declares only a `pack` (no `push`): argv ["git", "archive", "--format=zip", "--output={output}/inkscape-music-glyph-toolkit-1.0.0.zip", "HEAD"]. The block is proven by `dabbler packaging --rehearse`, which runs the pack and pushes nothing.
+
+### Session 7 — Release 1.0.0 (release: 1.0.0)
+
+**Releasable: yes.**
+
+Release 1.0.0: the framework packs and publishes what is on the trunk.

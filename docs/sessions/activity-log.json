@@ -43,6 +43,13 @@
       "dateTime": "2026-10-30T21:07:43.753000-04:00",
       "task": "Replace the commented packaging example at the end of dabbler.yaml with a real `packaging:` block that declares only a `pack` (no `push`): argv [\"git\", \"archive\", \"--format=zip\", \"--output={output}/inkscape-music-glyph-toolkit-1.0.0.zip\", \"HEAD\"]. The block is proven by `dabbler packaging --rehearse`, which runs the pack and pushes nothing.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 7,
+      "dateTime": "2026-10-30T21:14:30.885000-04:00",
+      "task": "Release 1.0.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }
