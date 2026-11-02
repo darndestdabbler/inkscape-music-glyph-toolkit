@@ -237,3 +237,98 @@ No steps: the framework runs the declared `pack`, then creates the
 annotated `v1.0.0` tag read from `version.json` and pushes it to origin.
 **Proposed version: 1.0.0 — major**, the first release, for the operator
 to approve with this plan.
+
+### Session 8: Update never destroys or resets the user's drawing
+
+**Why.** A whole-repository audit on 2026-11-02
+(`docs/planning/audit-2026-11-02.md`; finding IDs below refer to it)
+found that 1.0.0's Update can delete the drawing it is meant to normalise
+(H1), throws away stem positions the user set by hand (M2, M3), and leaves
+the other mode's data behind when a file switches modes (M7). None of the
+suites noticed, because no test runs the extension class (M10).
+
+1. Register.
+2. H1: when the current layer is the guidelines layer, or the notehead is
+   inside it, Update must neither clear nor recreate shapes there. It works
+   on the notehead's own layer and rebuilds only the guidelines layer's
+   generated content. M7: a mode switch removes the other mode's `data-*`
+   attributes and stem rects. Prove each by a test that runs
+   `MusicGlyphToolkit` itself on an SVG fixture, using `inkex` from PyPI
+   (add `inkex` to `requirements-dev.txt`). Do not test a copy of the
+   logic. Run the toolkit-unit suite.
+3. M2, M3: a re-run keeps stem and minim rects where the user put them,
+   relative to the notehead. When the notehead is rescaled, all four rects
+   move and scale with it. The README's "re-run after edits" advice must
+   then be true. Prove it the same way: run the extension twice, with a
+   hand-moved stem between the runs.
+
+### Session 9: Honour transforms and parse every path
+
+1. Register.
+2. H2, M8: before measuring or normalising, apply the composed transform
+   (ancestor groups and layers, then the element's own) to paths and stem
+   rects, including Inkscape's flipped rects (`scale(-1,1)` with negated
+   x). Bake the result in so the output carries no transform. In the
+   README's SVG contract, state that the output never has a transform, so
+   the Configurator's importer can rely on it. Tests run the extension on
+   a rotated group, a flipped group, a translated legacy layer and a
+   flipped stem rect.
+3. L2: parse compact arc flags (`a1 1 0 0110 10`) correctly or fail
+   loudly; never drop an arc silently. L4: a stem drawn as a `<path>`
+   aborts with a message saying to draw it as a rectangle. L3: make the
+   strict MCLZ checkbox take effect or remove it from the `.inx` and the
+   README. Add a unit test for each.
+
+### Session 10: Tests that can fail
+
+1. Register.
+2. M9: make Tier 2 real.
+   - Its classes subclass `inkex.tester.TestCase` with `ComparisonMixin`.
+   - References live where inkex looks for them, or the location is
+     configured explicitly.
+   - Freeze the references with inkex from PyPI, so they need no Inkscape
+     install.
+   - Document the real command that regenerates them, and remove the
+     `--create-references` claim unless it is implemented.
+   - Tier 2 skips only when `inkex` is not installed, which the dev
+     requirements now prevent.
+
+   Prove it by running the toolkit-integration suite: Tier 2 runs and
+   passes, and corrupting one reference makes it fail.
+3. M10: replace the vacuous Tier 3 checks.
+   - `"1.0" in scheme` becomes an exact parse.
+   - The embed-order check must be able to fail.
+   - The stem-define tests run the real export.
+   - Tests that grep the source run the code instead.
+
+   Check this the way the audit did: re-apply the audit's six mutants
+   (stem anchors, rect placement, the data attribute wrapper, minim bounds,
+   stale cleanup, Y inversion) by hand. Each must make a suite fail. Revert
+   them, and record the result in the session notes.
+
+### Session 11: Export that compiles, documentation that is true
+
+1. Register.
+2. M1: correct the README's `make-path-stencil` example and the `.ly`
+   header comment. LilyPond 2.24 and 2.26 take `(make-path-stencil path
+   thickness x-scale y-scale fill)`. Add a test that compiles the
+   README example with LilyPond when it is on `PATH`, and skips with a
+   reason otherwise. M4: a non-ASCII document name exports correctly (write
+   the file as UTF-8), and a failed export leaves no empty file behind.
+   L1: strip control characters and newlines from the document name before
+   it goes into the header comment.
+3. L5, L6, L7: fix the macOS user-extensions path for Inkscape 1.x, and
+   call coordinates "semitone units (÷100)" wherever they are called
+   staff-space units. State in the README that a consumer converts
+   semitones to staff spaces by dividing by its staff's semitones per
+   staff space, as the Configurator does from 1.0.1. Make the bundled LY
+   spec §7 agree with the code.
+4. Release archive hygiene: add `.gitattributes` `export-ignore` for
+   `.vscode/`, `AGENTS.md`, `CLAUDE.md`, `docs/sessions/`,
+   `docs/transcripts/` and `docs/planning/`, so that
+   `dabbler packaging --rehearse` produces a zip holding only what a user
+   installs or reads. List the zip in the session notes. Set
+   `version.json` to `1.0.1`, and add `CHANGELOG.md` entries for 1.0.0
+   and 1.0.1.
+
+### Session 12: Release 1.0.1 (release: 1.0.1)
