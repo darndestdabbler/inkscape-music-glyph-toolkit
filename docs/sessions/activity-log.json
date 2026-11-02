@@ -1,0 +1,62 @@
+{
+  "createdDate": "2026-10-30T06:45:05.205000-04:00",
+  "totalSessions": 0,
+  "entries": [
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 1,
+      "dateTime": "2026-10-30T06:45:06.212000-04:00",
+      "task": "Import the operator-approved wrap-up brief (docs/planning/brief.md) into the repository's existing plan by amending docs/planning/project-plan.md, as both the session plan and the brief direct for a repository that already keeps one (no solution-plan.md is created). The amended plan states the actionable objective (reliable-for-simple-exploration 1.0.0, public under CC0, first stage of the three-tool pipeline) with its scope, out-of-scope list and success criteria; the Production split the brief answers (one module, the repository itself, running inside the user's Inkscape and reaching no database); the Handoff artifacts (the .inx and .py copied into the Inkscape user extensions folder, released as a git-archive source zip plus an annotated v1.0.0 tag read from version.json); the single module's responsibility, contract (inputs, guaranteed data-* output, failure behaviour) and why no further cut is made; the refreshed current state on 2026-10-30 (Phase A done, Phase B settled by the Configurator's rebuilt importer, 117 unit tests, integration suite broken from a clean clone); and the remaining work as feature areas T1 (integration suite from a clean clone), T2 (minim stem anchors), T3 (documentation and guidance cleanup plus version.json), a packaging session and a Release 1.0.0 session (major version, first release), together with the brief's constraints.",
+      "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 2,
+      "dateTime": "2026-10-30T06:50:48.720000-04:00",
+      "task": "Challenge the cuts in docs/planning/project-plan.md and record the answers in a new rationale subsection of that plan: whether the single module (the repository itself) should stay one, whether each promise in its contract is something a test can prove (and which suite proves it, given that the run of record has no inkex so Tier 2 can only skip there), whether the dependency direction hides the decisions most likely to change (the SVG data-* contract the Configurator reads), and the deferred items (clef/glyph management stays deferred to the Configurator; Tier 2 reference freezing is decided as a skip-with-reason rather than frozen references; no skeleton session and no hang limit, with the reasons). It also settles the open T2 question from the Configurator's own importer and session plan: minim anchors are emitted as data-stem-minim-up-x/y and data-stem-minim-down-x/y attributes on #notehead in SVG units, read from user-drawn stem-minim-up / stem-minim-down rects, with matching Y-inverted /100 defines in the .ly export. Then append numbered sessions 3-7 to docs/sessions/session-plan.md: Session 3 the integration suite from a clean clone (T1, which also declares the second suite in dabbler.yaml, standing in for the skeleton), Session 4 minim stem anchors (T2), Session 5 documentation and guidance cleanup plus version.json (T3, Policy: fast), Session 6 packaging (the packaging: block only, checked with dabbler packaging --rehearse), and Session 7 Release 1.0.0 (release: 1.0.0) with no steps, proposed as a major version for the operator to approve.",
+      "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 3,
+      "dateTime": "2026-10-30T07:11:14.685000-04:00",
+      "task": "Make test_integration.py run green from a clean clone at the repository root and declare it as the second suite. Its fixture paths point at tests/ (where the SVGs already sit), sys.path points at the file's own directory, the source-file reads that still build paths from TEST_DIR and \"..\" (near lines 259, 269 and 437) point at the root, and every open() passes encoding=\"utf-8\". Tier 2 is defined only when inkex is importable and its expected references exist; otherwise one test skips with the stated reason, and the module docstring says so. requirements-dev.txt names pytest. test_music_glyph_toolkit.py gains tests for parse_semitones: a valid value, a non-numeric value and an out-of-range value, the last two raising with their messages. dabbler.yaml declares toolkit-integration (python -m pytest -q test_integration.py, without -X utf8, expensive, whole_at_close, runs_whole) in place of the comment saying it is not declared, and tests/README.md and README.md describe the real layout and commands and what each tier covers, without hard-coded test counts.",
+      "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 4,
+      "dateTime": "2026-10-30T07:21:56.428000-04:00",
+      "task": "Teach the toolkit a second, user-drawn stem placemarker pair for minims, travelling as rects (<rect id=\"stem-minim-up\">, <rect id=\"stem-minim-down\">) with no data-stem-minim-* attributes. In music_glyph_toolkit.py the two ids join STEM_IDS, so every place that consults it (MCLZ normalization, transform baking, export validation, the glyph safety check, lilypond-data embedding, path export) treats them exactly like stem-up/stem-down; \"Update SVG Canvas\" never removes or moves them (only the regular stems are regenerated), counts them in the full-view bounds and the guideline extent, and aborts naming the missing id when only one of the pair is present. Three small pure functions carry the logic: stem_attachment_point (bottom-centre of an up rect, top-centre of a down rect, in SVG units), stem_define (the '#(define name '(x . y))' line, /100 with Y inverted), and minim_stem_pair (given the minim rects found, returns both or none and aborts on a half pair naming the missing one). The .ly export uses them for the existing stem defines (output unchanged) and adds -stem-minim-up / -stem-minim-down defines beside them when the pair is present. test_music_glyph_toolkit.py gains tests named after those functions covering presence, absence, a half pair and Y inversion, and the README documents the pair in a short SVG contract section and adds a workflow step for drawing it after the first \"Update SVG Canvas\".",
+      "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 5,
+      "dateTime": "2026-10-30T16:03:29.548000-04:00",
+      "task": "Retire the v1 guidance files and finish the README for 1.0.0. The v1 change-log (docs/session-sets/001-docs-reconciliation/change-log.md) records a one-off docs reconciliation and yields no durable lesson, and lessons-learned.md, lessons-archive.md and project-guidance.md hold only template placeholders and retired `python -m ai_router` instructions, so all three are deleted; no markdown link points at them, and the plain-text mentions in the plans and transcripts are history and stay. The README gains a Status line (1.0.0, complete for its scope), a Known limitations list (Inkscape required; text must be converted to paths; data-* attributes go stale after manual edits until re-run; Tier 2 tests need Inkscape's Python) and a link to the Chromatic Notation Configurator as what the SVGs are for, with no claim about generating any named notation system. A root version.json reading { \"version\": \"1.0.0\" } is added.",
+      "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 6,
+      "dateTime": "2026-10-30T21:07:43.753000-04:00",
+      "task": "Replace the commented packaging example at the end of dabbler.yaml with a real `packaging:` block that declares only a `pack` (no `push`): argv [\"git\", \"archive\", \"--format=zip\", \"--output={output}/inkscape-music-glyph-toolkit-1.0.0.zip\", \"HEAD\"]. The block is proven by `dabbler packaging --rehearse`, which runs the pack and pushes nothing.",
+      "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 7,
+      "dateTime": "2026-10-30T21:14:30.885000-04:00",
+      "task": "Release 1.0.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 8,
+      "dateTime": "2026-11-02T07:23:27.304000-05:00",
+      "task": "Make Update (the SVG-processing mode of MusicGlyphToolkit) never destroy or reset the user's drawing, and prove it by tests that run the real MusicGlyphToolkit class with inkex from PyPI on the SVG fixtures in tests/. H1: process_notehead stops using svg.get_current_layer(); it works on the notehead's own layer, the nearest layer ancestor of the notehead outside the guidelines layer (the document root if there is none), and moves the notehead, hollow and stems out of the guidelines layer if they are in it. generate_guidelines no longer deletes the whole guidelines layer: it reuses it and replaces only its generated guideline-semi-* groups, so shapes the user put there survive. M7: every Update strips all data-lilypond-* attributes before embedding the current mode's. Notehead mode keeps data-semitone-height only on #notehead. Glyph mode removes the stem-up, stem-down and minim stem rects. M2, M3: existing stem-up/stem-down rects are kept where the user put them and regenerated only when missing (they are still removed when Stem placemarkers is unchecked). When a run recentres or rescales the notehead, all four stem rects get the same translate and scale as the paths, so they stay where they were relative to the notehead. That makes the README's 're-run after edits' advice true, and the README says so where it describes stems. inkex is added to requirements-dev.txt, and test_music_glyph_toolkit.py imports the real inkex in place of its mock.",
+      "releasable": false
+    }
+  ]
+}
