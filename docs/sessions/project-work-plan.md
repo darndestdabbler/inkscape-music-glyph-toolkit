@@ -19,6 +19,11 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 5 | Documentation and guidance cleanup | no | 2026-10-30 |
 | 6 | Packaging | no | 2026-10-30 |
 | 7 | Release 1.0.0 (release: 1.0.0) | yes | 2026-10-30 |
+| 8 | Update never destroys or resets the user's drawing | no | 2026-11-02 |
+| 9 | Honour transforms and parse every path | — | not declared |
+| 10 | Tests that can fail | — | not declared |
+| 11 | Export that compiles, documentation that is true | — | not declared |
+| 12 | Release 1.0.1 (release: 1.0.1) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -61,3 +66,9 @@ Replace the commented packaging example at the end of dabbler.yaml with a real `
 **Releasable: yes.**
 
 Release 1.0.0: the framework packs and publishes what is on the trunk.
+
+### Session 8 — Update never destroys or resets the user's drawing
+
+**Releasable: no.**
+
+Make Update (the SVG-processing mode of MusicGlyphToolkit) never destroy or reset the user's drawing, and prove it by tests that run the real MusicGlyphToolkit class with inkex from PyPI on the SVG fixtures in tests/. H1: process_notehead stops using svg.get_current_layer(); it works on the notehead's own layer, the nearest layer ancestor of the notehead outside the guidelines layer (the document root if there is none), and moves the notehead, hollow and stems out of the guidelines layer if they are in it. generate_guidelines no longer deletes the whole guidelines layer: it reuses it and replaces only its generated guideline-semi-* groups, so shapes the user put there survive. M7: every Update strips all data-lilypond-* attributes before embedding the current mode's. Notehead mode keeps data-semitone-height only on #notehead. Glyph mode removes the stem-up, stem-down and minim stem rects. M2, M3: existing stem-up/stem-down rects are kept where the user put them and regenerated only when missing (they are still removed when Stem placemarkers is unchecked). When a run recentres or rescales the notehead, all four stem rects get the same translate and scale as the paths, so they stay where they were relative to the notehead. That makes the README's 're-run after edits' advice true, and the README says so where it describes stems. inkex is added to requirements-dev.txt, and test_music_glyph_toolkit.py imports the real inkex in place of its mock.

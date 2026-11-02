@@ -49,8 +49,8 @@ Inkscape Python extensions do not have access to your system's typography engine
 2. Convert them to paths (`Ctrl+Shift+C`).
 3. Open the Object Properties (`Ctrl+Shift+O`) and set the ID of the main shape to `notehead`. If you have a cutout, set its ID to `hollow`.
 4. Run the extension, select the **Notehead Formatter** tab, ensure the Action is set to **Update SVG Canvas**, input the desired height in semitones, and click Apply.
-5. The tool generates stem rectangles (`stem-up` and `stem-down`) automatically. You can reposition these in Inkscape before exporting.
-6. Optionally, if minims attach their stems elsewhere, draw a second pair of rectangles after this first **Update SVG Canvas** and set their IDs to `stem-minim-up` and `stem-minim-down` (draw both or neither: with only one, the tool stops and names the missing one). Later runs keep them where you drew them and include them in the guidelines and full-view bounds, and the export adds `-stem-minim-up` / `-stem-minim-down` defines.
+5. The tool generates stem rectangles (`stem-up` and `stem-down`) automatically. You can reposition these in Inkscape before exporting. Re-running **Update SVG Canvas** keeps them where you put them, and moves and scales them with the notehead when it is recentred or given a new height. Delete one to have it regenerated at the computed position.
+6. Optionally, if minims attach their stems elsewhere, draw a second pair of rectangles after this first **Update SVG Canvas** and set their IDs to `stem-minim-up` and `stem-minim-down` (draw both or neither: with only one, the tool stops and names the missing one). Later runs keep them where you drew them, move and scale them with the notehead, and include them in the guidelines and full-view bounds, and the export adds `-stem-minim-up` / `-stem-minim-down` defines.
 7. For stemless noteheads (semibreves, breves, and other whole-note-style notation), uncheck **Stem placemarkers** before applying. No stem rectangles are generated, and the semitone guidelines and full-view bounds are computed from the notehead geometry alone.
 
 ### Mode 2: General Glyph (Clefs, Rests, Accidentals)

@@ -1,26 +1,20 @@
 """
 Tier 1 Unit Tests — Music Glyph Toolkit
-Pure pytest tests with no Inkscape dependency.
-Tests: parse_and_normalize, format_svg_d, format_scheme, arc_to_curves, quadratic_to_cubic
+Pure pytest tests that need inkex from PyPI (requirements-dev.txt), not Inkscape.
+Tests: parse_and_normalize, format_svg_d, format_scheme, arc_to_curves, quadratic_to_cubic,
+and the MusicGlyphToolkit extension itself, run on the SVG fixtures in tests/.
 """
-import sys
-import types
+import io
 import math
+import os
+import pathlib
 import re
 import pytest
-
-# --- Mock inkex so the module can be imported without Inkscape ---
-_inkex_mock = types.ModuleType("inkex")
-_inkex_mock.EffectExtension = type("EffectExtension", (), {})
-_inkex_mock.PathElement = type("PathElement", (), {})
-_inkex_mock.Boolean = bool
-_inkex_mock.AbortExtension = Exception
-_inkex_mock.Guide = type("Guide", (), {})
-sys.modules["inkex"] = _inkex_mock
-sys.modules["inkex.PathElement"] = _inkex_mock.PathElement
-sys.modules["inkex.Guide"] = _inkex_mock.Guide
+import inkex
 
 from music_glyph_toolkit import (
+    MusicGlyphToolkit,
+    GUIDELINES_LAYER_ID,
     parse_and_normalize,
     format_svg_d,
     format_scheme,
@@ -1289,3 +1283,160 @@ class TestMinimStemPair:
     def test_missing_up_raises_naming_it(self):
         with pytest.raises(Exception, match=r"Missing minim stem placemarker: stem-minim-up\."):
             minim_stem_pair({'stem-minim-down': (-100.0, 15.0, 20.0, 350.0)})
+
+
+# ── The extension itself, run on the SVG fixtures ────────────────────────────
+
+FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tests')
+
+
+def run_toolkit(svg_path, *options):
+    """Run MusicGlyphToolkit on svg_path with the given options; return the output root.
+
+    inkex writes nothing when the effect leaves the document unchanged, and
+    Inkscape then keeps the document as it was; so does this helper.
+    """
+    out = io.BytesIO()
+    MusicGlyphToolkit().run([*options, str(svg_path)], output=out)
+    result = out.getvalue() or pathlib.Path(svg_path).read_bytes()
+    return inkex.load_svg(io.BytesIO(result)).getroot()
+
+
+def rerun_toolkit(doc, tmp_path, *options):
+    """Save doc, as Inkscape would after hand edits, and run the extension on it again."""
+    path = tmp_path / 'rerun.svg'
+    path.write_bytes(doc.tostring())
+    return run_toolkit(path, *options)
+
+
+def in_guidelines_layer(doc, eid):
+    return any(a.get('id') == GUIDELINES_LAYER_ID
+               for a in doc.getElementById(eid).iterancestors())
+
+
+class TestUpdateKeepsDrawingOutOfGuidelinesLayer:
+    """H1: Update never clears or recreates the drawing in the guidelines layer."""
+
+    DRAWING = ('notehead', 'stem-up', 'stem-down')
+
+    def test_current_layer_is_guidelines_layer(self, tmp_path):
+        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'))
+        doc.namedview.set('inkscape:current-layer', GUIDELINES_LAYER_ID)
+        doc = rerun_toolkit(doc, tmp_path)
+        for eid in self.DRAWING:
+            assert doc.getElementById(eid) is not None, eid
+            assert not in_guidelines_layer(doc, eid), eid
+
+    def test_notehead_inside_guidelines_layer_is_moved_out(self, tmp_path):
+        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'))
+        doc.getElementById(GUIDELINES_LAYER_ID).append(doc.getElementById('notehead'))
+        doc = rerun_toolkit(doc, tmp_path)
+        for eid in self.DRAWING:
+            assert doc.getElementById(eid) is not None, eid
+            assert not in_guidelines_layer(doc, eid), eid
+        # No layer outside the guidelines layer holds it, so it lands at the root
+        assert doc.getElementById('notehead').getparent() is doc
+
+    def test_user_shapes_in_guidelines_layer_survive(self, tmp_path):
+        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'))
+        layer = doc.getElementById(GUIDELINES_LAYER_ID)
+        inkex.etree.SubElement(layer, inkex.addNS('path', 'svg'),
+                               {'id': 'user-shape', 'd': 'M 0 0 L 10 0 L 10 10 Z'})
+        for sid, x, y in (('stem-minim-up', 50, -380), ('stem-minim-down', -70, 30)):
+            inkex.etree.SubElement(layer, inkex.addNS('rect', 'svg'),
+                                   {'id': sid, 'x': str(x), 'y': str(y),
+                                    'width': '20', 'height': '350'})
+        doc = rerun_toolkit(doc, tmp_path)
+        for eid in ('user-shape', 'stem-minim-up', 'stem-minim-down') + self.DRAWING:
+            assert doc.getElementById(eid) is not None, eid
+        ids = [e.get('id') for e in doc.iter()]
+        assert ids.count(GUIDELINES_LAYER_ID) == 1
+        assert ids.count('guideline-semi-i') == 1
+
+
+class TestModeSwitchLeavesNothingStale:
+    """M7: switching modes removes the other mode's data-* attributes and stem rects."""
+
+    FIXTURE = os.path.join(FIXTURES, 'notehead_hollow.svg')
+    STEMS = ('stem-up', 'stem-down', 'stem-minim-up', 'stem-minim-down')
+
+    def test_notehead_then_glyph(self, tmp_path):
+        doc = run_toolkit(self.FIXTURE, '--active_tab=tab_notehead')
+        for sid, x, y in (('stem-minim-up', 50, -380), ('stem-minim-down', -70, 30)):
+            inkex.etree.SubElement(doc.getElementById('layer1'), inkex.addNS('rect', 'svg'),
+                                   {'id': sid, 'x': str(x), 'y': str(y),
+                                    'width': '20', 'height': '350'})
+        assert doc.getElementById('notehead').get('data-lilypond-notehead')
+        assert doc.getElementById('hollow').get('data-lilypond-hollow')
+        doc = rerun_toolkit(doc, tmp_path, '--active_tab=tab_glyph')
+        for elem in doc.iter():
+            assert elem.get('data-lilypond-notehead') is None, elem.get('id')
+            assert elem.get('data-lilypond-hollow') is None, elem.get('id')
+        for sid in self.STEMS:
+            assert doc.getElementById(sid) is None, sid
+        assert doc.getElementById('notehead').get('data-lilypond-glyph')
+
+    def test_glyph_then_notehead(self, tmp_path):
+        doc = run_toolkit(self.FIXTURE, '--active_tab=tab_glyph')
+        assert doc.getElementById('hollow').get('data-semitone-height')
+        doc = rerun_toolkit(doc, tmp_path, '--active_tab=tab_notehead')
+        for elem in doc.iter():
+            assert elem.get('data-lilypond-glyph') is None, elem.get('id')
+        assert doc.getElementById('hollow').get('data-semitone-height') is None
+        assert doc.getElementById('notehead').get('data-semitone-height') == '2.0'
+        assert doc.getElementById('notehead').get('data-lilypond-notehead')
+
+
+def rect_of(doc, sid):
+    # Walk the tree: getElementById does not see rects added since the parse
+    elem = next(e for e in doc.iter() if e.get('id') == sid)
+    return tuple(float(elem.get(a)) for a in ('x', 'y', 'width', 'height'))
+
+
+class TestRerunKeepsStemsWhereTheUserPutThem:
+    """M2, M3: a re-run keeps stem and minim rects relative to the notehead."""
+
+    FIXTURE = os.path.join(FIXTURES, 'notehead_basic.svg')
+    STEMS = ('stem-up', 'stem-down', 'stem-minim-up', 'stem-minim-down')
+
+    def first_run_with_hand_edits(self):
+        """Process the fixture, then hand-move stem-up and draw the minim pair."""
+        doc = run_toolkit(self.FIXTURE)
+        doc.getElementById('stem-up').set('x', '40')
+        doc.getElementById('stem-up').set('y', '-380')
+        for sid, x, y in (('stem-minim-up', 50, -380), ('stem-minim-down', -70, 30)):
+            inkex.etree.SubElement(doc.getElementById('layer1'), inkex.addNS('rect', 'svg'),
+                                   {'id': sid, 'x': str(x), 'y': str(y),
+                                    'width': '20', 'height': '350'})
+        return doc
+
+    def test_same_height_keeps_moved_stem(self, tmp_path):
+        doc = rerun_toolkit(self.first_run_with_hand_edits(), tmp_path)
+        assert rect_of(doc, 'stem-up')[:2] == (40.0, -380.0)
+        assert rect_of(doc, 'stem-minim-up')[:2] == (50.0, -380.0)
+
+    def test_new_height_moves_and_scales_all_four(self, tmp_path):
+        doc = self.first_run_with_hand_edits()
+        before = {sid: rect_of(doc, sid) for sid in self.STEMS}
+        doc = rerun_toolkit(doc, tmp_path, '--nh_semitones=3')
+        bbox = doc.getElementById('notehead').bounding_box()
+        assert bbox.height == pytest.approx(300.0, abs=0.01)
+        cx, cy = bbox.center.x, bbox.center.y
+        for sid in self.STEMS:
+            expected = tuple(v * 1.5 for v in before[sid])
+            assert rect_of(doc, sid) == pytest.approx(expected, abs=0.01), sid
+        assert (cx, cy) == pytest.approx((0.0, 0.0), abs=0.01)
+
+    def test_deleted_stem_down_is_regenerated(self, tmp_path):
+        generated = rect_of(run_toolkit(self.FIXTURE), 'stem-down')
+        doc = self.first_run_with_hand_edits()
+        stem_down = doc.getElementById('stem-down')
+        stem_down.getparent().remove(stem_down)
+        doc = rerun_toolkit(doc, tmp_path)
+        assert rect_of(doc, 'stem-down') == pytest.approx(generated)
+        assert rect_of(doc, 'stem-up')[:2] == (40.0, -380.0)
+
+    def test_unchecked_placemarkers_remove_both_stems(self, tmp_path):
+        doc = rerun_toolkit(run_toolkit(self.FIXTURE), tmp_path, '--stem_placemarkers=false')
+        assert doc.getElementById('stem-up') is None
+        assert doc.getElementById('stem-down') is None

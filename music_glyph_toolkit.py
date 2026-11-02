@@ -762,11 +762,11 @@ class MusicGlyphToolkit(inkex.EffectExtension):
                     baked_d = format_svg_d(commands, self.options.round_decimals)
                     elem.set('d', baked_d)
 
-        # Embed pre-baked LilyPond path data after normalization
+        # Embed pre-baked LilyPond path data after normalization, removing
+        # first whatever an earlier run left, in this mode or the other
+        self._strip_lilypond_data()
         if self.options.include_lilypond_data:
             self._embed_lilypond_data(tab)
-        else:
-            self._strip_lilypond_data()
 
     SVG_NS = '{http://www.w3.org/2000/svg}'
     INKSCAPE_NS = '{http://www.inkscape.org/namespaces/inkscape}'
@@ -825,24 +825,23 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         offset_min = math.floor(-y_max / SUPS)
         offset_max = math.ceil(-y_min / SUPS)
         
-        # Remove existing guidelines layer if present
-        for elem in svg.descendants():
-            if elem.get('id') == GUIDELINES_LAYER_ID:
-                elem.getparent().remove(elem)
-                break
-        
+        # Reuse the guidelines layer, replacing only the lines generated into
+        # it, so anything else the user put there survives the re-run
+        guidelines_layer = svg.getElementById(GUIDELINES_LAYER_ID)
+        if guidelines_layer is None:
+            guidelines_layer = inkex.etree.SubElement(svg, f'{self.SVG_NS}g', attrib={
+                'id': GUIDELINES_LAYER_ID,
+                f'{self.INKSCAPE_NS}groupmode': 'layer',
+                f'{self.INKSCAPE_NS}label': 'Semitone Guidelines',
+            })
+        for child in list(guidelines_layer):
+            if child.get('id', '').startswith('guideline-semi-'):
+                guidelines_layer.remove(child)
+        guidelines_layer.set('style', f'display:{"inline" if show else "none"}')
+
         # Pick guideline colors that contrast against existing glyph colors
         existing_colors = self._collect_glyph_colors()
         color_a, color_b = pick_guideline_colors(existing_colors)
-        
-        # Create layer group
-        layer_attribs = {
-            'id': GUIDELINES_LAYER_ID,
-            f'{self.INKSCAPE_NS}groupmode': 'layer',
-            f'{self.INKSCAPE_NS}label': 'Semitone Guidelines',
-            'style': f'display:{"inline" if show else "none"}',
-        }
-        guidelines_layer = inkex.etree.SubElement(svg, f'{self.SVG_NS}g', attrib=layer_attribs)
         
         # Shared line properties
         stroke_w = 1.0
@@ -935,12 +934,33 @@ class MusicGlyphToolkit(inkex.EffectExtension):
                 elem.set('d', format_svg_d(commands, decimals=6))
             elem.apply_transform()
 
+    def _notehead_layer(self, notehead):
+        """The notehead's own layer: its nearest layer ancestor outside the
+        guidelines layer, or the document root when it has none."""
+        ancestors = list(notehead.iterancestors())
+        ids = [a.get('id') for a in ancestors]
+        if GUIDELINES_LAYER_ID in ids:
+            ancestors = ancestors[ids.index(GUIDELINES_LAYER_ID) + 1:]
+        return next((a for a in ancestors
+                     if a.get(f'{self.INKSCAPE_NS}groupmode') == 'layer'), self.svg)
+
     def _find_existing_stem(self, stem_id):
         """Find an existing stem element (rect or path) by ID."""
         for elem in self.svg.descendants():
             if elem.get('id') == stem_id:
                 return elem
         return None
+
+    def _move_stem_rects(self, dx, dy, scale):
+        """Translate by (dx, dy), then scale about the origin, every stem rect,
+        as the paths are, so the stems keep their place relative to the notehead."""
+        for elem in self.svg.descendants():
+            if elem.get('id') in STEM_IDS and isinstance(elem, inkex.Rectangle):
+                x, y, w, h = (float(elem.get(a, '0')) for a in ('x', 'y', 'width', 'height'))
+                elem.set('x', str((x + dx) * scale))
+                elem.set('y', str((y + dy) * scale))
+                elem.set('width', str(w * scale))
+                elem.set('height', str(h * scale))
 
     def _read_rects(self, ids):
         """Return {id: (x, y, width, height)} for the elements whose id is in ids."""
@@ -983,8 +1003,8 @@ class MusicGlyphToolkit(inkex.EffectExtension):
     def _strip_lilypond_data(self):
         """Remove any data-lilypond-* attributes from all elements.
 
-        Called when the 'Include LilyPond path data' checkbox is unchecked,
-        to clean up attributes from previous runs.
+        Called on every Update before embedding, so attributes from previous
+        runs (including a run in the other mode) never survive.
         """
         lilypond_attrs = ('data-lilypond-notehead', 'data-lilypond-hollow', 'data-lilypond-glyph')
         for elem in self.svg.descendants().filter(PathElement):
@@ -1027,7 +1047,6 @@ class MusicGlyphToolkit(inkex.EffectExtension):
                         "Please select it and press Ctrl+Shift+C (Path > Object to Path) before running this tool."
                     )
         
-        layer = svg.get_current_layer()
         S = parse_semitones(self.options.nh_semitones, "Notehead Height", 0.5, 20.0)
         TARGET_HEIGHT = S * 100.0
         
@@ -1041,8 +1060,12 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         if len(noteheads) != 1: raise inkex.AbortExtension("Exactly 1 'notehead' path is required.")
         notehead = noteheads[0]
         hollow = hollows[0] if len(hollows) > 0 else None
+        layer = self._notehead_layer(notehead)
 
         notehead.set('id', 'notehead')
+        # Only the notehead carries the height here; a glyph-mode run set it on every path
+        for elem in svg.descendants().filter(PathElement):
+            elem.attrib.pop('data-semitone-height', None)
         notehead.set('data-semitone-height', str(S))
         if hollow is not None:
             hollow.set('id', 'hollow')
@@ -1066,6 +1089,7 @@ class MusicGlyphToolkit(inkex.EffectExtension):
             for elem in path_elements:
                 elem.transform.add_scale(scale_factor)
                 elem.apply_transform()
+            self._move_stem_rects(-cx, -cy, scale_factor)
 
             bbox = notehead.bounding_box()
 
@@ -1103,15 +1127,14 @@ class MusicGlyphToolkit(inkex.EffectExtension):
 
         w_stem = max(TARGET_HEIGHT / 9.0, 100.0 / 5.0)
 
-        # --- Always remove old stem rects first ---
-        if existing_stem_up is not None:
-            parent = existing_stem_up.getparent()
-            if parent is not None:
-                parent.remove(existing_stem_up)
-        if existing_stem_down is not None:
-            parent = existing_stem_down.getparent()
-            if parent is not None:
-                parent.remove(existing_stem_down)
+        # --- Keep the user's stem rects; drop them without placemarkers, and
+        # drop a legacy non-rect stem so it is regenerated ---
+        stems = {}
+        for sid, elem in (('stem-up', existing_stem_up), ('stem-down', existing_stem_down)):
+            if self.options.stem_placemarkers and isinstance(elem, inkex.Rectangle):
+                stems[sid] = elem
+            elif elem is not None:
+                elem.getparent().remove(elem)
 
         # Clean up stale data-stem-* attributes from prior extension versions
         for attr in ('data-stem-up-x', 'data-stem-up-y',
@@ -1119,40 +1142,31 @@ class MusicGlyphToolkit(inkex.EffectExtension):
             if notehead.get(attr) is not None:
                 del notehead.attrib[attr]
 
-        # --- User-drawn minim stem rects stay in place but count in the bounds ---
+        # --- User-drawn minim stem rects move with the notehead and count in the bounds ---
         rects = list(minim_stem_pair(self._read_rects(MINIM_STEM_IDS)).values())
 
         if self.options.stem_placemarkers:
-            # --- Generate stems as rectangles ---
+            # --- Generate the missing stems as rectangles ---
             SVG_NS = '{http://www.w3.org/2000/svg}'
-            x_up = maxX - w_stem
-            y_up = minY_at_maxX - STEM_HEIGHT
-            stem_up = inkex.etree.SubElement(layer, f'{SVG_NS}rect', attrib={
-                'id': 'stem-up',
-                'x': str(x_up), 'y': str(y_up),
-                'width': str(w_stem), 'height': str(STEM_HEIGHT),
-                'style': f'fill:{self.options.color_stem_up};stroke:none',
-            })
+            computed = {
+                'stem-up': (maxX - w_stem, minY_at_maxX - STEM_HEIGHT, self.options.color_stem_up),
+                'stem-down': (minX, maxY_at_minX, self.options.color_stem_down),
+            }
+            for sid, (x, y, color) in computed.items():
+                if sid not in stems:
+                    stems[sid] = inkex.etree.SubElement(layer, f'{SVG_NS}rect', attrib={
+                        'id': sid,
+                        'x': str(x), 'y': str(y),
+                        'width': str(w_stem), 'height': str(STEM_HEIGHT),
+                        'style': f'fill:{color};stroke:none',
+                    })
 
-            x_down = minX
-            y_down = maxY_at_minX
-            stem_down = inkex.etree.SubElement(layer, f'{SVG_NS}rect', attrib={
-                'id': 'stem-down',
-                'x': str(x_down), 'y': str(y_down),
-                'width': str(w_stem), 'height': str(STEM_HEIGHT),
-                'style': f'fill:{self.options.color_stem_down};stroke:none',
-            })
+            rects += list(self._read_rects(('stem-up', 'stem-down')).values())
 
-            # Reorder: stems behind notehead/hollow for clean z-order
-            for el in [stem_down, stem_up, notehead, hollow]:
-                if el is not None:
-                    parent = el.getparent()
-                    if parent is not None:
-                        parent.remove(el)
-                    layer.append(el)
-
-            rects += [(x_up, y_up, w_stem, STEM_HEIGHT),
-                      (x_down, y_down, w_stem, STEM_HEIGHT)]
+        # Gather into the notehead's layer, stems behind notehead/hollow
+        for el in [stems.get('stem-down'), stems.get('stem-up'), notehead, hollow]:
+            if el is not None:
+                layer.append(el)
 
         # --- Semitone guidelines and full view: notehead bbox + every stem rect ---
         # (notehead only for stemless noteheads such as semibreves / breves)
@@ -1169,7 +1183,11 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         # Normalize arcs to cubics, then apply any transforms (flips,
         # rotations, etc.) into path data before processing.
         self._bake_transforms()
-        
+
+        # Stems belong to notehead mode: remove any a notehead-mode run left
+        for elem in [e for e in svg.descendants() if e.get('id') in STEM_IDS]:
+            elem.getparent().remove(elem)
+
         # --- SAFETY CHECK ---
         # Allow rect elements with stem IDs, line/g elements from guidelines layer,
         # and view elements — block everything else that isn't a path

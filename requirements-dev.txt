@@ -1,1 +1,2 @@
 pytest
+inkex==1.4.1

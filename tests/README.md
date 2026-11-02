@@ -6,7 +6,7 @@
 test_music_glyph_toolkit.py      ← Tier 1 unit tests (no Inkscape needed)
 test_integration.py              ← Tier 2 (inkex.tester) + Tier 3 (LilyPond export)
 music_glyph_toolkit.py           ← The extension under test
-requirements-dev.txt             ← Test dependencies (pytest)
+requirements-dev.txt             ← Test dependencies (pytest, inkex)
 tests/
 ├── README.md                    ← You are here
 ├── notehead_basic.svg           Simple elliptical notehead (MCLZ-clean)
@@ -36,8 +36,10 @@ python -m pytest test_music_glyph_toolkit.py -v
 Covers `parse_and_normalize` (every SVG command type and its edge cases),
 `format_svg_d`, `format_scheme`, `arc_to_curves`, `quadratic_to_cubic`,
 path extreme points, `parse_semitones`, and the `data-lilypond-*` attribute
-format. Mocks `inkex` automatically — works anywhere with Python 3.8+ and
-pytest.
+format. It also runs the `MusicGlyphToolkit` extension itself on these
+fixtures, re-running it on its own output to check that Update keeps the
+drawing intact. Uses the real `inkex` from PyPI (in `requirements-dev.txt`),
+so it needs no Inkscape install.
 
 ### Tier 3: LilyPond Export (no Inkscape)
 
