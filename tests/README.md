@@ -12,19 +12,21 @@ tests/
 ├── notehead_basic.svg           Simple elliptical notehead (MCLZ-clean)
 ├── notehead_hollow.svg          Notehead + hollow cutout
 ├── notehead_arcs.svg            Notehead using arc commands (A→C)
-├── notehead_for_export.svg      Pre-normalized, with stems (LilyPond export)
+├── notehead_minim.svg           Centred notehead + minim stem pair (rects)
+├── notehead_for_export.svg      Pre-normalized, with legacy <path> stems
 ├── glyph_mixed_commands.svg     Treble-clef-like shape: S, Q, T, H, V, A, rel
 ├── glyph_multipath.svg          Multi-path glyph with chained S (Bug 1)
-└── expected/                    ← Frozen Tier 2 reference outputs (not yet created)
+└── refs/                        ← Frozen Tier 2 reference outputs (*.out)
 ```
 
 ## Running the Tests
 
-All commands run from the repository root.
+All commands run from the repository root. Every tier uses the real `inkex`
+from PyPI (in `requirements-dev.txt`), so none needs an Inkscape install.
 
 ```bash
 python -m pip install -r requirements-dev.txt
-python -m pytest              # both test files; Tier 2 reported as skipped
+python -m pytest              # all three tiers
 ```
 
 ### Tier 1: Unit Tests (no Inkscape)
@@ -41,37 +43,43 @@ fixtures, re-running it on its own output to check that Update keeps the
 drawing intact. Uses the real `inkex` from PyPI (in `requirements-dev.txt`),
 so it needs no Inkscape install.
 
-### Tier 3: LilyPond Export (no Inkscape)
+### Tier 3: LilyPond Export
 
 ```bash
-python -m pytest test_integration.py -v -k "LilyPond"
+python -m pytest test_integration.py -v -k "LilyPond or Forbidden"
 ```
 
-Runs string-level tests on Scheme output: balanced parens, valid keywords,
-÷100 scaling, Y-inversion, stem exclusion, header format. Parses fixture
-SVGs directly — no Inkscape needed.
+Runs the extension itself: Update on `notehead_minim.svg`, then the real
+LilyPond export, reading the `.ly` it writes (the `\version` line and
+header, one path define for the notehead and none for the stems, and each
+stem define equal to its rect's attachment point ÷100 with Y inverted). It
+also reads the `data-lilypond-*` attributes Update writes in each mode,
+and checks `format_scheme` on fixture paths: exact Y inversion, ÷100
+scaling, valid keywords and argument counts. The tests that run the
+extension skip when `inkex` is not installed.
 
-### Tier 2: Integration Tests (requires inkex and frozen references)
+### Tier 2: Integration Tests
 
 ```bash
-python -m pytest test_integration.py -v -k "not LilyPond"
+python -m pytest test_integration.py -v -k "not LilyPond and not Forbidden"
 ```
 
-These use `inkex.tester.ComparisonMixin` to run the full extension on input
-fixtures and compare against frozen reference SVGs. They run only when
-`inkex` is importable **and** `tests/expected/` holds references; otherwise
-a single placeholder test skips and names the condition that failed.
+These subclass `inkex.tester.TestCase` with `ComparisonMixin`: each runs the
+full extension on an input fixture and compares the output SVG with its
+frozen reference in `tests/refs/`, one `.out` file per fixture and argument
+set, named by `inkex.tester`. A missing reference fails the test. They skip,
+as a single placeholder test, only when `inkex` is not importable.
 
-**Freezing references:**
+**Regenerating references** (after an intended change to the output):
 
-1. Open each fixture SVG in `tests/` in Inkscape
-2. Run the extension with the parameters shown in `test_integration.py`
-3. Visually verify the output is correct
-4. Save the result to `tests/expected/` with a matching filename
-5. Re-run Tier 2 — it now runs instead of skipping
+```bash
+EXPORT_COMPARE=3 python -m pytest -q test_integration.py   # overwrite every reference
+EXPORT_COMPARE=2 python -m pytest -q test_integration.py   # write only the missing ones
+```
 
-If your `inkex` version supports `--create-references`, you can auto-generate
-the expected files, then inspect them before committing.
+A run that writes a reference reports that test as failed. Inspect the diff
+of `tests/refs/`, then run the suite again without `EXPORT_COMPARE`: that
+run must pass.
 
 ## Fixture Design
 
@@ -80,6 +88,7 @@ the expected files, then inspect them before committing.
 | `notehead_basic.svg` | M, C, Z (already clean) | Notehead formatter |
 | `notehead_hollow.svg` | M, C, Z (two paths) | Notehead + hollow |
 | `notehead_arcs.svg` | A (two arcs forming ellipse) | Notehead + A→C |
-| `notehead_for_export.svg` | M, C, Z + stems | LilyPond export |
+| `notehead_minim.svg` | M, C, Z + minim stem rects | Notehead + minim pair; LilyPond export |
+| `notehead_for_export.svg` | M, C, Z + `<path>` stems | Export refuses path stems; `format_scheme` |
 | `glyph_mixed_commands.svg` | S, Q, T, H, V, h, v, a, l | Glyph formatter |
 | `glyph_multipath.svg` | L, S chained implicit (Bug 1) | Multi-path glyph |

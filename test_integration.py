@@ -1,31 +1,28 @@
 """
-Tier 2: Integration Tests — inkex.tester (requires Inkscape installation)
-Tier 3: LilyPond Export Verification (string-level, no Inkscape needed)
+Tier 2: Integration Tests — inkex.tester comparisons against frozen references
+Tier 3: LilyPond Export Verification
 
 LAYOUT:
   This file sits at the repository root beside music_glyph_toolkit.py and
-  music_glyph_toolkit.inx. The input fixture SVGs are in tests/; frozen
-  Tier 2 references belong in tests/expected/.
+  music_glyph_toolkit.inx. The input fixture SVGs are in tests/; the frozen
+  Tier 2 references are in tests/refs/, one .out file per fixture and
+  argument set, named by inkex.tester.
 
 RUN (from the repository root):
   python -m pytest -q test_integration.py
 
-TIER 2 SKIPS unless both hold:
-  1. `inkex` is importable (it ships with Inkscape's Python, and is on PyPI)
-  2. tests/expected/ holds frozen reference outputs
-  Otherwise a single placeholder test skips, naming the condition that failed:
-  installing inkex alone must not run comparisons against references that
-  were never frozen.
+Tier 2 needs only `inkex`, which requirements-dev.txt installs from PyPI: no
+Inkscape install. It skips, as a single placeholder test, only when `inkex`
+is not importable.
 
-FREEZING REFERENCE FILES:
-  1. Run the extension manually in Inkscape on each input fixture
-  2. Visually verify the output looks correct
-  3. Save the output SVG into tests/expected/ with a matching name
-  4. Re-run the tests — Tier 2 now runs
-
-  Alternatively, use --create-references (if supported by your inkex version)
-  to auto-generate, then manually inspect before committing.
+REGENERATING THE REFERENCES (after an intended change to the output):
+  EXPORT_COMPARE=3 python -m pytest -q test_integration.py   # overwrite all
+  EXPORT_COMPARE=2 python -m pytest -q test_integration.py   # write missing ones
+  Inspect the diff of tests/refs/, then run the suite again without
+  EXPORT_COMPARE: it must pass. A run that writes a reference reports it as
+  failed, so the plain run is the one that counts.
 """
+import io
 import os
 import re
 import sys
@@ -38,7 +35,6 @@ import pytest
 
 TEST_DIR = os.path.dirname(os.path.abspath(__file__))
 FIXTURES_INPUT = os.path.join(TEST_DIR, "tests")
-FIXTURES_EXPECTED = os.path.join(TEST_DIR, "tests", "expected")
 
 # music_glyph_toolkit.py sits beside this file
 sys.path.insert(0, TEST_DIR)
@@ -51,65 +47,59 @@ sys.path.insert(0, TEST_DIR)
 # Guard: only define Tier 2 tests if inkex is available
 try:
     import inkex
-    from inkex.tester import ComparisonMixin, InkscapeExtensionTestMixin
+    from inkex.tester import ComparisonMixin, TestCase
     HAS_INKEX = True
 except ImportError:
     HAS_INKEX = False
 
-HAS_REFERENCES = os.path.isdir(FIXTURES_EXPECTED) and bool(os.listdir(FIXTURES_EXPECTED))
-
-if HAS_INKEX and HAS_REFERENCES:
+if HAS_INKEX:
     from music_glyph_toolkit import MusicGlyphToolkit
 
-    class TestNoteheadBasic(ComparisonMixin, InkscapeExtensionTestMixin):
+    NOTEHEAD_ARGS = ("--active_tab=tab_notehead", "--nh_semitones=2.0",
+                     "--round_decimals=3", "--output_format=svg")
+    GLYPH_ARGS = ("--active_tab=tab_glyph", "--glyph_semitones=4.0",
+                  "--round_decimals=3", "--output_format=svg")
+
+    class _Tier2(TestCase):
+        """Runs the extension; the references are in tests/refs/."""
+        effect_class = MusicGlyphToolkit
+
+        @classmethod
+        def datadir(cls):
+            return FIXTURES_INPUT
+
+    class TestNoteheadBasic(ComparisonMixin, _Tier2):
         """Run notehead formatter on a basic elliptical notehead."""
-        effect_class = MusicGlyphToolkit
         compare_file = [os.path.join(FIXTURES_INPUT, "notehead_basic.svg")]
-        comparisons = [
-            # Default: 2 semitones, SVG output
-            ("--active_tab=tab_notehead", "--nh_semitones=2.0",
-             "--round_decimals=3", "--output_format=svg"),
-        ]
+        comparisons = [NOTEHEAD_ARGS]
 
-    class TestNoteheadHollow(ComparisonMixin, InkscapeExtensionTestMixin):
+    class TestNoteheadHollow(ComparisonMixin, _Tier2):
         """Notehead + hollow cutout processing."""
-        effect_class = MusicGlyphToolkit
         compare_file = [os.path.join(FIXTURES_INPUT, "notehead_hollow.svg")]
-        comparisons = [
-            ("--active_tab=tab_notehead", "--nh_semitones=2.0",
-             "--round_decimals=3", "--output_format=svg"),
-        ]
+        comparisons = [NOTEHEAD_ARGS]
 
-    class TestNoteheadArcs(ComparisonMixin, InkscapeExtensionTestMixin):
+    class TestNoteheadArcs(ComparisonMixin, _Tier2):
         """Notehead with arc commands — tests A→C conversion."""
-        effect_class = MusicGlyphToolkit
         compare_file = [os.path.join(FIXTURES_INPUT, "notehead_arcs.svg")]
-        comparisons = [
-            ("--active_tab=tab_notehead", "--nh_semitones=2.0",
-             "--round_decimals=3", "--output_format=svg"),
-        ]
+        comparisons = [NOTEHEAD_ARGS]
 
-    class TestGlyphMixed(ComparisonMixin, InkscapeExtensionTestMixin):
+    class TestNoteheadMinim(ComparisonMixin, _Tier2):
+        """Notehead with the minim stem pair, which sets the full view's bounds."""
+        compare_file = [os.path.join(FIXTURES_INPUT, "notehead_minim.svg")]
+        comparisons = [NOTEHEAD_ARGS]
+
+    class TestGlyphMixed(ComparisonMixin, _Tier2):
         """General glyph with mixed dirty commands (S, Q, T, H, V, A, relative)."""
-        effect_class = MusicGlyphToolkit
         compare_file = [os.path.join(FIXTURES_INPUT, "glyph_mixed_commands.svg")]
-        comparisons = [
-            ("--active_tab=tab_glyph", "--glyph_semitones=4.0",
-             "--round_decimals=3", "--output_format=svg"),
-        ]
+        comparisons = [GLYPH_ARGS]
 
-    class TestGlyphMultipath(ComparisonMixin, InkscapeExtensionTestMixin):
+    class TestGlyphMultipath(ComparisonMixin, _Tier2):
         """Multi-path glyph — collective bbox, Bug 1 regression (chained S)."""
-        effect_class = MusicGlyphToolkit
         compare_file = [os.path.join(FIXTURES_INPUT, "glyph_multipath.svg")]
-        comparisons = [
-            ("--active_tab=tab_glyph", "--glyph_semitones=4.0",
-             "--round_decimals=3", "--output_format=svg"),
-        ]
+        comparisons = [GLYPH_ARGS]
 
-    class TestDifferentSemitones(ComparisonMixin, InkscapeExtensionTestMixin):
+    class TestDifferentSemitones(ComparisonMixin, _Tier2):
         """Different semitone heights produce different scaling."""
-        effect_class = MusicGlyphToolkit
         compare_file = [os.path.join(FIXTURES_INPUT, "notehead_basic.svg")]
         comparisons = [
             ("--active_tab=tab_notehead", "--nh_semitones=3.0",
@@ -120,12 +110,9 @@ else:
     # Placeholder so pytest doesn't silently skip everything
     class TestTier2NotAvailable:
         def test_tier2_skipped(self):
-            reason = ("inkex is not importable" if not HAS_INKEX
-                      else "no frozen references in tests/expected/")
             pytest.skip(
-                f"Tier 2 skipped: {reason}. "
-                "Tier 1 unit tests (test_music_glyph_toolkit.py) and Tier 3 below "
-                "run without Inkscape."
+                "Tier 2 skipped: inkex is not importable. "
+                "Install it with: python -m pip install -r requirements-dev.txt"
             )
 
 
@@ -133,12 +120,13 @@ else:
 #  Tier 3: LilyPond Export Verification (no Inkscape needed)
 # ═══════════════════════════════════════════════════════════════════════════════
 #
-#  These tests exercise format_scheme() and the export logic at the string level.
-#  They parse the `d` attributes from our fixture SVGs directly, bypassing Inkscape.
+#  Some of these tests exercise format_scheme() on the `d` attributes of the
+#  fixture SVGs; the rest run the extension itself (Update, then the LilyPond
+#  export) and read what it wrote. Those need inkex, and skip without it.
 # ═══════════════════════════════════════════════════════════════════════════════
 
-# Import pipeline functions (inkex is mocked in test_music_glyph_toolkit.py,
-# but we do our own lightweight mock here too for independence)
+# Without inkex, a stub lets the pure pipeline functions import, so the
+# tests that need only them still run
 import types
 if not HAS_INKEX:
     _mock = types.ModuleType("inkex")
@@ -150,6 +138,28 @@ if not HAS_INKEX:
     sys.modules.setdefault("inkex", _mock)
 
 from music_glyph_toolkit import parse_and_normalize, format_scheme, format_svg_d, FORBIDDEN_COMMANDS
+
+requires_inkex = pytest.mark.skipif(not HAS_INKEX, reason="inkex is not importable")
+
+
+def _run(svg_path, *args):
+    """Run the extension on svg_path with args; return the output document root."""
+    out = io.BytesIO()
+    MusicGlyphToolkit().run([*args, str(svg_path)], output=out)
+    with open(svg_path, "rb") as f:
+        # inkex writes nothing when the document is unchanged
+        return inkex.load_svg(io.BytesIO(out.getvalue() or f.read())).getroot()
+
+
+def _wrapped(d):
+    """The data-lilypond-* value for a path d."""
+    return f"'(\n{format_scheme(parse_and_normalize(d))})"
+
+
+def _lilypond_attrs(doc):
+    """{(element id, attribute): value} for every data-lilypond-* attribute in doc."""
+    return {(e.get("id"), k): v for e in doc.iter() for k, v in e.attrib.items()
+            if k.startswith("data-lilypond-")}
 
 
 def _read_svg_path_ds(svg_path, exclude_ids=None):
@@ -210,9 +220,10 @@ class TestLilyPondSchemeOutput:
             )
 
     def test_y_inversion(self, notehead_scheme):
-        """The fixture notehead has y=-100 (top). After /100 and negation → +1.0 in Scheme."""
-        # Original d has C ... -100 ... so after scale=0.01 and negate: +1.0
-        assert "1.0" in notehead_scheme
+        """The first segment, C 120 -55 66 -100 0 -100, is /100 with every Y negated."""
+        first = next(line for line in notehead_scheme.split("\n") if "(curveto" in line)
+        numbers = [float(n) for n in re.findall(r"-?[\d.]+", first)]
+        assert numbers == [1.2, 0.55, 0.66, 1.0, 0.0, 1.0]
 
     def test_curveto_has_six_numbers(self, notehead_scheme):
         """Each curveto should have exactly 6 numeric arguments."""
@@ -228,49 +239,55 @@ class TestLilyPondSchemeOutput:
                 assert len(numbers) == 2, f"moveto with wrong arg count: {line}"
 
 
-class TestLilyPondStemExclusion:
-    """Verify that stem paths are excluded from export."""
+@requires_inkex
+class TestLilyPondExport:
+    """Run Update on the minim fixture, then the real export, and read the .ly."""
 
-    def test_stems_excluded(self):
-        fixture = os.path.join(FIXTURES_INPUT, "notehead_for_export.svg")
-        all_paths = _read_svg_path_ds(fixture)
-        non_stem = _read_svg_path_ds(fixture, exclude_ids={"stem-up", "stem-down"})
-        # Fixture has 3 paths total (notehead + 2 stems)
-        assert len(all_paths) == 3
-        # After excluding stems, only notehead remains
-        assert len(non_stem) == 1
-        assert non_stem[0][0] == "notehead"
+    STEMS = ("stem-up", "stem-down", "stem-minim-up", "stem-minim-down")
 
+    @pytest.fixture
+    def exported(self, tmp_path, monkeypatch):
+        """Return (the updated document, the exported .ly text)."""
+        doc = _run(os.path.join(FIXTURES_INPUT, "notehead_minim.svg"))
+        svg = tmp_path / "updated.svg"
+        svg.write_bytes(doc.tostring())
+        # The export writes to ~/Desktop, or ~ when that does not exist
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        with pytest.raises(SystemExit):  # it reports success by aborting
+            MusicGlyphToolkit().run(["--output_format=lilypond", str(svg)], output=io.BytesIO())
+        return doc, (tmp_path / "notehead-minim.ly").read_text(encoding="utf-8")
 
-class TestLilyPondHeaderFormat:
-    """Verify the .ly output header structure."""
+    def test_header(self, exported):
+        lines = exported[1].split("\n")
+        assert lines[0] == '\\version "2.24.2"'
+        assert lines[2] == "%% Generated from: notehead_minim.svg"
+        assert lines[3].startswith("%% Coordinates:")
+        assert lines[4].startswith("%% Usage:")
 
-    def test_expected_header_lines(self):
-        """The export_lilypond should produce these header lines."""
-        expected_fragments = [
-            '\\version "2.24.2"',
-            "%% Generated from:",
-            "%% Coordinates: scaled to staff-space units",
-            "%% Usage: wrap path list in (make-path-stencil",
-        ]
-        # We can't call export_lilypond() without Inkscape, so we verify
-        # that the header strings exist in the source code as a safeguard.
-        source_path = os.path.join(TEST_DIR, "music_glyph_toolkit.py")
-        with open(source_path, encoding="utf-8") as f:
-            source = f.read()
-        for fragment in expected_fragments:
-            assert fragment in source, f"Missing header fragment in source: {fragment}"
+    def test_only_the_notehead_path_is_defined(self, exported):
+        assert re.findall(r"#\(define (\S+)-path '\(", exported[1]) == ["notehead-minim-notehead"]
 
-    def test_version_is_first_output_line(self):
-        """The \\version directive must be the very first line of output."""
-        source_path = os.path.join(TEST_DIR, "music_glyph_toolkit.py")
-        with open(source_path, encoding="utf-8") as f:
-            source = f.read()
-        # Find the out_lines list construction — \\version should be the first element
-        match = re.search(r'out_lines\s*=\s*\[(.*?)\]', source, re.DOTALL)
-        assert match is not None, "Could not find out_lines definition"
-        first_item = match.group(1).strip().split('\n')[0]
-        assert 'version' in first_item, "\\version should be the first item in out_lines"
+    def test_stem_defines_are_attachment_points(self, exported):
+        """Bottom-centre of an up rect, top-centre of a down rect, /100 with Y inverted.
+
+        Each number starts with a digit: Guile does not read a bare .9.
+        """
+        doc, ly = exported
+        defines = {sid: (float(x), float(y)) for sid, x, y in re.findall(
+            r"#\(define notehead-minim-notehead-(stem-[\w-]+) '\((-?\d[\d.]*) \. (-?\d[\d.]*)\)\)", ly)}
+        assert sorted(defines) == sorted(self.STEMS)
+        for sid in self.STEMS:
+            elem = next(e for e in doc.iter() if e.get("id") == sid)
+            x, y, w, h = (float(elem.get(a)) for a in ("x", "y", "width", "height"))
+            px, py = x + w / 2, (y + h if sid.endswith("-up") else y)
+            assert defines[sid] == pytest.approx((px / 100, -py / 100), abs=1e-4), sid
+
+    def test_minim_defines(self, exported):
+        """The fixture's minim rects meet the notehead at (90, -10) and (-90, 10)."""
+        ly = exported[1]
+        assert "#(define notehead-minim-notehead-stem-minim-up '(0.9 . 0.1))" in ly
+        assert "#(define notehead-minim-notehead-stem-minim-down '(-0.9 . -0.1))" in ly
 
 
 class TestLilyPondMixedCommandExport:
@@ -310,30 +327,6 @@ class TestForbiddenCommandDetection:
     def test_clean_path_passes(self):
         clean = "M 0 0 L 10 20 C 1 2 3 4 5 6 Z"
         assert FORBIDDEN_COMMANDS.findall(clean) == []
-
-
-class TestLilyPondStemDefines:
-    """Verify stem attachment point define syntax."""
-
-    def test_stem_define_syntax(self):
-        """Stem defines should use Scheme dotted-pair syntax '(x . y)."""
-        # Simulate what export_lilypond would produce
-        x, y = 1.2345, -0.5678
-        define_str = f"#(define test-stem-up '({x} . {y}))"
-        # Should have balanced parens
-        assert define_str.count("(") == define_str.count(")")
-        # Should contain dotted pair
-        assert ". " in define_str
-        # Should use explicit 0.x format, not .x
-        assert ".x" not in define_str  # no bare decimal points
-
-    def test_stem_coordinates_use_explicit_zero(self):
-        """Values like 0.9 should not be written as .9 (Guile safety)."""
-        # Test that our rounding produces "0.xxxx" not ".xxxx"
-        val = round(0.9 * 0.01, 4)  # 0.009
-        formatted = str(val)
-        assert formatted.startswith("0.") or formatted == "0", \
-            f"Value {formatted} should have explicit leading zero"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -422,52 +415,66 @@ class TestLilyPondDataAttributeRoundTrip:
         assert define_str.count("(") == define_str.count(")")
 
 
-class TestLilyPondDataAttributeSourceVerification:
-    """Verify that the _embed_lilypond_data method exists and has correct structure."""
+@requires_inkex
+class TestLilyPondDataAttributes:
+    """Run the effect and read the data-lilypond-* attributes it wrote."""
 
-    @staticmethod
-    def _find_source(filename):
-        """Find a project file beside this test file."""
-        return os.path.join(TEST_DIR, filename)
+    def test_notehead_mode(self):
+        doc = _run(os.path.join(FIXTURES_INPUT, "notehead_hollow.svg"), "--active_tab=tab_notehead")
+        notehead, hollow = doc.getElementById("notehead"), doc.getElementById("hollow")
+        assert _lilypond_attrs(doc) == {
+            ("notehead", "data-lilypond-notehead"): _wrapped(notehead.get("d")),
+            ("hollow", "data-lilypond-hollow"): _wrapped(hollow.get("d")),
+        }
 
-    def test_embed_method_exists(self):
-        """The MusicGlyphToolkit class should have _embed_lilypond_data method."""
-        with open(self._find_source("music_glyph_toolkit.py"), encoding="utf-8") as f:
-            source = f.read()
-        assert "def _embed_lilypond_data" in source
+    def test_glyph_mode(self):
+        doc = _run(os.path.join(FIXTURES_INPUT, "glyph_multipath.svg"), "--active_tab=tab_glyph")
+        paths = list(doc.descendants().filter(inkex.PathElement))
+        assert paths
+        assert _lilypond_attrs(doc) == {(p.get("id"), "data-lilypond-glyph"): _wrapped(p.get("d"))
+                                        for p in paths}
 
-    def test_strip_method_exists(self):
-        """The MusicGlyphToolkit class should have _strip_lilypond_data method."""
-        with open(self._find_source("music_glyph_toolkit.py"), encoding="utf-8") as f:
-            source = f.read()
-        assert "def _strip_lilypond_data" in source
+    def test_unchecked_writes_none(self):
+        doc = _run(os.path.join(FIXTURES_INPUT, "notehead_hollow.svg"),
+                   "--active_tab=tab_notehead", "--include_lilypond_data=false")
+        assert _lilypond_attrs(doc) == {}
 
-    def test_include_lilypond_data_argument(self):
-        """The extension should accept --include_lilypond_data argument."""
-        with open(self._find_source("music_glyph_toolkit.py"), encoding="utf-8") as f:
-            source = f.read()
-        assert "--include_lilypond_data" in source
+    @pytest.mark.parametrize("first, then", [("tab_notehead", "tab_glyph"),
+                                             ("tab_glyph", "tab_notehead")])
+    def test_rerun_in_other_mode_leaves_nothing_stale(self, first, then, tmp_path):
+        """Update strips the attributes an earlier run wrote, in either mode."""
+        fixture = os.path.join(FIXTURES_INPUT, "notehead_hollow.svg")
+        svg = tmp_path / "first.svg"
+        svg.write_bytes(_run(fixture, f"--active_tab={first}").tostring())
+        rerun = _run(svg, f"--active_tab={then}")
+        fresh = _run(fixture, f"--active_tab={then}")
+        # The same attributes as a first run in that mode; values may differ by rounding
+        assert set(_lilypond_attrs(rerun)) == set(_lilypond_attrs(fresh))
 
-    def test_data_attr_names_in_source(self):
-        """Verify the correct attribute names are used in the source."""
-        with open(self._find_source("music_glyph_toolkit.py"), encoding="utf-8") as f:
-            source = f.read()
-        assert "data-lilypond-notehead" in source
-        assert "data-lilypond-hollow" in source
-        assert "data-lilypond-glyph" in source
+    @pytest.mark.parametrize("tab, fixture", [("tab_notehead", "notehead_hollow.svg"),
+                                              ("tab_glyph", "glyph_multipath.svg")])
+    def test_rerun_unchecked_strips_earlier_data(self, tab, fixture, tmp_path):
+        """A re-run with the data unchecked removes what an earlier run wrote."""
+        svg = tmp_path / "first.svg"
+        first = _run(os.path.join(FIXTURES_INPUT, fixture), f"--active_tab={tab}")
+        assert _lilypond_attrs(first)
+        svg.write_bytes(first.tostring())
+        rerun = _run(svg, f"--active_tab={tab}", "--include_lilypond_data=false")
+        assert _lilypond_attrs(rerun) == {}
 
-    def test_embed_called_after_mclz(self):
-        """The embed method should be called after MCLZ normalization in effect()."""
-        with open(self._find_source("music_glyph_toolkit.py"), encoding="utf-8") as f:
-            source = f.read()
-        # Find positions of MCLZ normalization and embed call
-        mclz_pos = source.find("baked_d = format_svg_d(")
-        embed_pos = source.find("self._embed_lilypond_data(")
-        assert 0 <= mclz_pos < embed_pos, "embed should be called after MCLZ normalization"
+    def test_embedded_after_rounding(self):
+        """The data is the Scheme of the rounded d: with 0 decimals the
+        unrounded path would give different numbers."""
+        doc = _run(os.path.join(FIXTURES_INPUT, "glyph_mixed_commands.svg"),
+                   "--active_tab=tab_glyph", "--round_decimals=0")
+        paths = list(doc.descendants().filter(inkex.PathElement))
+        assert paths
+        for p in paths:
+            assert p.get("data-lilypond-glyph") == _wrapped(p.get("d")), p.get("id")
 
     def test_inx_has_checkbox(self):
         """The .inx file should include the LilyPond data checkbox."""
-        with open(self._find_source("music_glyph_toolkit.inx"), encoding="utf-8") as f:
+        with open(os.path.join(TEST_DIR, "music_glyph_toolkit.inx"), encoding="utf-8") as f:
             content = f.read()
         assert "include_lilypond_data" in content
         assert "Include LilyPond path data" in content

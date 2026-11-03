@@ -11,7 +11,7 @@ This toolkit standardizes musical assets by applying strict mathematical coordin
 * **Inkscape is required.** The toolkit runs only as an Inkscape extension; it has no standalone command line.
 * **Text must be converted to paths.** The extension cannot read text or unconverted shapes (see [Pre-Requisites & Safety](#pre-requisites--safety)).
 * **Attributes go stale after manual edits.** The `data-lilypond-*` attributes reflect the paths as of the last **Update SVG Canvas**; edit a path by hand and they are out of date until you run the extension again.
-* **Tier 2 tests need Inkscape's Python.** They require an importable `inkex` (and frozen references in `tests/expected/`), and skip otherwise. See [Testing](#testing).
+* **The tests need `inkex`.** `requirements-dev.txt` installs it from PyPI, so no Inkscape install is needed; without it, the tests that run the extension skip. See [Testing](#testing).
 
 ## Features
 
@@ -220,12 +220,12 @@ The test suite has three tiers:
 python -m pytest test_music_glyph_toolkit.py -v
 ```
 
-**Tier 2 — Integration tests** (`test_integration.py`): Uses `inkex.tester` to run the full extension on the fixture SVGs in `tests/` and compare against frozen reference outputs in `tests/expected/`. Skipped until `inkex` is importable and those references exist.
+**Tier 2 — Integration tests** (`test_integration.py`): Uses `inkex.tester` to run the full extension on the fixture SVGs in `tests/` and compare the output with frozen references in `tests/refs/`. Runs on `inkex` from PyPI, with no Inkscape install; skips only when `inkex` is not installed. `tests/README.md` gives the command that regenerates the references.
 
-**Tier 3 — LilyPond export verification** (same file): String-level tests validating Scheme syntax, coordinate scaling, Y-inversion, stem exclusion, and `\version` header. No Inkscape required.
+**Tier 3 — LilyPond export verification** (same file): Runs Update and then the real LilyPond export, and checks the `.ly` it writes (`\version` header, path defines, stem attachment points with ÷100 scaling and Y inversion) and the `data-lilypond-*` attributes Update writes.
 
 ```bash
-python -m pytest test_integration.py -v -k "LilyPond"
+python -m pytest test_integration.py -v -k "LilyPond or Forbidden"
 ```
 
 From the repository root, `python -m pytest` runs both files (install `pytest` with `python -m pip install -r requirements-dev.txt`).

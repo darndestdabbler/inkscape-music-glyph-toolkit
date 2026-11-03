@@ -10,8 +10,9 @@ schema_version: 1
 
 # Two suites make the run of record, both pure pytest, both well under a
 # second, so both run whole every time. toolkit-unit is Tier 1;
-# toolkit-integration is Tier 3 (the .ly export) plus Tier 2, which skips
-# until inkex is importable and references are frozen in tests/expected/.
+# toolkit-integration is Tier 3 (the .ly export) plus Tier 2, which compares
+# the extension's output with the references in tests/refs/ and skips only
+# when inkex, which requirements-dev.txt installs, is not importable.
 # toolkit-integration runs without -X utf8, so the run of record proves its
 # file reads do not depend on the console code page.
 testing:
