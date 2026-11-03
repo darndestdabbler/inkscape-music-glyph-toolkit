@@ -1,0 +1,10 @@
+# Left out of `git archive`, and so out of the release zip: the zip holds
+# what a user installs or reads, not the tooling that builds it.
+.vscode/**            export-ignore
+/AGENTS.md            export-ignore
+/CLAUDE.md            export-ignore
+/dabbler.yaml         export-ignore
+docs/sessions/**      export-ignore
+docs/session-sets/**  export-ignore
+docs/transcripts/**   export-ignore
+docs/planning/**      export-ignore
