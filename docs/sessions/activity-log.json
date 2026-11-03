@@ -94,6 +94,13 @@
       "what": "step 'release-hygiene': its checks",
       "reason": "The declared check fed git check-attr --stdin with CRLF on Windows, so git saw quoted unknown paths and the exclusion test could not fail; paths now go as arguments, with a guard that every returned path is a tracked one, and the README status line is checked",
       "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 12,
+      "dateTime": "2026-11-03T05:16:54.486000-05:00",
+      "task": "Release 1.0.1: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

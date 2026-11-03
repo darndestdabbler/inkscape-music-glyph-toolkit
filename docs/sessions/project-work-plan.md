@@ -23,7 +23,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 9 | Honour transforms and parse every path | no | 2026-11-02 |
 | 10 | Tests that can fail | no | 2026-11-03 |
 | 11 | Export that compiles, documentation that is true | no | 2026-11-03 |
-| 12 | Release 1.0.1 (release: 1.0.1) | — | not declared |
+| 12 | Release 1.0.1 (release: 1.0.1) | yes | 2026-11-03 |
 
 ### Session 1 — Author or import the solution plan
 
@@ -95,3 +95,9 @@ Make the LilyPond export and its documentation true. In the export (music_glyph_
 
 - 2026-11-03 — step 'release-hygiene': its files: README's Status line says 1.0.0; it must say 1.0.1 once version.json does (claude-code (anthropic, claude-opus-5-5))
 - 2026-11-03 — step 'release-hygiene': its checks: The declared check fed git check-attr --stdin with CRLF on Windows, so git saw quoted unknown paths and the exclusion test could not fail; paths now go as arguments, with a guard that every returned path is a tracked one, and the README status line is checked (claude-code (anthropic, claude-opus-5-5))
+
+### Session 12 — Release 1.0.1 (release: 1.0.1)
+
+**Releasable: yes.**
+
+Release 1.0.1: the framework packs and publishes what is on the trunk.
