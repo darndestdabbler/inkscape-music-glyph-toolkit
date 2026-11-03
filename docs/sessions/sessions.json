@@ -216,9 +216,9 @@
     {
       "number": 11,
       "title": "Export that compiles, documentation that is true",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-11-03T05:06:04.216000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-11-03T05:16:12.699000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
