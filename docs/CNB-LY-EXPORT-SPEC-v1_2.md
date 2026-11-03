@@ -309,22 +309,40 @@ This is deferred to a future phase.
 
 ## 7. SVG DATA ATTRIBUTES REFERENCE
 
+This section restates what the Music Glyph Toolkit writes, as its README's
+*SVG Contract* and *LilyPond Path Data Attributes* sections describe it.
+SVG coordinates are in SVG units (1 semitone = 100, Y down); every
+`data-lilypond-*` value is in semitone units (÷100, Y up), which a consumer
+divides by its staff's semitones per staff space to get staff spaces.
+
 ### 7.1 Attributes Set by Music Glyph Toolkit
 
 | Attribute | Element | Value | Example |
 |-----------|---------|-------|---------|
-| `data-semitone-height` | `#notehead` | Float (semitones) | `"2.0"` |
-| `data-stem-up-x` | `#notehead` | Float (SVG units) | `"68.889"` |
-| `data-stem-up-y` | `#notehead` | Float (SVG units) | `"0.0"` |
-| `data-stem-down-x` | `#notehead` | Float (SVG units) | `"-68.889"` |
-| `data-stem-down-y` | `#notehead` | Float (SVG units) | `"0.0"` |
-
-### 7.2 Planned Attributes (Phase 4)
-
-| Attribute | Element | Value | Example |
-|-----------|---------|-------|---------|
+| `data-semitone-height` | `#notehead` (Notehead mode); each path (General Glyph mode) | Float (semitones) | `"2.0"` |
 | `data-lilypond-notehead` | `#notehead` | LilyPond path string | `"'((moveto 0.8 0) ...)"` |
-| `data-lilypond-hollow` | `#hollow` | LilyPond path string | `"'((moveto 0.5 0) ...)"` |
+| `data-lilypond-hollow` | `#hollow`, when present | LilyPond path string | `"'((moveto 0.5 0) ...)"` |
+| `data-lilypond-glyph` | each path (General Glyph mode) | LilyPond path string | `"'((moveto 0.4 0) ...)"` |
+
+The `data-lilypond-*` attributes are written only while **Include LilyPond
+path data** is checked; unchecking it removes them. The toolkit writes no
+`data-stem-*` attributes, and removes any it finds.
+
+### 7.2 Stem Placemarker Rects
+
+Stem attachment points travel as `<rect>` elements, read by ID:
+
+| Rect ID | Drawn by | Attachment point |
+|---------|----------|------------------|
+| `stem-up` | the toolkit | bottom-centre of the rect |
+| `stem-down` | the toolkit | top-centre of the rect |
+| `stem-minim-up` | the user (optional, with `stem-minim-down`) | bottom-centre of the rect |
+| `stem-minim-down` | the user (optional, with `stem-minim-up`) | top-centre of the rect |
+
+The stem rects are absent when **Stem placemarkers** is unchecked
+(stemless noteheads), and the minim pair is present only when the user drew
+both. No transform is left on a path, a stem rect, or any group above one:
+`d`, `x`, `y`, `width` and `height` are read as they are.
 
 ---
 

@@ -22,7 +22,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 8 | Update never destroys or resets the user's drawing | no | 2026-11-02 |
 | 9 | Honour transforms and parse every path | no | 2026-11-02 |
 | 10 | Tests that can fail | no | 2026-11-03 |
-| 11 | Export that compiles, documentation that is true | — | not declared |
+| 11 | Export that compiles, documentation that is true | no | 2026-11-03 |
 | 12 | Release 1.0.1 (release: 1.0.1) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
@@ -84,3 +84,14 @@ Make the toolkit honour transforms and parse every path (audit H2, M8, L2, L3, L
 **Releasable: no.**
 
 Make the integration tests able to fail. M9: the Tier 2 classes in test_integration.py subclass inkex.tester.TestCase with ComparisonMixin, override datadir() so inkex reads references from tests/refs/, and skip only when inkex is not importable (the frozen-reference condition goes). The references are frozen with inkex 1.4.1 from PyPI (EXPORT_COMPARE=2), one per fixture and argument set, and a new fixture tests/notehead_minim.svg (a notehead with the minim stem pair, taller than the regular stems) gets its own comparison so the full view's stem bounds are covered. Corrupting one reference must make Tier 2 fail. M10: the vacuous Tier 3 checks are replaced: test_y_inversion parses the first curveto exactly; the embed-order check runs the effect with --round_decimals=0 and requires each data-lilypond-glyph to equal the Scheme of the rounded d; the stem-define, stem-exclusion and header tests run the real LilyPond export on an Update output and read the .ly; the source-grep tests run the effect and read the attributes instead. The audit's six mutants (stem anchors, rect placement, data attribute wrapper, minim bounds, stale cleanup, Y inversion) are applied one at a time to a scratch copy of the tree; each must make a suite fail, and the result goes in the step's notes. Both READMEs, the test file docstring and the dabbler.yaml comment describe Tier 2 as it now is, with the real regeneration command, and the --create-references claim is removed.
+
+### Session 11 — Export that compiles, documentation that is true
+
+**Releasable: no.**
+
+Make the LilyPond export and its documentation true. In the export (music_glyph_toolkit.py export_lilypond): write the .ly as UTF-8, fall back to the base name `music-glyph` when the cleaned document name is empty, build the whole text before opening the file so a failed export leaves no empty file behind, strip control characters and newlines from the document name before it goes into the `Generated from` comment, and correct the header's usage comment to the five-argument `make-path-stencil` that LilyPond 2.24 and 2.26 take. Correct the README's `make-path-stencil` example to the same call using a real exported variable name, and add a test in test_integration.py that exports a fixture, appends the README example and compiles it with LilyPond when `lilypond` is on PATH, skipping with a reason otherwise; add integration tests for a non-ASCII and a newline-bearing document name and for a failed export writing no file. Then fix the README's macOS user-extensions path for Inkscape 1.x, call the /100 coordinates semitone units (divide by 100) everywhere they are called staff-space units (code comments, the .ly header, README, test docstrings), state in the README that a consumer converts semitones to staff spaces by dividing by its staff's semitones per staff space as the Configurator does from 1.0.1, and make §7 of docs/CNB-LY-EXPORT-SPEC-v1_2.md agree with what the code writes. Finally add a .gitattributes marking `.vscode/`, `AGENTS.md`, `CLAUDE.md`, `dabbler.yaml`, `docs/sessions/`, `docs/session-sets/`, `docs/transcripts/` and `docs/planning/` export-ignore so the release zip holds only what a user installs or reads, set version.json to 1.0.1, rename the packed zip in dabbler.yaml to 1.0.1, add CHANGELOG.md entries for 1.0.0 and 1.0.1, and list the resulting archive contents in the step's notes.
+
+**Amended after acceptance:**
+
+- 2026-11-03 — step 'release-hygiene': its files: README's Status line says 1.0.0; it must say 1.0.1 once version.json does (claude-code (anthropic, claude-opus-5-5))
+- 2026-11-03 — step 'release-hygiene': its checks: The declared check fed git check-attr --stdin with CRLF on Windows, so git saw quoted unknown paths and the exclusion test could not fail; paths now go as arguments, with a guard that every returned path is a tracked one, and the README status line is checked (claude-code (anthropic, claude-opus-5-5))

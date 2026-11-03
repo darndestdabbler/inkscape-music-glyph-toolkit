@@ -4,7 +4,7 @@ A professional Inkscape extension designed to bridge the gap between visual vect
 
 This toolkit standardizes musical assets by applying strict mathematical coordinate translations, proportional semitone-based scaling, absolute path conversion, and direct code generation.
 
-**Status:** 1.0.0 — complete for its scope. The SVGs it produces are made for the [Chromatic Notation Configurator](https://github.com/darndestdabbler/chromatic-notation-configurator), which imports them as noteheads and glyphs.
+**Status:** 1.0.1 — complete for its scope. The SVGs it produces are made for the [Chromatic Notation Configurator](https://github.com/darndestdabbler/chromatic-notation-configurator), which imports them as noteheads and glyphs.
 
 ## Known limitations
 
@@ -22,7 +22,7 @@ This toolkit standardizes musical assets by applying strict mathematical coordin
 * **Dynamic Stem Width:** Calculated based on standard typographic rules: `max(Height/9, 20 units)`. This ensures stems are never thinner than a standard staff line, even for tall cluster chords.
 * **Stemless Notehead Support:** Uncheck the "Stem placemarkers" option to process noteheads with no stems at all, for semibreves, breves, and other stemless notation.
 * **Strict MCLZ Path Conversion:** Automatically normalizes messy SVG outputs (translating `S`, `Q`, `T`, `A`, `H`, `V` commands) into strictly absolute `M` (Move), `L` (Line), `C` (Cubic Bezier), and `Z` (ClosePath) coordinates.
-* **LilyPond Export:** Generates a `.ly` Scheme file with `\version` header, path coordinates scaled to staff-space units (/100), Y-axis inverted, and stem attachment point defines.
+* **LilyPond Export:** Generates a `.ly` Scheme file with `\version` header, path coordinates in semitone units (÷100), Y-axis inverted, and stem attachment point defines.
 * **Export Validation:** The LilyPond exporter validates that all paths use strict M/C/L/Z commands and that noteheads are centered at the origin before exporting.
 
 ## Installation
@@ -30,7 +30,10 @@ This toolkit standardizes musical assets by applying strict mathematical coordin
 1. Download both `music_glyph_toolkit.inx` and `music_glyph_toolkit.py`.
 2. Move both files into your Inkscape User Extensions folder:
    * **Windows:** `%APPDATA%\inkscape\extensions\`
-   * **Mac/Linux:** `~/.config/inkscape/extensions/`
+   * **macOS (Inkscape 1.x):** `~/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions/`
+   * **Linux:** `~/.config/inkscape/extensions/`
+
+   Inkscape names the folder it reads under **Edit > Preferences > System > User extensions**; if your install differs from the list above, that setting is the authority.
 3. Restart Inkscape. 
 4. The tool is available under **Extensions > Music Typography > Music Glyph Toolkit...**
 
@@ -65,18 +68,20 @@ Inkscape Python extensions do not have access to your system's typography engine
 4. Click Apply.
 5. The extension validates the canvas (checking for forbidden path commands and proper centering), then exports. If validation fails, you'll see a descriptive error message telling you what to fix.
 
-**Using the exported `.ly` file:** The export produces a compilable LilyPond file with Scheme path lists and stem attachment points. To use the paths in LilyPond, wrap each in `make-path-stencil`:
+**Using the exported `.ly` file:** The export produces a compilable LilyPond file with Scheme path lists and stem attachment points. Each path is a list of commands, `((moveto x y) (curveto ...) ...)`; `make-path-stencil` takes them as one flat list, so `concatenate` it first. Exporting `notehead_basic.svg` defines `notehead-basic-notehead-path`, which LilyPond 2.24 and 2.26 turn into a stencil like this:
 
 ```lilypond
 #(define my-notehead-stencil
    (make-path-stencil
-     my-notehead-path  ; the exported path list
-     0.1               ; line thickness
-     1                 ; X scale
-     1))               ; Y scale
+     (concatenate notehead-basic-notehead-path)  ; the exported path list, flattened
+     0.1                                         ; line thickness
+     1                                           ; X scale
+     1                                           ; Y scale
+     #t                                          ; fill
+     ))
 ```
 
-Stem attachment points are exported as `(x . y)` pairs in staff-space coordinates:
+Stem attachment points are exported as `(x . y)` pairs in semitone units (÷100):
 
 ```lilypond
 %% Use the stem attachment points for custom stem positioning:
@@ -86,6 +91,8 @@ Stem attachment points are exported as `(x . y)` pairs in staff-space coordinate
 ```
 
 Stem rectangles (`stem-up`, `stem-down`, and the minim pair) are automatically excluded from the path export since LilyPond handles stem rendering natively.
+
+**Units:** every exported coordinate, and every `data-lilypond-*` value, is in semitones (1 semitone = 1.0), not staff spaces. A consumer converts semitones to staff spaces by dividing by its staff's semitones per staff space, as the Configurator does from 1.0.1. On a staff with 2 semitones per staff space, for example, use X and Y scales of 0.5 in `make-path-stencil` and halve the stem attachment points.
 
 ## SVG Contract
 
@@ -144,7 +151,7 @@ Each attribute value is a complete LilyPond path string in wrapped Scheme list f
     (closepath))
 ```
 
-Coordinates are in LilyPond staff-space units (÷100 from SVG units) with Y-axis inverted (SVG Y-down → LilyPond Y-up). This is the same transformation applied by the `format_scheme` function and the LilyPond export.
+Coordinates are in semitone units (÷100 from SVG units: 1 semitone = 1.0) with Y-axis inverted (SVG Y-down → LilyPond Y-up). This is the same transformation applied by the `format_scheme` function and the LilyPond export.
 
 ### When They're Generated
 

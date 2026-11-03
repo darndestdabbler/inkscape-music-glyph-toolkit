@@ -601,7 +601,7 @@ def format_svg_d(commands, decimals=3):
 def format_scheme(commands, scale=0.01, decimals=4):
     """Format normalized commands as LilyPond Scheme path syntax.
     
-    Applies coordinate scaling (default /100 for staff-space units)
+    Applies coordinate scaling (default /100: semitone units)
     and negates Y axis (SVG Y-down → LilyPond Y-up).
     
     Args:
@@ -1329,18 +1329,20 @@ class MusicGlyphToolkit(inkex.EffectExtension):
             - \\version header for LilyPond compilation
             - Scheme path defines for each non-stem path element
             - Stem attachment point defines (computed from stem rect geometry,
-              scaled to staff-space units with Y-axis inversion)
+              scaled to semitone units (÷100) with Y-axis inversion)
         """
         doc_name = self.svg.get('sodipodi:docname', 'music-glyph.svg')
         base_name = os.path.splitext(doc_name)[0]
-        clean_base = re.sub(r'[^a-zA-Z0-9-]', '-', base_name).strip('-')
+        clean_base = re.sub(r'[^a-zA-Z0-9-]', '-', base_name).strip('-') or 'music-glyph'
+        # A newline in the name would end the comment and start LilyPond code
+        comment_name = ''.join(c for c in doc_name if c.isprintable())
 
         out_lines = [
             '\\version "2.24.2"',
             "",
-            f"%% Generated from: {doc_name}",
-            "%% Coordinates: scaled to staff-space units (/100), Y-axis inverted for LilyPond.",
-            "%% Usage: wrap path list in (make-path-stencil '(...) X Y) to create a stencil.",
+            f"%% Generated from: {comment_name}",
+            "%% Coordinates: semitone units (/100: 1 semitone = 1.0), Y-axis inverted for LilyPond.",
+            "%% Usage: (make-path-stencil (concatenate <name>-path) thickness x-scale y-scale fill)",
             ""
         ]
 
@@ -1407,9 +1409,17 @@ class MusicGlyphToolkit(inkex.EffectExtension):
             out_dir = "" 
             
         out_path = os.path.join(out_dir, f"{clean_base}.ly")
-        with open(out_path, 'w') as f:
-            f.write("\n".join(out_lines))
-            
+        # Encode before opening, so a failure here writes no file
+        data = "\n".join(out_lines).encode('utf-8')
+        try:
+            with open(out_path, 'wb') as f:
+                f.write(data)
+        except OSError:
+            # A write that fails after the open leaves no empty or partial file
+            if os.path.exists(out_path):
+                os.remove(out_path)
+            raise
+
         raise inkex.AbortExtension(f"LilyPond export complete!\n\nFile saved to:\n{out_path}\n\n(Your SVG canvas was left unchanged.)")
 
 

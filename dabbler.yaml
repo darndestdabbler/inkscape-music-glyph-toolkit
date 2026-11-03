@@ -46,4 +46,4 @@ testing:
 packaging:
   pack:
     argv: ["git", "archive", "--format=zip",
-           "--output={output}/inkscape-music-glyph-toolkit-1.0.0.zip", "HEAD"]
+           "--output={output}/inkscape-music-glyph-toolkit-1.0.1.zip", "HEAD"]

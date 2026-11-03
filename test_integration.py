@@ -27,6 +27,8 @@ import os
 import re
 import sys
 import math
+import shutil
+import subprocess
 import pytest
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -212,11 +214,11 @@ class TestLilyPondSchemeOutput:
         assert "(closepath)" in notehead_scheme
 
     def test_coordinates_scaled(self, notehead_scheme):
-        """Coordinates should be in staff-space units (~1.0 range), not SVG units (~100 range)."""
+        """Coordinates should be in semitone units (÷100, ~1.0 range), not SVG units (~100 range)."""
         numbers = [float(n) for n in re.findall(r"[\d.]+", notehead_scheme)]
         for n in numbers:
             assert abs(n) < 10, (
-                f"Coordinate {n} looks unscaled (expected /100 staff-space range)"
+                f"Coordinate {n} looks unscaled (expected /100 semitone range)"
             )
 
     def test_y_inversion(self, notehead_scheme):
@@ -239,6 +241,18 @@ class TestLilyPondSchemeOutput:
                 assert len(numbers) == 2, f"moveto with wrong arg count: {line}"
 
 
+def _export(doc, tmp_path, monkeypatch):
+    """Run the LilyPond export on doc with tmp_path as home; return the .ly files it wrote."""
+    svg = tmp_path / "updated.svg"
+    svg.write_bytes(doc.tostring())
+    # The export writes to ~/Desktop, or ~ when that does not exist
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    with pytest.raises(SystemExit):  # it reports success, and failure, by aborting
+        MusicGlyphToolkit().run(["--output_format=lilypond", str(svg)], output=io.BytesIO())
+    return sorted(tmp_path.glob("*.ly"))
+
+
 @requires_inkex
 class TestLilyPondExport:
     """Run Update on the minim fixture, then the real export, and read the .ly."""
@@ -249,13 +263,7 @@ class TestLilyPondExport:
     def exported(self, tmp_path, monkeypatch):
         """Return (the updated document, the exported .ly text)."""
         doc = _run(os.path.join(FIXTURES_INPUT, "notehead_minim.svg"))
-        svg = tmp_path / "updated.svg"
-        svg.write_bytes(doc.tostring())
-        # The export writes to ~/Desktop, or ~ when that does not exist
-        monkeypatch.setenv("HOME", str(tmp_path))
-        monkeypatch.setenv("USERPROFILE", str(tmp_path))
-        with pytest.raises(SystemExit):  # it reports success by aborting
-            MusicGlyphToolkit().run(["--output_format=lilypond", str(svg)], output=io.BytesIO())
+        _export(doc, tmp_path, monkeypatch)
         return doc, (tmp_path / "notehead-minim.ly").read_text(encoding="utf-8")
 
     def test_header(self, exported):
@@ -290,6 +298,77 @@ class TestLilyPondExport:
         assert "#(define notehead-minim-notehead-stem-minim-down '(-0.9 . -0.1))" in ly
 
 
+@requires_inkex
+class TestLilyPondExportFile:
+    """What the export writes, and does not write, for awkward document names and failures."""
+
+    def _export_named(self, docname, tmp_path, monkeypatch):
+        doc = _run(os.path.join(FIXTURES_INPUT, "notehead_basic.svg"))
+        doc.set("sodipodi:docname", docname)
+        return _export(doc, tmp_path, monkeypatch)
+
+    def test_non_ascii_name_exports_as_utf8(self, tmp_path, monkeypatch):
+        written = self._export_named("音符.svg", tmp_path, monkeypatch)
+        assert [p.name for p in written] == ["music-glyph.ly"]
+        lines = written[0].read_bytes().decode("utf-8").split("\n")
+        assert lines[2] == "%% Generated from: 音符.svg"
+        assert "#(define music-glyph-notehead-path '(" in lines
+
+    def test_newline_in_name_stays_in_the_comment(self, tmp_path, monkeypatch):
+        written = self._export_named('evil\n#(ly:message "ran")\r\n.svg', tmp_path, monkeypatch)
+        lines = written[0].read_text(encoding="utf-8").split("\n")
+        assert lines[2] == '%% Generated from: evil#(ly:message "ran").svg'
+        assert lines[3].startswith("%% Coordinates:")
+
+    def test_failed_export_writes_no_file(self, tmp_path, monkeypatch):
+        """With stem placemarkers on and stem-up deleted, the export refuses."""
+        doc = _run(os.path.join(FIXTURES_INPUT, "notehead_basic.svg"))
+        stem_up = next(e for e in doc.iter() if e.get("id") == "stem-up")
+        stem_up.getparent().remove(stem_up)
+        assert _export(doc, tmp_path, monkeypatch) == []
+
+    def test_write_failure_leaves_no_file(self, tmp_path, monkeypatch):
+        """A write that fails after the file is opened (a full disk) leaves no empty .ly."""
+        import music_glyph_toolkit
+
+        class FullDisk:
+            def __init__(self, f):
+                self.f = f
+            def __enter__(self):
+                return self
+            def __exit__(self, *exc):
+                self.f.close()
+            def write(self, data):
+                raise OSError(28, "No space left on device")
+
+        doc = _run(os.path.join(FIXTURES_INPUT, "notehead_basic.svg"))
+        real_open = open
+        monkeypatch.setattr(music_glyph_toolkit, "open",
+                            lambda *a, **k: FullDisk(real_open(*a, **k)), raising=False)
+        with pytest.raises(OSError):
+            _export(doc, tmp_path, monkeypatch)
+        assert list(tmp_path.glob("*.ly")) == []
+
+    def test_readme_example_compiles(self, tmp_path, monkeypatch):
+        """The README's make-path-stencil example, against a real export, compiles in LilyPond."""
+        lilypond = shutil.which("lilypond")
+        if lilypond is None:
+            pytest.skip("lilypond is not on PATH")
+        written = self._export_named("notehead_basic.svg", tmp_path, monkeypatch)
+        monkeypatch.undo()  # LilyPond's fontconfig needs the real home
+        with open(os.path.join(TEST_DIR, "README.md"), encoding="utf-8") as f:
+            example = next(block for block in re.findall(r"```lilypond\n(.*?)```", f.read(), re.S)
+                           if "make-path-stencil" in block)
+        main = tmp_path / "readme-example.ly"
+        main.write_text(f'\\version "2.24.2"\n\\include "{written[0].name}"\n{example}'
+                        "\\markup \\stencil #my-notehead-stencil\n", encoding="utf-8")
+        result = subprocess.run([lilypond, "--silent", main.name], cwd=tmp_path,
+                                capture_output=True, text=True, timeout=120)
+        assert result.returncode == 0, result.stderr
+        assert "error" not in result.stderr.lower(), result.stderr
+        assert (tmp_path / "readme-example.pdf").exists()
+
+
 class TestLilyPondMixedCommandExport:
     """Verify that dirty SVG commands normalize correctly through to Scheme output."""
 
@@ -306,7 +385,7 @@ class TestLilyPondMixedCommandExport:
             allowed = {"moveto", "lineto", "curveto", "closepath"}
             for kw in keywords:
                 assert kw in allowed, f"Path '{pid}': unexpected keyword '{kw}'"
-            # All coordinates in staff-space range
+            # All coordinates in semitone range (÷100)
             numbers = [float(n) for n in re.findall(r"[\d.]+", scheme)]
             for n in numbers:
                 assert abs(n) < 50, f"Path '{pid}': coordinate {n} looks unscaled"

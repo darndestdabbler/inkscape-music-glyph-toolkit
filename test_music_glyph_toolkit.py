@@ -667,8 +667,8 @@ class TestLilypondDataWrappedFormat:
         for kw in keywords:
             assert kw in allowed, f"Unexpected keyword: {kw}"
 
-    def test_coordinates_in_staff_space_range(self):
-        """Wrapped coordinates should be /100 scaled (staff-space range, not SVG units)."""
+    def test_coordinates_in_semitone_range(self):
+        """Wrapped coordinates should be /100 scaled (semitone units, not SVG units)."""
         cmds = parse_and_normalize("M 80 0 C 80 -100 -80 -100 -80 0 Z")
         wrapped = _wrap_scheme(cmds)
         numbers = [float(n) for n in re.findall(r"-?[\d.]+", wrapped)]
@@ -867,7 +867,7 @@ class TestLilypondDataFromDirtyPaths:
         assert wrapped.startswith("'(")
         assert "(moveto" in wrapped
         assert "(closepath)" in wrapped
-        # All coordinates should be in staff-space range
+        # All coordinates should be in semitone range (÷100)
         numbers = [float(n) for n in re.findall(r"-?[\d.]+", wrapped)]
         for n in numbers:
             assert abs(n) < 10, f"Coordinate {n} looks unscaled"
