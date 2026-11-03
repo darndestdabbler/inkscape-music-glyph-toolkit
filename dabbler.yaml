@@ -1,0 +1,49 @@
+# dabbler.yaml -- what this repository declares about itself.
+#
+# Tracked, unlike local-overrides.yaml, because CI reads these facts and so
+# does the next machine to pick up a session. Precedence is the packaged
+# router-config.yaml, then this file, then local-overrides.yaml. Providers,
+# models, roles and transports are deliberately absent: those are
+# distribution facts, and a repository that restated them here would fork
+# the model registry in order to say how to run a test suite.
+schema_version: 1
+
+# Two suites make the run of record, both pure pytest, both well under a
+# second, so both run whole every time. toolkit-unit is Tier 1;
+# toolkit-integration is Tier 3 (the .ly export) plus Tier 2, which compares
+# the extension's output with the references in tests/refs/ and skips only
+# when inkex, which requirements-dev.txt installs, is not importable.
+# toolkit-integration runs without -X utf8, so the run of record proves its
+# file reads do not depend on the console code page.
+testing:
+  suites:
+    - name: toolkit-unit
+      # A suite must use `command`: the run-of-record reader refuses an
+      # argv-only suite (testEvidence.loadSuitesChecked in the router).
+      command: python -X utf8 -m pytest -q test_music_glyph_toolkit.py
+      expensive: true
+      whole_at_close: true
+      runs_whole: true
+      covers: [music_glyph_toolkit.py, music_glyph_toolkit.inx, test_music_glyph_toolkit.py]
+      test_roots: ["."]
+      test_glob: "test_music_glyph_toolkit.py"
+      test_name: "test_{name}.py"
+    - name: toolkit-integration
+      command: python -m pytest -q test_integration.py
+      expensive: true
+      whole_at_close: true
+      runs_whole: true
+      covers: [music_glyph_toolkit.py, music_glyph_toolkit.inx, test_integration.py]
+      test_roots: ["."]
+      test_glob: "test_integration.py"
+      test_name: "test_{name}.py"
+
+# Step (f) of the lifecycle: pack, then push to a feed. A session that
+# declared itself releasable publishes through this block -- argv, never a
+# shell string. This repository packs a zip of HEAD and declares no `push`:
+# it publishes to no feed. `dabbler packaging --rehearse` runs the pack and
+# pushes nothing.
+packaging:
+  pack:
+    argv: ["git", "archive", "--format=zip",
+           "--output={output}/inkscape-music-glyph-toolkit-1.0.0.zip", "HEAD"]
