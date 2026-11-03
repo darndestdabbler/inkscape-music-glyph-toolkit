@@ -66,9 +66,9 @@ if HAS_INKEX and HAS_REFERENCES:
         effect_class = MusicGlyphToolkit
         compare_file = [os.path.join(FIXTURES_INPUT, "notehead_basic.svg")]
         comparisons = [
-            # Default: 2 semitones, strict MCLZ, SVG output
+            # Default: 2 semitones, SVG output
             ("--active_tab=tab_notehead", "--nh_semitones=2.0",
-             "--strict_mclz=true", "--round_decimals=3", "--output_format=svg"),
+             "--round_decimals=3", "--output_format=svg"),
         ]
 
     class TestNoteheadHollow(ComparisonMixin, InkscapeExtensionTestMixin):
@@ -77,7 +77,7 @@ if HAS_INKEX and HAS_REFERENCES:
         compare_file = [os.path.join(FIXTURES_INPUT, "notehead_hollow.svg")]
         comparisons = [
             ("--active_tab=tab_notehead", "--nh_semitones=2.0",
-             "--strict_mclz=true", "--round_decimals=3", "--output_format=svg"),
+             "--round_decimals=3", "--output_format=svg"),
         ]
 
     class TestNoteheadArcs(ComparisonMixin, InkscapeExtensionTestMixin):
@@ -86,7 +86,7 @@ if HAS_INKEX and HAS_REFERENCES:
         compare_file = [os.path.join(FIXTURES_INPUT, "notehead_arcs.svg")]
         comparisons = [
             ("--active_tab=tab_notehead", "--nh_semitones=2.0",
-             "--strict_mclz=true", "--round_decimals=3", "--output_format=svg"),
+             "--round_decimals=3", "--output_format=svg"),
         ]
 
     class TestGlyphMixed(ComparisonMixin, InkscapeExtensionTestMixin):
@@ -95,7 +95,7 @@ if HAS_INKEX and HAS_REFERENCES:
         compare_file = [os.path.join(FIXTURES_INPUT, "glyph_mixed_commands.svg")]
         comparisons = [
             ("--active_tab=tab_glyph", "--glyph_semitones=4.0",
-             "--strict_mclz=true", "--round_decimals=3", "--output_format=svg"),
+             "--round_decimals=3", "--output_format=svg"),
         ]
 
     class TestGlyphMultipath(ComparisonMixin, InkscapeExtensionTestMixin):
@@ -104,16 +104,7 @@ if HAS_INKEX and HAS_REFERENCES:
         compare_file = [os.path.join(FIXTURES_INPUT, "glyph_multipath.svg")]
         comparisons = [
             ("--active_tab=tab_glyph", "--glyph_semitones=4.0",
-             "--strict_mclz=true", "--round_decimals=3", "--output_format=svg"),
-        ]
-
-    class TestMCLZDisabled(ComparisonMixin, InkscapeExtensionTestMixin):
-        """With strict_mclz=false, paths should pass through un-normalized."""
-        effect_class = MusicGlyphToolkit
-        compare_file = [os.path.join(FIXTURES_INPUT, "notehead_basic.svg")]
-        comparisons = [
-            ("--active_tab=tab_notehead", "--nh_semitones=2.0",
-             "--strict_mclz=false", "--output_format=svg"),
+             "--round_decimals=3", "--output_format=svg"),
         ]
 
     class TestDifferentSemitones(ComparisonMixin, InkscapeExtensionTestMixin):
@@ -122,7 +113,7 @@ if HAS_INKEX and HAS_REFERENCES:
         compare_file = [os.path.join(FIXTURES_INPUT, "notehead_basic.svg")]
         comparisons = [
             ("--active_tab=tab_notehead", "--nh_semitones=3.0",
-             "--strict_mclz=true", "--round_decimals=3", "--output_format=svg"),
+             "--round_decimals=3", "--output_format=svg"),
         ]
 
 else:
@@ -470,9 +461,9 @@ class TestLilyPondDataAttributeSourceVerification:
         with open(self._find_source("music_glyph_toolkit.py"), encoding="utf-8") as f:
             source = f.read()
         # Find positions of MCLZ normalization and embed call
-        mclz_pos = source.find("strict_mclz")
-        embed_pos = source.find("_embed_lilypond_data")
-        assert mclz_pos < embed_pos, "embed should be called after MCLZ normalization"
+        mclz_pos = source.find("baked_d = format_svg_d(")
+        embed_pos = source.find("self._embed_lilypond_data(")
+        assert 0 <= mclz_pos < embed_pos, "embed should be called after MCLZ normalization"
 
     def test_inx_has_checkbox(self):
         """The .inx file should include the LilyPond data checkbox."""

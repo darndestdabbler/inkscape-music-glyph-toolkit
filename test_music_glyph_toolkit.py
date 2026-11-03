@@ -432,6 +432,33 @@ class TestArcEdgeCases:
         assert result[-1][1][-1] == pytest.approx(0, abs=1e-4)
 
 
+class TestArcCompactFlags:
+    """L2: arc flags are read one character at a time; a bad flag stops the tool."""
+
+    @pytest.mark.parametrize('compact, separated', [
+        ('M 0 0 A 50 50 0 10100 0', 'M 0 0 A 50 50 0 1 0 100 0'),
+        ('M 0 0 a1 1 0 0110 10', 'M 0 0 a 1 1 0 0 1 10 10'),
+        ('M 0 0 A 50 50 0 1 0100 0', 'M 0 0 A 50 50 0 1 0 100 0'),
+        ('M 0 0 A 50 50 0 01.5 0', 'M 0 0 A 50 50 0 0 1 .5 0'),
+    ])
+    def test_compact_flags_match_separated(self, compact, separated):
+        result = parse_and_normalize(compact)
+        assert len(result) > 1
+        approx_cmds(result, parse_and_normalize(separated))
+
+    @pytest.mark.parametrize('d', ['M 0 0 A 50 50 0 2 0 100 0',
+                                   'M 0 0 A 50 50 0 1 -1 100 0',
+                                   'M 0 0 A 50 50 0'])
+    def test_bad_flag_raises(self, d):
+        with pytest.raises(inkex.AbortExtension, match='not 0 or 1'):
+            parse_and_normalize(d)
+
+    def test_non_numeric_flag_raises(self):
+        # Skipping the 'x' would read 100 as flag 1 then 00, and drop the arc
+        with pytest.raises(inkex.AbortExtension, match="not SVG path syntax: 'x'"):
+            parse_and_normalize('M 0 0 A 50 50 0 0 x 100 0')
+
+
 class TestQuadraticToCubicDirect:
     """Direct tests of the quadratic_to_cubic helper."""
 
@@ -1440,3 +1467,140 @@ class TestRerunKeepsStemsWhereTheUserPutThem:
         doc = rerun_toolkit(run_toolkit(self.FIXTURE), tmp_path, '--stem_placemarkers=false')
         assert doc.getElementById('stem-up') is None
         assert doc.getElementById('stem-down') is None
+
+
+def write_svg(tmp_path, layer_attrs, body):
+    """Write a one-layer document holding body; return its path."""
+    path = tmp_path / 'input.svg'
+    path.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg"'
+        ' xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"'
+        ' xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"'
+        ' width="200" height="200" viewBox="0 0 200 200" sodipodi:docname="input.svg">'
+        f'<g id="layer1" inkscape:groupmode="layer" {layer_attrs}>{body}</g></svg>',
+        encoding='utf-8')
+    return path
+
+
+def transformed(doc):
+    """Ids of the elements that still carry a transform."""
+    return [e.get('id') for e in doc.iter() if e.get('transform') is not None]
+
+
+def add_minim_pair_with_flipped_down(doc):
+    """Draw stem-minim-up, and stem-minim-down at x -70..-50 stored as
+    Inkscape stores a flip: x negated, transform scale(-1,1)."""
+    layer = doc.getElementById('layer1')
+    inkex.etree.SubElement(layer, inkex.addNS('rect', 'svg'),
+                           {'id': 'stem-minim-up', 'x': '50', 'y': '-380',
+                            'width': '20', 'height': '350'})
+    inkex.etree.SubElement(layer, inkex.addNS('rect', 'svg'),
+                           {'id': 'stem-minim-down', 'x': '50', 'y': '30',
+                            'width': '20', 'height': '350',
+                            'transform': 'scale(-1,1)'})
+    return doc
+
+
+class TestBakeTransforms:
+    """H2, M8: groups', layers' and rects' transforms are baked in, none survive."""
+
+    ELLIPSE = ('<path id="notehead" d="M 130 100 C 130 78 116 60 100 60 C 84 60 70 78 '
+               '70 100 C 70 122 84 140 100 140 C 116 140 130 122 130 100 Z"/>')
+
+    def test_rotated_group(self, tmp_path):
+        # 60 wide, 80 tall; turned a quarter it is 80 wide, 60 tall
+        svg = write_svg(tmp_path, '', f'<g id="g1" transform="rotate(90,100,100)">{self.ELLIPSE}</g>')
+        doc = run_toolkit(svg)
+        bbox = doc.getElementById('notehead').bounding_box()
+        assert bbox.height == pytest.approx(200.0, abs=0.01)
+        assert bbox.width == pytest.approx(200.0 * 80 / 60, abs=0.01)
+        assert transformed(doc) == []
+
+    def test_flipped_group(self, tmp_path):
+        # A triangle pointing right, flipped to point left
+        svg = write_svg(tmp_path, '', '<g id="g1" transform="scale(-1,1)">'
+                        '<path id="notehead" d="M 0 0 L 100 50 L 0 100 Z"/></g>')
+        doc = run_toolkit(svg)
+        commands = parse_and_normalize(doc.getElementById('notehead').get('d'))
+        assert [c for c, _ in commands] == ['M', 'L', 'L', 'Z']
+        coords = [v for _, args in commands for v in args]
+        assert coords == pytest.approx([100, -100, -100, 0, 100, 100], abs=1e-3)
+        assert transformed(doc) == []
+
+    def test_translated_legacy_layer(self, tmp_path):
+        svg = write_svg(tmp_path, 'transform="translate(0,-552.36218)"', self.ELLIPSE)
+        doc = run_toolkit(svg)
+        assert transformed(doc) == []
+        bbox = doc.getElementById('notehead').bounding_box(True)
+        assert (bbox.center.x, bbox.center.y) == pytest.approx((0.0, 0.0), abs=0.01)
+
+    def test_flipped_stem_rect(self, tmp_path):
+        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'))
+        doc = rerun_toolkit(add_minim_pair_with_flipped_down(doc), tmp_path)
+        assert rect_of(doc, 'stem-minim-down') == pytest.approx((-70.0, 30.0, 20.0, 350.0))
+        assert transformed(doc) == []
+
+    def test_export_reads_flipped_stem_rect_where_it_is_drawn(self, tmp_path, monkeypatch):
+        doc = add_minim_pair_with_flipped_down(run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg')))
+        svg = tmp_path / 'flipped.svg'
+        svg.write_bytes(doc.tostring())
+        monkeypatch.setenv('HOME', str(tmp_path))
+        monkeypatch.setenv('USERPROFILE', str(tmp_path))
+        with pytest.raises(SystemExit):
+            MusicGlyphToolkit().run(['--output_format=lilypond', str(svg)], output=io.BytesIO())
+        ly = (tmp_path / 'notehead-basic.ly').read_text(encoding='utf-8')
+        # Top-centre of the rect as drawn, x -70..-50: (-60, 30) -> (-0.6 . -0.3)
+        assert "#(define notehead-basic-notehead-stem-minim-down '(-0.6 . -0.3))" in ly
+
+
+class TestPathStemAborts:
+    """L4: a stem placemarker drawn as a <path> stops Update and export."""
+
+    @pytest.mark.parametrize('sid', ['stem-up', 'stem-minim-down'])
+    def test_update(self, sid, tmp_path, capsys):
+        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'))
+        layer = doc.getElementById('layer1')
+        if sid == 'stem-up':
+            layer.remove(doc.getElementById('stem-up'))
+        else:
+            inkex.etree.SubElement(layer, inkex.addNS('rect', 'svg'),
+                                   {'id': 'stem-minim-up', 'x': '50', 'y': '-380',
+                                    'width': '20', 'height': '350'})
+        inkex.etree.SubElement(layer, inkex.addNS('path', 'svg'),
+                               {'id': sid, 'd': 'M 50 -30 L 70 -30 L 70 -380 L 50 -380 Z'})
+        with pytest.raises(SystemExit):
+            rerun_toolkit(doc, tmp_path)
+        err = capsys.readouterr().err
+        assert f"'{sid}' is a <path>, not a rectangle" in err
+        assert 'draw it as a rectangle' in err
+
+    def test_export(self, tmp_path, monkeypatch, capsys):
+        monkeypatch.setenv('HOME', str(tmp_path))
+        monkeypatch.setenv('USERPROFILE', str(tmp_path))
+        with pytest.raises(SystemExit):
+            MusicGlyphToolkit().run(['--output_format=lilypond',
+                                     os.path.join(FIXTURES, 'notehead_for_export.svg')],
+                                    output=io.BytesIO())
+        assert "'stem-up' is a <path>, not a rectangle" in capsys.readouterr().err
+        assert list(tmp_path.glob('*.ly')) == []
+
+
+class TestInxMatchesArguments:
+    """L3: every .inx param is an argument the extension declares, and back;
+    the strict MCLZ checkbox, which changed nothing, is gone."""
+
+    def test_inx_params_are_the_declared_arguments(self):
+        inx = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'music_glyph_toolkit.inx')
+        params = {p.get('name') for p in inkex.etree.parse(inx).iter()
+                  if isinstance(p.tag, str) and p.tag.endswith('}param')}
+
+        class Recorder:
+            names = set()
+
+            def add_argument(self, name, **_):
+                self.names.add(name.lstrip('-'))
+
+        recorder = Recorder()
+        MusicGlyphToolkit().add_arguments(recorder)
+        assert params == recorder.names
+        assert 'strict_mclz' not in params

@@ -89,7 +89,7 @@ Stem rectangles (`stem-up`, `stem-down`, and the minim pair) are automatically e
 
 ## SVG Contract
 
-Stem attachment points travel as `<rect>` placemarkers, read by ID; no `data-stem-*` attributes are written for them.
+Stem attachment points travel as `<rect>` placemarkers, read by ID; no `data-stem-*` attributes are written for them. A placemarker must be a `<rect>`: one drawn as a `<path>` (or any other shape) stops both **Update SVG Canvas** and the export with a message to draw it as a rectangle.
 
 | Rect ID | Drawn by | Attachment point |
 |---|---|---|
@@ -99,6 +99,8 @@ Stem attachment points travel as `<rect>` placemarkers, read by ID; no `data-ste
 | `stem-minim-down` | you (optional, with `stem-minim-up`) | top-centre of the rect |
 
 Points are in SVG units (1 semitone = 100, Y down). The `.ly` export writes each as a `-<rect id>` define, scaled `/100` with Y inverted.
+
+The output never has a transform on a path, a stem rect, or any group or layer above one. **Update SVG Canvas** bakes every transform (a rotated or flipped group, a translated layer, a flipped rect) into the coordinates, so a consumer reads `d`, `x`, `y`, `width` and `height` as they are. A transformed stem rect becomes its axis-aligned bounding box.
 
 ## Guidelines
 

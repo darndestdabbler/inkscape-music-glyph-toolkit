@@ -25,7 +25,6 @@
         <option value="svg">Update SVG Canvas</option>
         <option value="lilypond">Export to LilyPond (.ly)</option>
     </param>
-    <param name="strict_mclz" type="boolean" gui-text="Convert all paths to strict absolute MCLZ">true</param>
     <param name="round_decimals" type="int" min="0" max="6" gui-text="Coordinate Decimal Places:">3</param>
     <param name="show_guidelines" type="boolean" gui-text="Show semitone guidelines">true</param>
     <param name="include_lilypond_data" type="boolean" gui-text="Include LilyPond path data">true</param>

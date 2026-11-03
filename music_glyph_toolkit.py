@@ -405,12 +405,22 @@ def parse_and_normalize(d_str):
     Returns:
         List[Tuple[str, List[float]]]: e.g. [('M', [x, y]), ('C', [x1,y1,x2,y2,x,y]), ('Z', [])]
     """
-    token_pattern = re.compile(r'([MmZzLlHhVvCcSsQqTtAa])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)')
+    number = r'[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?'
+    token_pattern = re.compile(rf'([MmZzLlHhVvCcSsQqTtAa])|({number})')
+    # Anything that is not a command, a number or a separator is an error, not
+    # something to skip: skipping it can shift an arc's flags and drop the arc
+    stray = re.sub(r'[\s,]', '', token_pattern.sub('', d_str))
+    if stray:
+        raise inkex.AbortExtension(
+            f"Path data has characters that are not SVG path syntax: '{stray}'.\n\n"
+            f"In: {d_str[:120]}"
+        )
+    # Numbers keep their text: an arc flag is one character of it ('10100' is 1, 0, 100)
     tokens = []
     for match in token_pattern.finditer(d_str):
         cmd, num = match.groups()
         if cmd: tokens.append(('cmd', cmd))
-        elif num: tokens.append(('num', float(num)))
+        elif num: tokens.append(('num', num))
         
     commands = []
     current_x, current_y, start_x, start_y = 0.0, 0.0, 0.0, 0.0
@@ -423,10 +433,27 @@ def parse_and_normalize(d_str):
         nums = []
         for _ in range(count):
             if i < len(tokens) and tokens[i][0] == 'num':
-                nums.append(tokens[i][1])
+                nums.append(float(tokens[i][1]))
                 i += 1
             else: nums.append(0.0)
         return nums
+
+    def get_flag(arc):
+        """Read one arc flag: the first character of the next number, the
+        rest of which is put back as the next number."""
+        nonlocal i
+        text = tokens[i][1] if i < len(tokens) and tokens[i][0] == 'num' else ''
+        rest = text[1:]
+        if text[:1] not in ('0', '1') or (rest and not re.fullmatch(number, rest)):
+            raise inkex.AbortExtension(
+                f"Arc '{arc} ...' has a flag that is not 0 or 1 ('{text}').\n\n"
+                "Each arc needs a large-arc flag and a sweep flag of 0 or 1."
+            )
+        if rest:
+            tokens[i] = ('num', rest)
+        else:
+            i += 1
+        return text[0] == '1'
 
     while i < len(tokens):
         if tokens[i][0] == 'cmd':
@@ -534,12 +561,14 @@ def parse_and_normalize(d_str):
             
         elif cmd in ('A', 'a'):
             while i < len(tokens) and tokens[i][0] == 'num':
-                nums = get_nums(7)
-                rx, ry, phi, large_arc, sweep = nums[0], nums[1], nums[2], nums[3] != 0, nums[4] != 0
+                rx, ry, phi = get_nums(3)
+                arc = f"{cmd} {rx:g} {ry:g} {phi:g}"
+                large_arc, sweep = get_flag(arc), get_flag(arc)
+                end = get_nums(2)
                 if cmd == 'a':
-                    x, y = current_x + nums[5], current_y + nums[6]
+                    x, y = current_x + end[0], current_y + end[1]
                 else:
-                    x, y = nums[5], nums[6]
+                    x, y = end
                 arc_curves = arc_to_curves(current_x, current_y, rx, ry, phi, large_arc, sweep, x, y)
                 commands.extend(arc_curves)
                 current_x, current_y = x, y
@@ -674,7 +703,8 @@ def validate_for_export(svg):
     noteheads = [e for e in svg.descendants().filter(PathElement)
                  if 'notehead' in e.get('id', '').lower()]
     if len(noteheads) == 1:
-        bbox = noteheads[0].bounding_box()
+        # Where it is drawn: with its groups' and layers' transforms
+        bbox = noteheads[0].bounding_box(True)
         if bbox is not None:
             cx, cy = bbox.center.x, bbox.center.y
             if abs(cx) > 1.0 or abs(cy) > 1.0:
@@ -730,7 +760,6 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         pars.add_argument("--color_stem_down", type=str, default="#00FFFF")
         pars.add_argument("--glyph_semitones", type=str, default="4.0")
         pars.add_argument("--output_format", type=str, default="svg")
-        pars.add_argument("--strict_mclz", type=inkex.Boolean, default=True)
         pars.add_argument("--round_decimals", type=int, default=3)
         pars.add_argument("--show_guidelines", type=inkex.Boolean, default=True)
         pars.add_argument("--include_lilypond_data", type=inkex.Boolean, default=True)
@@ -739,8 +768,10 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         output_format = self.options.output_format
 
         # ── Export mode: validate and export without processing ──
+        # (transforms are baked in memory only: export never saves the document)
         if output_format == "lilypond":
             validate_for_export(self.svg)
+            self._bake_transforms()
             self.export_lilypond()
             return
 
@@ -752,15 +783,14 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         elif tab == "tab_glyph":
             self.process_glyph()
 
-        # Apply MCLZ strict formatting and rounding to path elements only
-        # (skips stem rectangles automatically since they aren't PathElements)
-        if self.options.strict_mclz:
-            for elem in self.svg.descendants().filter(PathElement):
-                eid = elem.get('id', '')
-                if eid not in STEM_IDS:
-                    commands = parse_and_normalize(elem.get('d'))
-                    baked_d = format_svg_d(commands, self.options.round_decimals)
-                    elem.set('d', baked_d)
+        # Always strict MCLZ, rounded, on path elements only (stem rects are
+        # not PathElements): the export accepts nothing else
+        for elem in self.svg.descendants().filter(PathElement):
+            eid = elem.get('id', '')
+            if eid not in STEM_IDS:
+                commands = parse_and_normalize(elem.get('d'))
+                baked_d = format_svg_d(commands, self.options.round_decimals)
+                elem.set('d', baked_d)
 
         # Embed pre-baked LilyPond path data after normalization, removing
         # first whatever an earlier run left, in this mode or the other
@@ -914,25 +944,42 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         })
 
     def _bake_transforms(self):
-        """Normalize path data and apply any pre-existing transforms.
+        """Bake every transform on or above a path or stem rect into its geometry.
 
         Must run before any bounding box calculations or processing.
 
-        Normalizes arcs/quadratics to cubic Béziers BEFORE applying
-        transforms, because inkex.apply_transform() cannot correctly
-        apply rotation/skew transforms to elliptical arc parameters.
-        Cubic Béziers transform correctly under any affine transformation.
+        Each group's or layer's transform is pushed down onto its children
+        and cleared, outermost first, so no transform is left above a shape.
+        Each non-stem path is then normalized to cubic Béziers and its own
+        transform applied: inkex.apply_transform() cannot carry elliptical
+        arc parameters through a rotation or skew, but cubics transform
+        correctly under any affine map, and inkex measures chained S
+        commands wrongly. Each transformed stem rect, such as Inkscape's
+        flip (negated x, scale(-1,1)), becomes its transformed bounding box.
         """
-        for elem in self.svg.descendants().filter(PathElement):
-            eid = elem.get('id', '')
-            if eid in STEM_IDS:
+        for group in self.svg.descendants().filter(inkex.Group):
+            if group.get('transform') is None:
                 continue
-            # Normalize arcs → cubics so the transform applies cleanly
-            d_str = elem.get('d', '')
-            if d_str:
-                commands = parse_and_normalize(d_str)
-                elem.set('d', format_svg_d(commands, decimals=6))
+            for child in group:
+                if isinstance(child, inkex.ShapeElement):
+                    child.transform = group.transform @ child.transform
+            del group.attrib['transform']
+
+        for elem in self.svg.descendants().filter(PathElement):
+            if elem.get('id', '') in STEM_IDS:
+                continue
+            commands = parse_and_normalize(elem.get('d', ''))
+            elem.set('d', format_svg_d(commands, decimals=6))
             elem.apply_transform()
+
+        for elem in self.svg.descendants().filter(inkex.Rectangle):
+            if elem.get('id') not in STEM_IDS or elem.get('transform') is None:
+                continue
+            box = elem.bounding_box()
+            for attr, value in (('x', box.left), ('y', box.top),
+                                ('width', box.width), ('height', box.height)):
+                elem.set(attr, str(value))
+            del elem.attrib['transform']
 
     def _notehead_layer(self, notehead):
         """The notehead's own layer: its nearest layer ancestor outside the
@@ -963,10 +1010,23 @@ class MusicGlyphToolkit(inkex.EffectExtension):
                 elem.set('height', str(h * scale))
 
     def _read_rects(self, ids):
-        """Return {id: (x, y, width, height)} for the elements whose id is in ids."""
-        return {elem.get('id'): tuple(float(elem.get(a, '0'))
-                                      for a in ('x', 'y', 'width', 'height'))
-                for elem in self.svg.descendants() if elem.get('id') in ids}
+        """Return {id: (x, y, width, height)} for the elements whose id is in ids.
+
+        Raises:
+            inkex.AbortExtension: when one of them is not a <rect>.
+        """
+        rects = {}
+        for elem in self.svg.descendants():
+            eid = elem.get('id')
+            if eid not in ids:
+                continue
+            if not isinstance(elem, inkex.Rectangle):
+                raise inkex.AbortExtension(
+                    f"The stem placemarker '{eid}' is a <{elem.TAG.split('}')[-1]}>, not a rectangle.\n\n"
+                    f"Delete it and draw it as a rectangle with the id '{eid}'."
+                )
+            rects[eid] = tuple(float(elem.get(a, '0')) for a in ('x', 'y', 'width', 'height'))
+        return rects
 
     def _embed_lilypond_data(self, tab):
         """Embed pre-baked LilyPond path data as data- attributes on SVG elements.
@@ -1127,11 +1187,11 @@ class MusicGlyphToolkit(inkex.EffectExtension):
 
         w_stem = max(TARGET_HEIGHT / 9.0, 100.0 / 5.0)
 
-        # --- Keep the user's stem rects; drop them without placemarkers, and
-        # drop a legacy non-rect stem so it is regenerated ---
+        # --- Keep the user's stems; drop them without placemarkers. A stem
+        # that is not a rect stops the run when the rects are read below ---
         stems = {}
         for sid, elem in (('stem-up', existing_stem_up), ('stem-down', existing_stem_down)):
-            if self.options.stem_placemarkers and isinstance(elem, inkex.Rectangle):
+            if self.options.stem_placemarkers and elem is not None:
                 stems[sid] = elem
             elif elem is not None:
                 elem.getparent().remove(elem)
