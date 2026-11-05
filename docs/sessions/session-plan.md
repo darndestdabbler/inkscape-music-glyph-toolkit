@@ -332,3 +332,43 @@ suites noticed, because no test runs the extension class (M10).
    and 1.0.1.
 
 ### Session 12: Release 1.0.1 (release: 1.0.1)
+
+### Session 13: Installation a newcomer can follow, and a dialog that says its version
+
+**Why.** On 2026-11-05 the operator's own Inkscape was still running the
+February build of the toolkit: the two files had been copied once and
+never replaced, and nothing in the dialog said which version was loaded.
+The README's "Installation" says where the files go but not where to get
+them, how to tell that the new copy is the one running, or how to
+update. The umbrella's guide (its U1 install page) links this README
+rather than copying it, so this is the one place the instructions must
+be complete.
+
+1. Register.
+2. Rewrite README "Installation" as two sections a person who has never
+   opened an extensions folder can follow:
+   - **Install.** Where the two files come from: the release zip on the
+     GitHub Releases page (`music_glyph_toolkit.inx` and
+     `music_glyph_toolkit.py` at its root) or the same two files from the
+     repository root. The user extensions folder per platform, with the
+     Windows note that `%APPDATA%` is typed into the Explorer address bar,
+     that the `extensions` folder may need creating, and that a Microsoft
+     Store Inkscape keeps its folder elsewhere, so **Edit → Preferences →
+     System → User extensions** is the authority on every platform (its
+     *Open* button opens the folder). No Python or pip: Inkscape's own
+     Python and `inkex` run the extension. Restart Inkscape, which reads
+     extensions only at startup. Verify: *Extensions → Music Typography →
+     Music Glyph Toolkit…* exists and the first line of its dialog shows
+     the version (step 3).
+   - **Update.** Replace both files, restart Inkscape, check the version
+     line. State the symptom of a stale copy: the menu entry is there but
+     the dialog lacks a control the CHANGELOG names, or shows an older
+     version.
+3. Show the version in the dialog: a `<label>` as the first element of
+   the `.inx` reading `Music Glyph Toolkit <version>`, taken from
+   `version.json` at release time. Add a unit test that the label's
+   version equals `version.json` so a release cannot ship a stale label.
+   Mention the label in the README's verify step and in `CHANGELOG.md`
+   under 1.0.2; set `version.json` to `1.0.2`.
+
+### Session 14: Release 1.0.2 (release: 1.0.2)
