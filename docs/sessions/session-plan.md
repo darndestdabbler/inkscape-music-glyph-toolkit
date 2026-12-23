@@ -372,3 +372,65 @@ be complete.
    under 1.0.2; set `version.json` to `1.0.2`.
 
 ### Session 14: Release 1.0.2 (release: 1.0.2)
+
+### Session 15: One action, or the right one inferred
+
+**Why.** On 2026-11-13, drawing the Configurator tutorial's diamond
+notehead (Configurator session 67), the operator ran the Notehead
+Formatter with **Action: Export to LilyPond (.ly)** on a file the
+toolkit had never formatted. The export only validates, so it refused
+with "Export validation failed … contains forbidden commands: l, m …
+Run the Notehead or Glyph formatter first". The file had a `notehead`
+path, a `hollow` path and no stems: plainly a drawing waiting for
+*Update SVG Canvas*. The message's "run the formatter first" does not
+say that the formatter is the other entry of the Action menu, and a
+newcomer reads it as a fault with relative path commands. The operator
+asks why there are two actions at all, since Update is meant to be
+idempotent (session 8: re-running never resets the drawing; the notehead
+is re-centred and re-scaled only when it is not already), and whether
+the General Glyph Formatter should be its own menu entry.
+
+1. Register.
+2. **Explore, and write the answer down first** (a short design note in
+   `docs/planning/`, for the operator to approve before code changes):
+   - Is Update idempotent in every case the tests know (notehead with and
+     without hollow, stems moved by hand, minim stems, glyph mode,
+     guidelines on and off)? A test that runs Update twice and compares
+     the documents byte for byte settles it; any difference found is a
+     bug fixed in this session.
+   - **One action:** Update the canvas and, when asked, also write the
+     `.ly` (a tick box, "Also export to LilyPond", with the output path),
+     against keeping two actions. What the export's promise "your SVG
+     canvas was left unchanged" becomes.
+   - **Inference**, if two actions stay: export on a file that has a
+     `notehead` path (and optionally `hollow`) but is not formatted (no
+     `data-semitone-height`, relative or arc commands, not centred, no
+     stem rects) either formats it first or stops with a message that
+     names the fix: "Set Action to Update SVG Canvas, Apply, then export."
+     At the least, every "run the formatter first" message names the
+     Action menu entry.
+   - **Two menu entries:** Notehead Formatter and General Glyph Formatter
+     as separate entries under Extensions › Music Typography (two `.inx`
+     files sharing `music_glyph_toolkit.py`), each dialog showing only its
+     own settings, against the one dialog with tabs. What session 13's
+     install and update instructions then name.
+3. Implement what the operator approves, with tests: the integration
+   suite runs the dialog's combinations on an unformatted file (the
+   tutorial's diamond as Inkscape saves it, relative commands and a layer
+   transform) and on a formatted one.
+4. README and `CHANGELOG.md`; the version (proposed 1.1.0 if the dialog
+   or menu changes, 1.0.3 if only the messages do) set for session 16:
+   `version.json`, and session 16's heading and `(release: x.y.z)`
+   marker in this plan amended to match if it is not 1.1.0.
+   Tell the Configurator what changed, so its tutorial (Configurator
+   session 68) names the dialog as it is.
+
+### Session 16: Release 1.1.0 (release: 1.1.0)
+
+No steps: the framework runs the declared `pack`, then creates the
+annotated tag read from `version.json` and pushes it to origin.
+**Proposed version: 1.1.0 — minor**, on the expectation that session 15
+changes the dialog or the menu, for the operator to approve with this
+plan. If session 15 changes only the messages, it amends this heading
+and marker to `1.0.3` (patch) when it sets `version.json`: the marker
+must always be one literal version.
