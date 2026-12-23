@@ -424,6 +424,28 @@ the General Glyph Formatter should be its own menu entry.
    marker in this plan amended to match if it is not 1.1.0.
    Tell the Configurator what changed, so its tutorial (Configurator
    session 68) names the dialog as it is.
+5. **The release zip reaches the Releases page.** Session 13's README
+   tells a newcomer to download the release zip from the GitHub Releases
+   page, but on 2026-12-22 the repository had no releases. `packaging:`
+   in `dabbler.yaml` declares a `pack` and no `push`, so a release session
+   builds the zip and uploads it nowhere, and the 1.0.2 release
+   (session 14) shipped a zip still named `…-1.0.1.zip`.
+   - `pack`: name the zip from `{version}`
+     (`--output={output}/inkscape-music-glyph-toolkit-{version}.zip`), so
+     the version is set once, in `version.json`.
+   - `push`: create the GitHub Release for the version's tag with the zip
+     attached. The router requires `{artifact}` and `{feed}` in its argv,
+     and `{secret}` naming a credential env var when the feed takes one;
+     the credential is named, never held. Choose the command (for example
+     `gh release create`, or the REST upload) by what can take the token
+     through argv, and say why in the step's notes.
+   - Check: `dabbler packaging --dry-run` (the block loads) and
+     `dabbler packaging --rehearse` (the pack makes the right-named zip).
+   - 1.0.2 gets no GitHub Release retroactively, because only a release
+     session publishes. Session 16 is the first release whose zip is on
+     the page. Until then the README's other option, the two files from
+     the repository root, still works; check that the Install section
+     says so plainly.
 
 ### Session 16: Release 1.1.0 (release: 1.1.0)
 
