@@ -2,7 +2,9 @@
 <inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
     <name>Music Glyph Toolkit</name>
     <id>com.music.glyph_toolkit</id>
-    
+
+    <label>Music Glyph Toolkit 1.0.2</label>
+
     <param name="active_tab" type="notebook">
         <page name="tab_notehead" gui-text="Notehead Formatter">
             <param name="nh_semitones" type="string" gui-text="Notehead Height (Semitones):">2.0</param>

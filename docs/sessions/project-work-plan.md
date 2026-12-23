@@ -24,6 +24,10 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 10 | Tests that can fail | no | 2026-11-03 |
 | 11 | Export that compiles, documentation that is true | no | 2026-11-03 |
 | 12 | Release 1.0.1 (release: 1.0.1) | yes | 2026-11-03 |
+| 13 | Installation a newcomer can follow, and a dialog that says its version | no | 2026-12-22 |
+| 14 | Release 1.0.2 (release: 1.0.2) | — | not declared |
+| 15 | One action, or the right one inferred | — | not declared |
+| 16 | Release 1.1.0 (release: 1.1.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -101,3 +105,9 @@ Make the LilyPond export and its documentation true. In the export (music_glyph_
 **Releasable: yes.**
 
 Release 1.0.1: the framework packs and publishes what is on the trunk.
+
+### Session 13 — Installation a newcomer can follow, and a dialog that says its version
+
+**Releasable: no.**
+
+Make the toolkit's installation something a newcomer can follow and verify, and let the dialog say which version is loaded. The .inx gains a first label reading 'Music Glyph Toolkit <version>' matching version.json, which moves to 1.0.2, with a unit test that the two agree; the README's Installation becomes an Install section (where the two files come from, the per-platform user extensions folder with the Windows notes and Preferences > System > User extensions as the authority, no Python or pip needed, restart, verify by the menu entry and the version line) and an Update section (replace both files, restart, check the version line, and the symptoms of a stale copy); CHANGELOG.md gains a 1.0.2 entry naming the version label and the new instructions.

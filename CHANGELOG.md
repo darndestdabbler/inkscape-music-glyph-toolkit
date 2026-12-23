@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.2
+
+- The first line of the dialog shows the version that is loaded, for
+  example `Music Glyph Toolkit 1.0.2`. A test checks that it matches
+  `version.json`, so a release cannot ship a stale label.
+- README: **Installation** is rewritten as **Install** and **Update**.
+  They cover where to get the two files (the release zip or the
+  repository root), how to find and create the user extensions folder on
+  each platform, and why **Edit → Preferences → System → User
+  extensions** is the authority (including for a Microsoft Store
+  Inkscape). They also say that no Python or `pip` is needed, that
+  Inkscape must be restarted, how to check the version line, and how to
+  recognise a stale copy.
+
 ## 1.0.1
 
 Fixes from the whole-repository audit of 2026-11-02.

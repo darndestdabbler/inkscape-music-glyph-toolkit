@@ -5,6 +5,7 @@ Tests: parse_and_normalize, format_svg_d, format_scheme, arc_to_curves, quadrati
 and the MusicGlyphToolkit extension itself, run on the SVG fixtures in tests/.
 """
 import io
+import json
 import math
 import os
 import pathlib
@@ -1604,3 +1605,19 @@ class TestInxMatchesArguments:
         MusicGlyphToolkit().add_arguments(recorder)
         assert params == recorder.names
         assert 'strict_mclz' not in params
+
+
+class TestInxVersionLabel:
+    """The dialog's first line names the version, and it is version.json's,
+    so a release cannot ship a stale label."""
+
+    def test_first_dialog_element_is_the_version_json_label(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, 'version.json'), encoding='utf-8') as f:
+            version = json.load(f)['version']
+        root = inkex.etree.parse(os.path.join(here, 'music_glyph_toolkit.inx')).getroot()
+        dialog = [e for e in root if isinstance(e.tag, str)
+                  and e.tag.split('}')[-1] not in ('name', 'id')]
+        first = dialog[0]
+        assert first.tag.split('}')[-1] == 'label'
+        assert first.text == f'Music Glyph Toolkit {version}'

@@ -4,7 +4,7 @@ A professional Inkscape extension designed to bridge the gap between visual vect
 
 This toolkit standardizes musical assets by applying strict mathematical coordinate translations, proportional semitone-based scaling, absolute path conversion, and direct code generation.
 
-**Status:** 1.0.1 — complete for its scope. The SVGs it produces are made for the [Chromatic Notation Configurator](https://github.com/darndestdabbler/chromatic-notation-configurator), which imports them as noteheads and glyphs.
+**Status:** 1.0.2 — complete for its scope. The SVGs it produces are made for the [Chromatic Notation Configurator](https://github.com/darndestdabbler/chromatic-notation-configurator), which imports them as noteheads and glyphs.
 
 ## Known limitations
 
@@ -27,15 +27,29 @@ This toolkit standardizes musical assets by applying strict mathematical coordin
 
 ## Installation
 
-1. Download both `music_glyph_toolkit.inx` and `music_glyph_toolkit.py`.
-2. Move both files into your Inkscape User Extensions folder:
-   * **Windows:** `%APPDATA%\inkscape\extensions\`
-   * **macOS (Inkscape 1.x):** `~/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions/`
-   * **Linux:** `~/.config/inkscape/extensions/`
+The extension is two files, `music_glyph_toolkit.inx` and `music_glyph_toolkit.py`, copied into Inkscape's user extensions folder. You do not need to install Python or run `pip`: Inkscape brings its own Python and the `inkex` library that runs the extension.
 
-   Inkscape names the folder it reads under **Edit > Preferences > System > User extensions**; if your install differs from the list above, that setting is the authority.
-3. Restart Inkscape. 
-4. The tool is available under **Extensions > Music Typography > Music Glyph Toolkit...**
+### Install
+
+1. **Get the two files.** Either:
+   * download the release zip (`inkscape-music-glyph-toolkit-<version>.zip`) from the [Releases page](https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/releases) and unzip it; `music_glyph_toolkit.inx` and `music_glyph_toolkit.py` are at the top of the zip, or
+   * download the same two files from the root of this repository.
+2. **Find your user extensions folder.** In Inkscape, open **Edit → Preferences → System**. The **User extensions** line shows the folder, and its **Open** button opens it. That setting is the authority on every platform. Usually it is:
+   * **Windows:** `%APPDATA%\inkscape\extensions`. Type `%APPDATA%\inkscape` into the File Explorer address bar and press Enter. If there is no `extensions` folder inside, create one with that name. Inkscape from the **Microsoft Store** keeps its folder somewhere else, so use the folder that Preferences shows.
+   * **macOS (Inkscape 1.x):** `~/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions/`. In Finder, use **Go → Go to Folder…** and paste that path.
+   * **Linux:** `~/.config/inkscape/extensions/`. A Flatpak or Snap Inkscape keeps its folder elsewhere, so use the folder that Preferences shows.
+3. **Copy both files** into that folder, directly inside it rather than in a subfolder.
+4. **Restart Inkscape.** It reads extensions only when it starts, so close every Inkscape window and open it again.
+5. **Check that it loaded.** Open **Extensions → Music Typography → Music Glyph Toolkit…**. The first line of the dialog shows the version you installed, for example `Music Glyph Toolkit 1.0.2`.
+
+### Update
+
+1. Get the two files of the new version, as in step 1 of [Install](#install).
+2. Copy both into the same user extensions folder, replacing the old ones. Replace both: a new `.inx` with an old `.py`, or the reverse, will not work.
+3. Restart Inkscape.
+4. Open **Extensions → Music Typography → Music Glyph Toolkit…** and check that the first line of the dialog shows the new version.
+
+**If the old copy is still running,** the menu entry is there, but the dialog shows an older version, has no version line at all (versions before 1.0.2), or is missing a control that the [CHANGELOG](CHANGELOG.md) names. Check which folder **Edit → Preferences → System → User extensions** shows, replace both files there, and restart Inkscape.
 
 ## Pre-Requisites & Safety 
 
