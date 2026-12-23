@@ -449,10 +449,16 @@ the General Glyph Formatter should be its own menu entry.
 
 ### Session 16: Release 1.1.0 (release: 1.1.0)
 
-No steps: the framework runs the declared `pack`, then creates the
-annotated tag read from `version.json` and pushes it to origin.
-**Proposed version: 1.1.0 — minor**, on the expectation that session 15
-changes the dialog or the menu, for the operator to approve with this
-plan. If session 15 changes only the messages, it amends this heading
-and marker to `1.0.3` (patch) when it sets `version.json`: the marker
-must always be one literal version.
+No steps: the framework runs the declared `pack` and `push`. The pack
+zips HEAD as `inkscape-music-glyph-toolkit-1.1.0.zip`, named from
+`version.json`. The push runs `tools/github_release.py`, which creates
+the GitHub Release `v1.1.0` for HEAD (GitHub makes the tag) and uploads
+the zip to it, so the zip lands on the Releases page. With a `push`
+declared, the router makes no annotated tag of its own.
+
+**Before it starts:** set `DABBLER_GITHUB_TOKEN` in the environment the
+session runs in. It is a token with `contents:write` on the repository.
+Without it, the publish refuses before it packs anything.
+
+**Version: 1.1.0 — minor.** Session 15 changed the dialog and the menu
+(two menu entries, one action) and set `version.json` to 1.1.0.

@@ -1470,6 +1470,41 @@ class TestRerunKeepsStemsWhereTheUserPutThem:
         assert doc.getElementById('stem-down') is None
 
 
+def update_bytes(svg_bytes, tmp_path, *options):
+    """Save svg_bytes, run Update on it, and return the document it saves."""
+    path = tmp_path / 'update.svg'
+    path.write_bytes(svg_bytes)
+    out = io.BytesIO()
+    MusicGlyphToolkit().run([*options, str(path)], output=out)
+    return out.getvalue() or svg_bytes
+
+
+class TestUpdateIsIdempotent:
+    """Update on an updated document changes nothing, byte for byte: the
+    first run measures the rounded paths that a second run would."""
+
+    NOTEHEAD = ('notehead_basic', 'notehead_hollow', 'notehead_arcs', 'notehead_minim')
+    GLYPH = ('glyph_mixed_commands', 'glyph_multipath')
+    CASES = ([(f, 'tab_notehead') for f in NOTEHEAD] + [(f, 'tab_glyph') for f in GLYPH])
+
+    @pytest.mark.parametrize('guidelines', ('true', 'false'))
+    @pytest.mark.parametrize('fixture,tab', CASES)
+    def test_second_update_changes_nothing(self, fixture, tab, guidelines, tmp_path):
+        options = (f'--active_tab={tab}', f'--show_guidelines={guidelines}')
+        source = pathlib.Path(FIXTURES, f'{fixture}.svg').read_bytes()
+        first = update_bytes(source, tmp_path, *options)
+        assert update_bytes(first, tmp_path, *options) == first
+
+    def test_update_after_moving_a_stem_by_hand_keeps_it(self, tmp_path):
+        source = pathlib.Path(FIXTURES, 'notehead_minim.svg').read_bytes()
+        doc = inkex.load_svg(io.BytesIO(update_bytes(source, tmp_path))).getroot()
+        doc.getElementById('stem-up').set('x', '40')
+        doc.getElementById('stem-up').set('y', '-380')
+        moved = update_bytes(doc.tostring(), tmp_path)
+        assert update_bytes(moved, tmp_path) == moved
+        assert rect_of(inkex.load_svg(io.BytesIO(moved)).getroot(), 'stem-up')[:2] == (40.0, -380.0)
+
+
 def write_svg(tmp_path, layer_attrs, body):
     """Write a one-layer document holding body; return its path."""
     path = tmp_path / 'input.svg'
@@ -1547,8 +1582,7 @@ class TestBakeTransforms:
         svg.write_bytes(doc.tostring())
         monkeypatch.setenv('HOME', str(tmp_path))
         monkeypatch.setenv('USERPROFILE', str(tmp_path))
-        with pytest.raises(SystemExit):
-            MusicGlyphToolkit().run(['--output_format=lilypond', str(svg)], output=io.BytesIO())
+        MusicGlyphToolkit().run(['--export_lilypond=true', str(svg)], output=io.BytesIO())
         ly = (tmp_path / 'notehead-basic.ly').read_text(encoding='utf-8')
         # Top-centre of the rect as drawn, x -70..-50: (-60, 30) -> (-0.6 . -0.3)
         assert "#(define notehead-basic-notehead-stem-minim-down '(-0.6 . -0.3))" in ly
@@ -1579,21 +1613,31 @@ class TestPathStemAborts:
         monkeypatch.setenv('HOME', str(tmp_path))
         monkeypatch.setenv('USERPROFILE', str(tmp_path))
         with pytest.raises(SystemExit):
-            MusicGlyphToolkit().run(['--output_format=lilypond',
+            MusicGlyphToolkit().run(['--export_lilypond=true',
                                      os.path.join(FIXTURES, 'notehead_for_export.svg')],
                                     output=io.BytesIO())
         assert "'stem-up' is a <path>, not a rectangle" in capsys.readouterr().err
         assert list(tmp_path.glob('*.ly')) == []
 
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+DIALOGS = {'music_glyph_toolkit_notehead.inx': 'tab_notehead',
+           'music_glyph_toolkit_glyph.inx': 'tab_glyph'}
+
+
+def inx_params(name):
+    """{name: param element} of one dialog."""
+    root = inkex.etree.parse(os.path.join(HERE, name)).getroot()
+    return {p.get('name'): p for p in root.iter()
+            if isinstance(p.tag, str) and p.tag.endswith('}param')}
+
+
 class TestInxMatchesArguments:
-    """L3: every .inx param is an argument the extension declares, and back;
-    the strict MCLZ checkbox, which changed nothing, is gone."""
+    """L3: every param of the two dialogs is an argument the extension
+    declares, and back; each dialog fixes its own mode, hidden."""
 
     def test_inx_params_are_the_declared_arguments(self):
-        inx = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'music_glyph_toolkit.inx')
-        params = {p.get('name') for p in inkex.etree.parse(inx).iter()
-                  if isinstance(p.tag, str) and p.tag.endswith('}param')}
+        params = set().union(*(inx_params(name) for name in DIALOGS))
 
         class Recorder:
             names = set()
@@ -1605,17 +1649,28 @@ class TestInxMatchesArguments:
         MusicGlyphToolkit().add_arguments(recorder)
         assert params == recorder.names
         assert 'strict_mclz' not in params
+        assert 'output_format' not in params
+
+    @pytest.mark.parametrize('name', sorted(DIALOGS))
+    def test_each_dialog_fixes_its_own_mode_hidden(self, name):
+        tab = inx_params(name)['active_tab']
+        assert tab.text == DIALOGS[name]
+        assert tab.get('gui-hidden') == 'true'
+
+    def test_each_dialog_shows_only_its_own_height(self):
+        assert 'glyph_semitones' not in inx_params('music_glyph_toolkit_notehead.inx')
+        assert not {'nh_semitones', 'stem_placemarkers'} & set(inx_params('music_glyph_toolkit_glyph.inx'))
 
 
 class TestInxVersionLabel:
-    """The dialog's first line names the version, and it is version.json's,
+    """Each dialog's first line names the version, and it is version.json's,
     so a release cannot ship a stale label."""
 
-    def test_first_dialog_element_is_the_version_json_label(self):
-        here = os.path.dirname(os.path.abspath(__file__))
-        with open(os.path.join(here, 'version.json'), encoding='utf-8') as f:
+    @pytest.mark.parametrize('name', sorted(DIALOGS))
+    def test_first_dialog_element_is_the_version_json_label(self, name):
+        with open(os.path.join(HERE, 'version.json'), encoding='utf-8') as f:
             version = json.load(f)['version']
-        root = inkex.etree.parse(os.path.join(here, 'music_glyph_toolkit.inx')).getroot()
+        root = inkex.etree.parse(os.path.join(HERE, name)).getroot()
         dialog = [e for e in root if isinstance(e.tag, str)
                   and e.tag.split('}')[-1] not in ('name', 'id')]
         first = dialog[0]

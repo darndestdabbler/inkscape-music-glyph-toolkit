@@ -6,6 +6,8 @@
 test_music_glyph_toolkit.py      ← Tier 1 unit tests (no Inkscape needed)
 test_integration.py              ← Tier 2 (inkex.tester) + Tier 3 (LilyPond export)
 music_glyph_toolkit.py           ← The extension under test
+music_glyph_toolkit_notehead.inx ← Its Notehead Formatter dialog
+music_glyph_toolkit_glyph.inx    ← Its General Glyph Formatter dialog
 requirements-dev.txt             ← Test dependencies (pytest, inkex)
 tests/
 ├── README.md                    ← You are here
@@ -16,6 +18,7 @@ tests/
 ├── notehead_for_export.svg      Pre-normalized, with legacy <path> stems
 ├── glyph_mixed_commands.svg     Treble-clef-like shape: S, Q, T, H, V, A, rel
 ├── glyph_multipath.svg          Multi-path glyph with chained S (Bug 1)
+├── diamond_unformatted.svg      Diamond + hollow as Inkscape saves it (m/l/z, layer transform)
 └── refs/                        ← Frozen Tier 2 reference outputs (*.out)
 ```
 
@@ -46,22 +49,26 @@ so it needs no Inkscape install.
 ### Tier 3: LilyPond Export
 
 ```bash
-python -m pytest test_integration.py -v -k "LilyPond or Forbidden"
+python -m pytest test_integration.py -v -k "LilyPond or OneApply or DialogCombinations"
 ```
 
-Runs the extension itself: Update on `notehead_minim.svg`, then the real
-LilyPond export, reading the `.ly` it writes (the `\version` line and
+Runs the extension itself: Apply on `notehead_minim.svg` with **Also export
+to LilyPond (.ly)** ticked, reading the `.ly` it writes (the `\version` line and
 header, one path define for the notehead and none for the stems, and each
 stem define equal to its rect's attachment point ÷100 with Y inverted). It
 also reads the `data-lilypond-*` attributes Update writes in each mode,
 and checks `format_scheme` on fixture paths: exact Y inversion, ÷100
-scaling, valid keywords and argument counts. The tests that run the
+scaling, valid keywords and argument counts. `TestDialogCombinations` runs
+every combination of formatter, export, guidelines and LilyPond data on
+`diamond_unformatted.svg` and on its formatted result: Apply never aborts,
+leaves the notehead centred with strict M/C/L/Z paths, writes a `.ly`
+exactly when export is ticked, and a repeat changes nothing. The tests that run the
 extension skip when `inkex` is not installed.
 
 ### Tier 2: Integration Tests
 
 ```bash
-python -m pytest test_integration.py -v -k "not LilyPond and not Forbidden"
+python -m pytest test_integration.py -v -k "not LilyPond and not OneApply and not DialogCombinations"
 ```
 
 These subclass `inkex.tester.TestCase` with `ComparisonMixin`: each runs the
@@ -89,6 +96,7 @@ run must pass.
 | `notehead_hollow.svg` | M, C, Z (two paths) | Notehead + hollow |
 | `notehead_arcs.svg` | A (two arcs forming ellipse) | Notehead + A→C |
 | `notehead_minim.svg` | M, C, Z + minim stem rects | Notehead + minim pair; LilyPond export |
-| `notehead_for_export.svg` | M, C, Z + `<path>` stems | Export refuses path stems; `format_scheme` |
+| `notehead_for_export.svg` | M, C, Z + `<path>` stems | Apply refuses path stems; `format_scheme` |
 | `glyph_mixed_commands.svg` | S, Q, T, H, V, h, v, a, l | Glyph formatter |
 | `glyph_multipath.svg` | L, S chained implicit (Bug 1) | Multi-path glyph |
+| `diamond_unformatted.svg` | m, implicit l, z + layer `translate` | Every dialog combination, unformatted and formatted |

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
+    <name>Notehead Formatter</name>
+    <id>com.music.glyph_toolkit.notehead</id>
+
+    <label>Music Glyph Toolkit 1.1.0</label>
+
+    <param name="active_tab" type="string" gui-hidden="true">tab_notehead</param>
+
+    <param name="nh_semitones" type="string" gui-text="Notehead Height (Semitones):">2.0</param>
+    <param name="stem_placemarkers" type="boolean" gui-text="Stem placemarkers">true</param>
+    <param name="color_stem_up" type="string" gui-text="Stem-Up Color (Hex):">#FF00FF</param>
+    <param name="color_stem_down" type="string" gui-text="Stem-Down Color (Hex):">#00FFFF</param>
+    <label>Centers the notehead at 0,0, scales it so 1 semitone = 100 units, and generates stems and guidelines.</label>
+    <label>Uncheck 'Stem placemarkers' for semibreves, breves, and other stemless noteheads.</label>
+
+    <separator/>
+
+    <param name="round_decimals" type="int" min="0" max="6" gui-text="Coordinate Decimal Places:">3</param>
+    <param name="show_guidelines" type="boolean" gui-text="Show semitone guidelines">true</param>
+    <param name="include_lilypond_data" type="boolean" gui-text="Include LilyPond path data">true</param>
+    <param name="export_lilypond" type="boolean" gui-text="Also export to LilyPond (.ly)">false</param>
+    <param name="lilypond_path" type="path" mode="file_new" filetypes="ly" gui-text="LilyPond file (blank: Desktop):"></param>
+
+    <label appearance="header">Workflow</label>
+    <label>1. Click Apply: the notehead is formatted. Applying again is safe; it keeps your stems where you put them.</label>
+    <label>2. Reposition stems if needed in Inkscape.</label>
+    <label>3. Tick 'Also export to LilyPond (.ly)' and click Apply again.</label>
+
+    <effect>
+        <object-type>all</object-type>
+        <effects-menu>
+            <submenu name="Music Typography"/>
+        </effects-menu>
+    </effect>
+    <script>
+        <command location="inx" interpreter="python">music_glyph_toolkit.py</command>
+    </script>
+</inkscape-extension>

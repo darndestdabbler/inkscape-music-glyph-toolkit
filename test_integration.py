@@ -4,7 +4,8 @@ Tier 3: LilyPond Export Verification
 
 LAYOUT:
   This file sits at the repository root beside music_glyph_toolkit.py and
-  music_glyph_toolkit.inx. The input fixture SVGs are in tests/; the frozen
+  its two dialogs, music_glyph_toolkit_notehead.inx and
+  music_glyph_toolkit_glyph.inx. The input fixture SVGs are in tests/; the frozen
   Tier 2 references are in tests/refs/, one .out file per fixture and
   argument set, named by inkex.tester.
 
@@ -58,9 +59,9 @@ if HAS_INKEX:
     from music_glyph_toolkit import MusicGlyphToolkit
 
     NOTEHEAD_ARGS = ("--active_tab=tab_notehead", "--nh_semitones=2.0",
-                     "--round_decimals=3", "--output_format=svg")
+                     "--round_decimals=3")
     GLYPH_ARGS = ("--active_tab=tab_glyph", "--glyph_semitones=4.0",
-                  "--round_decimals=3", "--output_format=svg")
+                  "--round_decimals=3")
 
     class _Tier2(TestCase):
         """Runs the extension; the references are in tests/refs/."""
@@ -105,7 +106,7 @@ if HAS_INKEX:
         compare_file = [os.path.join(FIXTURES_INPUT, "notehead_basic.svg")]
         comparisons = [
             ("--active_tab=tab_notehead", "--nh_semitones=3.0",
-             "--round_decimals=3", "--output_format=svg"),
+             "--round_decimals=3"),
         ]
 
 else:
@@ -139,7 +140,7 @@ if not HAS_INKEX:
     _mock.etree = None
     sys.modules.setdefault("inkex", _mock)
 
-from music_glyph_toolkit import parse_and_normalize, format_scheme, format_svg_d, FORBIDDEN_COMMANDS
+from music_glyph_toolkit import parse_and_normalize, format_scheme, format_svg_d
 
 requires_inkex = pytest.mark.skipif(not HAS_INKEX, reason="inkex is not importable")
 
@@ -241,15 +242,15 @@ class TestLilyPondSchemeOutput:
                 assert len(numbers) == 2, f"moveto with wrong arg count: {line}"
 
 
-def _export(doc, tmp_path, monkeypatch):
-    """Run the LilyPond export on doc with tmp_path as home; return the .ly files it wrote."""
+def _export(doc, tmp_path, monkeypatch, *args):
+    """Apply on doc with 'Also export to LilyPond' ticked and tmp_path as
+    home; return the .ly files it wrote. A failure aborts (SystemExit)."""
     svg = tmp_path / "updated.svg"
     svg.write_bytes(doc.tostring())
     # The export writes to ~/Desktop, or ~ when that does not exist
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
-    with pytest.raises(SystemExit):  # it reports success, and failure, by aborting
-        MusicGlyphToolkit().run(["--output_format=lilypond", str(svg)], output=io.BytesIO())
+    MusicGlyphToolkit().run(["--export_lilypond=true", *args, str(svg)], output=io.BytesIO())
     return sorted(tmp_path.glob("*.ly"))
 
 
@@ -320,12 +321,16 @@ class TestLilyPondExportFile:
         assert lines[2] == '%% Generated from: evil#(ly:message "ran").svg'
         assert lines[3].startswith("%% Coordinates:")
 
-    def test_failed_export_writes_no_file(self, tmp_path, monkeypatch):
-        """With stem placemarkers on and stem-up deleted, the export refuses."""
+    def test_failed_apply_writes_no_file(self, tmp_path, monkeypatch, capsys):
+        """A minim pair with one stem stops the Apply, and with it the export."""
         doc = _run(os.path.join(FIXTURES_INPUT, "notehead_basic.svg"))
-        stem_up = next(e for e in doc.iter() if e.get("id") == "stem-up")
-        stem_up.getparent().remove(stem_up)
-        assert _export(doc, tmp_path, monkeypatch) == []
+        inkex.etree.SubElement(doc.getElementById("layer1"), inkex.addNS("rect", "svg"),
+                               {"id": "stem-minim-up", "x": "50", "y": "-380",
+                                "width": "20", "height": "350"})
+        with pytest.raises(SystemExit):
+            _export(doc, tmp_path, monkeypatch)
+        assert "Missing minim stem placemarker: stem-minim-down" in capsys.readouterr().err
+        assert list(tmp_path.glob("*.ly")) == []
 
     def test_write_failure_leaves_no_file(self, tmp_path, monkeypatch):
         """A write that fails after the file is opened (a full disk) leaves no empty .ly."""
@@ -369,6 +374,107 @@ class TestLilyPondExportFile:
         assert (tmp_path / "readme-example.pdf").exists()
 
 
+@requires_inkex
+class TestOneApplyUpdatesAndExports:
+    """One Apply formats the canvas and, ticked, writes the .ly from it."""
+
+    def test_unformatted_file_is_updated_and_exported(self, tmp_path, monkeypatch, capsys):
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        out = io.BytesIO()
+        MusicGlyphToolkit().run(["--export_lilypond=true",
+                                 os.path.join(FIXTURES_INPUT, "notehead_minim.svg")], output=out)
+        doc = inkex.load_svg(io.BytesIO(out.getvalue())).getroot()
+        # The canvas is the formatted one, kept: the same as an Update alone
+        alone = io.BytesIO()
+        MusicGlyphToolkit().run([os.path.join(FIXTURES_INPUT, "notehead_minim.svg")], output=alone)
+        assert out.getvalue() == alone.getvalue()
+        assert doc.getElementById("stem-up") is not None
+        ly = tmp_path / "notehead-minim.ly"
+        notehead = doc.getElementById("notehead")
+        assert f"#(define notehead-minim-notehead-path '(\n{format_scheme(parse_and_normalize(notehead.get('d')))}" \
+            in ly.read_text(encoding="utf-8")
+        assert f"LilyPond file saved to:\n{ly}" in capsys.readouterr().err
+
+    def test_chosen_lilypond_path(self, tmp_path, monkeypatch):
+        chosen = tmp_path / "out" / "chosen.ly"
+        chosen.parent.mkdir()
+        doc = _run(os.path.join(FIXTURES_INPUT, "notehead_basic.svg"))
+        assert _export(doc, tmp_path, monkeypatch, f"--lilypond_path={chosen}") == []
+        assert "#(define notehead-basic-notehead-path '(" in chosen.read_text(encoding="utf-8")
+
+    def test_unticked_writes_no_file(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+        _run(os.path.join(FIXTURES_INPUT, "notehead_basic.svg"))
+        assert list(tmp_path.rglob("*.ly")) == []
+
+    def test_glyph_mode_writes_no_stem_defines(self, tmp_path, monkeypatch):
+        doc = _run(os.path.join(FIXTURES_INPUT, "notehead_hollow.svg"), "--active_tab=tab_glyph")
+        written = _export(doc, tmp_path, monkeypatch, "--active_tab=tab_glyph")
+        ly = written[0].read_text(encoding="utf-8")
+        assert "-notehead-path '(" in ly and "-hollow-path '(" in ly
+        assert "stem-" not in ly
+
+
+@requires_inkex
+class TestDialogCombinations:
+    """Every combination of the dialogs' choices, on the tutorial's diamond as
+    Inkscape saves it (relative commands, a layer transform) and on its
+    formatted result: Apply never aborts, formats, exports exactly when
+    ticked, and a repeat changes nothing."""
+
+    FIXTURE = os.path.join(FIXTURES_INPUT, "diamond_unformatted.svg")
+    LY_NAME = "diamond-unformatted.ly"
+    MCLZ = re.compile(r"[MCLZ\d .eE+-]*")
+
+    @staticmethod
+    def _apply(svg_bytes, tmp_path, monkeypatch, args):
+        """Apply on svg_bytes with a home that has no Desktop; return the
+        document Inkscape keeps and the .ly files written."""
+        home = tmp_path / "home"
+        shutil.rmtree(home, ignore_errors=True)
+        home.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("USERPROFILE", str(home))
+        svg = tmp_path / "diamond_unformatted.svg"
+        svg.write_bytes(svg_bytes)
+        out = io.BytesIO()
+        MusicGlyphToolkit().run([*args, str(svg)], output=out)  # an abort raises SystemExit
+        return out.getvalue() or svg_bytes, sorted(home.rglob("*.ly"))
+
+    @pytest.mark.parametrize("data", ["true", "false"])
+    @pytest.mark.parametrize("guidelines", ["true", "false"])
+    @pytest.mark.parametrize("export", ["true", "false"])
+    @pytest.mark.parametrize("tab", ["tab_notehead", "tab_glyph"])
+    @pytest.mark.parametrize("formatted", [False, True], ids=["unformatted", "formatted"])
+    def test_combination(self, formatted, tab, export, guidelines, data, tmp_path, monkeypatch):
+        args = (f"--active_tab={tab}", f"--export_lilypond={export}",
+                f"--show_guidelines={guidelines}", f"--include_lilypond_data={data}")
+        with open(self.FIXTURE, "rb") as f:
+            source = f.read()
+        if formatted:
+            source = self._apply(source, tmp_path, monkeypatch, (f"--active_tab={tab}",))[0]
+
+        result, written = self._apply(source, tmp_path, monkeypatch, args)
+
+        doc = inkex.load_svg(io.BytesIO(result)).getroot()
+        bbox = doc.getElementById("notehead").bounding_box(True)
+        assert (bbox.center.x, bbox.center.y) == pytest.approx((0.0, 0.0), abs=0.01)
+        for path in doc.descendants().filter(inkex.PathElement):
+            assert self.MCLZ.fullmatch(path.get("d")), path.get("id")
+
+        if export == "true":
+            assert [p.name for p in written] == [self.LY_NAME]
+            ly = written[0].read_text(encoding="utf-8")
+            assert "#(define diamond-unformatted-notehead-path '(" in ly
+            assert ("-stem-up '(" in ly) == (tab == "tab_notehead")
+        else:
+            assert written == []
+
+        assert self._apply(result, tmp_path, monkeypatch, args)[0] == result
+
+
 class TestLilyPondMixedCommandExport:
     """Verify that dirty SVG commands normalize correctly through to Scheme output."""
 
@@ -389,23 +495,6 @@ class TestLilyPondMixedCommandExport:
             numbers = [float(n) for n in re.findall(r"[\d.]+", scheme)]
             for n in numbers:
                 assert abs(n) < 50, f"Path '{pid}': coordinate {n} looks unscaled"
-
-
-class TestForbiddenCommandDetection:
-    """Verify that the FORBIDDEN_COMMANDS regex catches all non-MCLZ commands."""
-
-    def test_detects_relative_commands(self):
-        dirty = "m 10 20 l 5 5 c 1 2 3 4 5 6 z"
-        assert FORBIDDEN_COMMANDS.findall(dirty) == ['m', 'l', 'c', 'z']
-
-    def test_detects_shorthand_commands(self):
-        dirty = "M 0 0 S 1 2 3 4 Q 5 6 7 8 T 9 10 A 1 1 0 0 1 5 5 H 10 V 20 Z"
-        found = set(FORBIDDEN_COMMANDS.findall(dirty))
-        assert found == {'S', 'Q', 'T', 'A', 'H', 'V'}
-
-    def test_clean_path_passes(self):
-        clean = "M 0 0 L 10 20 C 1 2 3 4 5 6 Z"
-        assert FORBIDDEN_COMMANDS.findall(clean) == []
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -551,10 +640,13 @@ class TestLilyPondDataAttributes:
         for p in paths:
             assert p.get("data-lilypond-glyph") == _wrapped(p.get("d")), p.get("id")
 
-    def test_inx_has_checkbox(self):
-        """The .inx file should include the LilyPond data checkbox."""
-        with open(os.path.join(TEST_DIR, "music_glyph_toolkit.inx"), encoding="utf-8") as f:
+    @pytest.mark.parametrize("inx", ["music_glyph_toolkit_notehead.inx",
+                                     "music_glyph_toolkit_glyph.inx"])
+    def test_inx_has_checkbox(self, inx):
+        """Each dialog includes the LilyPond data checkbox and the export tick box."""
+        with open(os.path.join(TEST_DIR, inx), encoding="utf-8") as f:
             content = f.read()
         assert "include_lilypond_data" in content
         assert "Include LilyPond path data" in content
+        assert "Also export to LilyPond (.ly)" in content
 

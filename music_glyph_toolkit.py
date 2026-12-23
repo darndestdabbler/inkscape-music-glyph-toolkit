@@ -33,9 +33,6 @@ FULL_VIEW_ID = 'full-view'
 # IDs managed by the toolkit that should be excluded from path processing
 MANAGED_IDS = STEM_IDS | {GUIDELINES_LAYER_ID, FULL_VIEW_ID}
 
-# Forbidden SVG path commands (anything not strict absolute M, C, L, Z)
-FORBIDDEN_COMMANDS = re.compile(r'[AaSsQqTtHhVvmlcz]')
-
 # Standard stem height in semitone-grid units
 STEM_HEIGHT = 350.0
 
@@ -672,54 +669,6 @@ def minim_stem_pair(rects):
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-#  Validation helpers
-# ═══════════════════════════════════════════════════════════════════════════════
-
-def validate_for_export(svg):
-    """Validate that the SVG canvas is ready for LilyPond export.
-    
-    Checks:
-        1. All path elements (except stems) contain only M/C/L/Z commands.
-        2. The notehead (if present) bounding box is centered at 0,0.
-    
-    Raises inkex.AbortExtension with a descriptive message on failure.
-    """
-    errors = []
-    
-    for elem in svg.descendants().filter(PathElement):
-        eid = elem.get('id', '')
-        if eid in STEM_IDS:
-            continue
-        d_str = elem.get('d', '')
-        forbidden = FORBIDDEN_COMMANDS.findall(d_str)
-        if forbidden:
-            unique = sorted(set(forbidden))
-            errors.append(
-                f"Path '{eid}' contains forbidden commands: {', '.join(unique)}.\n"
-                "Run the Notehead or Glyph formatter first to normalize paths to strict M/C/L/Z."
-            )
-    
-    # Check notehead centering
-    noteheads = [e for e in svg.descendants().filter(PathElement)
-                 if 'notehead' in e.get('id', '').lower()]
-    if len(noteheads) == 1:
-        # Where it is drawn: with its groups' and layers' transforms
-        bbox = noteheads[0].bounding_box(True)
-        if bbox is not None:
-            cx, cy = bbox.center.x, bbox.center.y
-            if abs(cx) > 1.0 or abs(cy) > 1.0:
-                errors.append(
-                    f"Notehead bounding box center is at ({cx:.1f}, {cy:.1f}), not at (0, 0).\n"
-                    "Run the Notehead formatter first to center the glyph."
-                )
-    
-    if errors:
-        raise inkex.AbortExtension(
-            "Export validation failed:\n\n" + "\n\n".join(errors)
-        )
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
 #  Inkscape extension class
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -759,23 +708,15 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         pars.add_argument("--color_stem_up", type=str, default="#FF00FF")
         pars.add_argument("--color_stem_down", type=str, default="#00FFFF")
         pars.add_argument("--glyph_semitones", type=str, default="4.0")
-        pars.add_argument("--output_format", type=str, default="svg")
         pars.add_argument("--round_decimals", type=int, default=3)
         pars.add_argument("--show_guidelines", type=inkex.Boolean, default=True)
         pars.add_argument("--include_lilypond_data", type=inkex.Boolean, default=True)
+        pars.add_argument("--export_lilypond", type=inkex.Boolean, default=False)
+        pars.add_argument("--lilypond_path", type=str, default="")
 
     def effect(self):
-        output_format = self.options.output_format
-
-        # ── Export mode: validate and export without processing ──
-        # (transforms are baked in memory only: export never saves the document)
-        if output_format == "lilypond":
-            validate_for_export(self.svg)
-            self._bake_transforms()
-            self.export_lilypond()
-            return
-
-        # ── SVG processing mode ──
+        # One action: always format the canvas (safe to repeat), then, when
+        # asked, export the .ly from the document just formatted
         tab = self.options.active_tab
 
         if tab == "tab_notehead":
@@ -783,20 +724,14 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         elif tab == "tab_glyph":
             self.process_glyph()
 
-        # Always strict MCLZ, rounded, on path elements only (stem rects are
-        # not PathElements): the export accepts nothing else
-        for elem in self.svg.descendants().filter(PathElement):
-            eid = elem.get('id', '')
-            if eid not in STEM_IDS:
-                commands = parse_and_normalize(elem.get('d'))
-                baked_d = format_svg_d(commands, self.options.round_decimals)
-                elem.set('d', baked_d)
-
         # Embed pre-baked LilyPond path data after normalization, removing
         # first whatever an earlier run left, in this mode or the other
         self._strip_lilypond_data()
         if self.options.include_lilypond_data:
             self._embed_lilypond_data(tab)
+
+        if self.options.export_lilypond:
+            self.export_lilypond(stems=(tab == "tab_notehead"))
 
     SVG_NS = '{http://www.w3.org/2000/svg}'
     INKSCAPE_NS = '{http://www.inkscape.org/namespaces/inkscape}'
@@ -981,6 +916,18 @@ class MusicGlyphToolkit(inkex.EffectExtension):
                 elem.set(attr, str(value))
             del elem.attrib['transform']
 
+    def _normalize_paths(self):
+        """Rewrite every non-stem path as strict M/C/L/Z, rounded to the chosen
+        decimals: the export accepts nothing else (stem rects are not paths).
+
+        The formatters call it before they measure, so a first run measures
+        the same rounded geometry that a re-run would.
+        """
+        for elem in self.svg.descendants().filter(PathElement):
+            if elem.get('id', '') not in STEM_IDS:
+                commands = parse_and_normalize(elem.get('d'))
+                elem.set('d', format_svg_d(commands, self.options.round_decimals))
+
     def _notehead_layer(self, notehead):
         """The notehead's own layer: its nearest layer ancestor outside the
         guidelines layer, or the document root when it has none."""
@@ -1151,7 +1098,9 @@ class MusicGlyphToolkit(inkex.EffectExtension):
                 elem.apply_transform()
             self._move_stem_rects(-cx, -cy, scale_factor)
 
-            bbox = notehead.bounding_box()
+        # Measure the rounded paths, as a re-run will, so re-runs change nothing
+        self._normalize_paths()
+        bbox = notehead.bounding_box()
 
         # --- Set viewport to exact notehead dimensions ---
         # Do this early so Inkscape knows the document size before we add guides
@@ -1298,7 +1247,15 @@ class MusicGlyphToolkit(inkex.EffectExtension):
             path.transform.add_scale(scale_factor)
             path.apply_transform()
             path.set('data-semitone-height', str(S))
-        
+
+        # Measure the rounded paths, as a re-run will, so re-runs change nothing
+        self._normalize_paths()
+        collective_bbox = None
+        for path in all_paths:
+            pb = path.bounding_box()
+            if pb is not None:
+                collective_bbox = pb if collective_bbox is None else collective_bbox + pb
+
         # --- Set viewport to exact glyph dimensions ---
         DEC_PLACES = self.options.round_decimals
         nw = collective_bbox.width
@@ -1322,9 +1279,17 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         # --- Full view (no stems in glyph mode) ---
         self.generate_full_view(tnw, tnh, rects=[])
 
-    def export_lilypond(self):
-        """Export all path elements as LilyPond Scheme definitions.
-        
+    def export_lilypond(self, stems):
+        """Write the formatted document's paths as LilyPond Scheme definitions.
+
+        Runs after an Update, on the document it has just formatted, and
+        writes to --lilypond_path, or <name>.ly on the Desktop (or in the
+        home folder) when that is blank. Any failure aborts the whole run,
+        so Inkscape keeps the canvas as it was.
+
+        Args:
+            stems: write the stem attachment defines (notehead mode).
+
         Produces:
             - \\version header for LilyPond compilation
             - Scheme path defines for each non-stem path element
@@ -1369,46 +1334,26 @@ class MusicGlyphToolkit(inkex.EffectExtension):
             out_lines.append("))")
             out_lines.append("")
 
-        # Generate stem attachment point defines (computed from stem rects)
-        # Only for noteheads, and only when stem placemarkers are enabled.
-        if notehead_elem is not None:
-            eid = notehead_elem.get('id', 'notehead')
-            clean_id = re.sub(r'[^a-zA-Z0-9-]', '-', eid).strip('-')
-            
-            if self.options.stem_placemarkers:
-                # Find all stem placemarker rects by ID
-                stem_rects = self._read_rects(STEM_IDS)
-
-                # Validate: if stems are expected but missing, error
-                missing = [sid for sid in ('stem-up', 'stem-down') if sid not in stem_rects]
-                if missing:
-                    raise inkex.AbortExtension(
-                        f"Missing stem placemarker(s): {', '.join(missing)}.\n\n"
-                        "Either:\n"
-                        "  • Uncheck 'Stem placemarkers' in the Notehead tab "
-                        "(for stemless noteheads like semibreves/breves), or\n"
-                        "  • Re-run 'Update SVG Canvas' with 'Stem placemarkers' "
-                        "checked to regenerate them."
-                    )
-                minim_stem_pair({sid: stem_rects[sid] for sid in MINIM_STEM_IDS
-                                 if sid in stem_rects})
-
-                # Attachment points where each stem meets the notehead,
-                # the minim pair (if drawn) beside the regular one
-                for sid in ('stem-up', 'stem-down') + MINIM_STEM_IDS:
-                    if sid in stem_rects:
-                        point = stem_attachment_point(*stem_rects[sid], up=sid.endswith('-up'))
-                        out_lines.append(stem_define(f"{clean_base}-{clean_id}-{sid}", point))
-            
+        # Stem attachment point defines (computed from stem rects): notehead
+        # mode only, with placemarkers on. The Update that has just run made
+        # both stems and checked the minim pair, so there is nothing to check.
+        if stems and notehead_elem is not None and self.options.stem_placemarkers:
+            clean_id = re.sub(r'[^a-zA-Z0-9-]', '-', notehead_elem.get('id')).strip('-')
+            stem_rects = self._read_rects(STEM_IDS)
+            # Attachment points where each stem meets the notehead,
+            # the minim pair (if drawn) beside the regular one
+            for sid in ('stem-up', 'stem-down') + MINIM_STEM_IDS:
+                if sid in stem_rects:
+                    point = stem_attachment_point(*stem_rects[sid], up=sid.endswith('-up'))
+                    out_lines.append(stem_define(f"{clean_base}-{clean_id}-{sid}", point))
             out_lines.append("")
 
-        try:
+        out_path = self.options.lilypond_path.strip()
+        if not out_path:
             out_dir = os.path.join(os.path.expanduser("~"), "Desktop")
-            if not os.path.exists(out_dir): out_dir = os.path.expanduser("~")
-        except Exception:
-            out_dir = "" 
-            
-        out_path = os.path.join(out_dir, f"{clean_base}.ly")
+            if not os.path.isdir(out_dir):
+                out_dir = os.path.expanduser("~")
+            out_path = os.path.join(out_dir, f"{clean_base}.ly")
         # Encode before opening, so a failure here writes no file
         data = "\n".join(out_lines).encode('utf-8')
         try:
@@ -1420,7 +1365,8 @@ class MusicGlyphToolkit(inkex.EffectExtension):
                 os.remove(out_path)
             raise
 
-        raise inkex.AbortExtension(f"LilyPond export complete!\n\nFile saved to:\n{out_path}\n\n(Your SVG canvas was left unchanged.)")
+        # A message, not an abort: Inkscape keeps the Update that came first
+        self.msg(f"LilyPond file saved to:\n{out_path}")
 
 
 if __name__ == '__main__':

@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.1.0
+
+### Two menu entries, one action
+
+- **Extensions › Music Typography** now has two entries, **Notehead
+  Formatter** and **General Glyph Formatter**, in place of the one dialog
+  with tabs. They are two dialog files, `music_glyph_toolkit_notehead.inx`
+  and `music_glyph_toolkit_glyph.inx`, sharing `music_glyph_toolkit.py`.
+  Each dialog shows only its own settings, so the tab that happened to be
+  open no longer decides what runs.
+- **Updating from 1.0.x:** delete the old `music_glyph_toolkit.inx` from
+  your user extensions folder, as well as copying the three new files.
+- The **Action** menu is gone. **Apply** always formats the canvas. A new
+  tick box, **Also export to LilyPond (.ly)**, also writes the `.ly` from
+  the canvas that Apply has just formatted, and a new field, **LilyPond
+  file (blank: Desktop)**, chooses where it goes.
+  - Exporting a drawing that has never been formatted now works: it is
+    formatted first, in the same Apply.
+  - On success, Inkscape keeps the formatted canvas and shows a message
+    naming the file. If anything stops the run, neither the canvas nor
+    any `.ly` changes.
+- The export's own validation, with its "run the formatter first"
+  messages, is gone: the export always follows a format, so it could no
+  longer fail.
+- The General Glyph Formatter no longer writes stem attachment defines.
+
+### Applying again changes nothing
+
+- A second Apply used to move the document width, the `viewBox`, the
+  guidelines and the generated stems by 0.001 on drawings with arcs, and on
+  glyphs. The first run measured the drawing before rounding it. The paths
+  are now rounded before they are measured, and a test checks that two
+  Applies give the same file byte for byte.
+
+### Releases
+
+- The release zip is named from `version.json`
+  (`inkscape-music-glyph-toolkit-1.1.0.zip`), and a release session
+  uploads it to the GitHub Releases page. 1.1.0 is the first release
+  there; 1.0.2's zip was misnamed `…-1.0.1.zip` and was never uploaded.
+
 ## 1.0.2
 
 - The first line of the dialog shows the version that is loaded, for

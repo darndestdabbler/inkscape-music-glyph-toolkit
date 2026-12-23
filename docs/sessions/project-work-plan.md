@@ -26,7 +26,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 12 | Release 1.0.1 (release: 1.0.1) | yes | 2026-11-03 |
 | 13 | Installation a newcomer can follow, and a dialog that says its version | no | 2026-12-22 |
 | 14 | Release 1.0.2 (release: 1.0.2) | yes | 2026-12-22 |
-| 15 | One action, or the right one inferred | — | not declared |
+| 15 | One action, or the right one inferred | no | 2026-12-22 |
 | 16 | Release 1.1.0 (release: 1.1.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
@@ -117,3 +117,13 @@ Make the toolkit's installation something a newcomer can follow and verify, and 
 **Releasable: yes.**
 
 Release 1.0.2: the framework packs and publishes what is on the trunk.
+
+### Session 15 — One action, or the right one inferred
+
+**Releasable: no.**
+
+Make the toolkit one action, split into two menu entries, and get the release zip onto the GitHub Releases page. The operator approved these at planning time: (a) Apply always updates the canvas. A tick box, 'Also export to LilyPond (.ly)', also writes the .ly from the drawing just updated. The Action menu goes, and so do the export's validation and its 'canvas left unchanged' abort, so a file that has never been formatted can no longer fail an export. (b) Notehead Formatter and General Glyph Formatter become separate entries under Extensions > Music Typography: two .inx files share music_glyph_toolkit.py, and each dialog shows only its own settings. (c) A LilyPond output-file field is added; left blank, it writes <name>.ly to the Desktop as before. Exploration found one idempotence bug, which this session fixes first: the first Update measures the viewport before rounding the paths, so a second Update moves width, viewBox and guidelines by 0.001 (arcs and glyph fixtures). A test then runs Update twice and compares the two documents byte for byte. A design note in docs/planning records these answers. The integration suite runs the dialog's combinations on an unformatted diamond (relative commands, layer transform) and on a formatted one. README Install/Update (three files, the old .inx deleted, the zip on the Releases page from 1.1.0, until then the repository-root files), the CHANGELOG, version 1.1.0 and a handoff note for the Configurator tutorial follow. dabbler.yaml packs a zip named from {version} and pushes it to a GitHub Release with a small stdlib script that takes the token through argv. Session 16's text is amended to say so.
+
+**Amended after acceptance:**
+
+- 2026-12-23 — step 'release-push': its files: tools/ is the first Python folder below the root; .gitignore ignored only /__pycache__/, so the release-script suite's bytecode cache showed as tree changes. Ignore __pycache__/ at any depth. (claude-code (anthropic, claude-opus-5-5))
