@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
+    <name>General Glyph Formatter</name>
+    <id>com.music.glyph_toolkit.glyph</id>
+
+    <label>Music Glyph Toolkit 1.1.0</label>
+
+    <param name="active_tab" type="string" gui-hidden="true">tab_glyph</param>
+
+    <param name="glyph_semitones" type="string" gui-text="Target Height (Semitones):">4.0</param>
+    <label>Processes all paths. Centers them collectively at 0,0 and scales so 1 semitone = 100 units.</label>
+
+    <separator/>
+
+    <param name="round_decimals" type="int" min="0" max="6" gui-text="Coordinate Decimal Places:">3</param>
+    <param name="show_guidelines" type="boolean" gui-text="Show semitone guidelines">true</param>
+    <param name="include_lilypond_data" type="boolean" gui-text="Include LilyPond path data">true</param>
+    <param name="export_lilypond" type="boolean" gui-text="Also export to LilyPond (.ly)">false</param>
+    <param name="lilypond_path" type="path" mode="file_new" filetypes="ly" gui-text="LilyPond file (blank: Desktop):"></param>
+
+    <label appearance="header">Workflow</label>
+    <label>1. Click Apply: the glyph is formatted. Applying again is safe.</label>
+    <label>2. Tick 'Also export to LilyPond (.ly)' and click Apply again.</label>
+
+    <effect>
+        <object-type>all</object-type>
+        <effects-menu>
+            <submenu name="Music Typography"/>
+        </effects-menu>
+    </effect>
+    <script>
+        <command location="inx" interpreter="python">music_glyph_toolkit.py</command>
+    </script>
+</inkscape-extension>
