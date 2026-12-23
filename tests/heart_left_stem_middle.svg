@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="450.878"
+   height="400.0"
+   viewBox="-225.439 -200.000 450.878 400.000"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   sodipodi:docname="Heart-Left-StemMiddle.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#c5c5c5"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     showguides="true"
+     inkscape:zoom="0.354559483913227"
+     inkscape:cx="-107.1752462537426"
+     inkscape:cy="338.4481460644504"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="-8"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1">
+    <sodipodi:guide
+       position="225.439002319336,1.000004104946527"
+       orientation="1,0"
+       id="guide1"
+       inkscape:locked="false" />
+    <sodipodi:guide
+       position="203.2167807162001,549.4812645906707"
+       orientation="1,0"
+       id="guide2"
+       inkscape:locked="false" />
+    <sodipodi:guide
+       position="247.6612239224718,500.4999989660474"
+       orientation="1,0"
+       id="guide3"
+       inkscape:locked="false" />
+    <sodipodi:guide
+       position="203.2167828024933,18.83910890139612"
+       orientation="0,-1"
+       id="guide4"
+       inkscape:locked="false" />
+  </sodipodi:namedview>
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <rect
+       id="stem-down"
+       x="-22.13358306884766"
+       y="181.160888671875"
+       width="44.44444274902344"
+       height="350"
+       style="fill:#00ffff;stroke:none" />
+    <rect
+       id="stem-up"
+       x="-22.22221946716309"
+       y="-450.5"
+       width="44.44444274902344"
+       height="350"
+       style="fill:#ff00ff;stroke:none" />
+    <path
+       id="notehead"
+       style="stroke-width:5.47366;stroke-linecap:round;stroke-linejoin:round"
+       d="M -0.0 -103.091 C 14.793 -244.785 225.439 -227.263 225.439 -71.574 C 225.439 56.501 71.608 134.938 -0.0 200.0 C -67.887 137.609 -225.439 56.501 -225.439 -71.574 C -225.439 -229.668 -16.117 -243.708 -0.0 -103.091 Z"
+       sodipodi:nodetypes="ccccc"
+       data-semitone-height="4.0"
+       data-lilypond-notehead="'(&#10;    (moveto -0.0 1.0309)&#10;    (curveto 0.1479 2.4478 2.2544 2.2726 2.2544 0.7157)&#10;    (curveto 2.2544 -0.565 0.7161 -1.3494 -0.0 -2.0)&#10;    (curveto -0.6789 -1.3761 -2.2544 -0.565 -2.2544 0.7157)&#10;    (curveto -2.2544 2.2967 -0.1612 2.4371 -0.0 1.0309)&#10;    (closepath))" />
+    <path
+       id="hollow"
+       style="fill:#ffffff;stroke-width:3.82534;stroke-linecap:round;stroke-linejoin:round"
+       d="M -93.718 -133.348 C -135.284 -132.61 -177.768 -103.181 -177.768 -46.139 C -177.768 40.846 -64.468 95.933 -15.649 138.307 L -15.649 -67.544 C -21.082 -112.312 -57.043 -133.998 -93.718 -133.348 Z"
+       data-lilypond-hollow="'(&#10;    (moveto -0.9372 1.3335)&#10;    (curveto -1.3528 1.3261 -1.7777 1.0318 -1.7777 0.4614)&#10;    (curveto -1.7777 -0.4085 -0.6447 -0.9593 -0.1565 -1.3831)&#10;    (lineto -0.1565 0.6754)&#10;    (curveto -0.2108 1.1231 -0.5704 1.34 -0.9372 1.3335)&#10;    (closepath))" />
+  </g>
+  <g
+     id="guidelines-layer"
+     inkscape:groupmode="layer"
+     inkscape:label="Semitone Guidelines"
+     style="display:inline">
+    <g
+       id="guideline-semi-iminus3"
+       inkscape:label="semitone i - 3">
+      <line
+         id="guideline-semi-iminus3-upper"
+         x1="-225.4390272092341"
+         y1="299.5"
+         x2="225.4390272092341"
+         y2="299.5"
+         style="stroke:#80FF00;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+      <line
+         id="guideline-semi-iminus3-lower"
+         x1="-225.4390272092341"
+         y1="300.5"
+         x2="225.4390272092341"
+         y2="300.5"
+         style="stroke:#FF8000;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+    </g>
+    <g
+       id="guideline-semi-iminus2"
+       inkscape:label="semitone i - 2">
+      <line
+         id="guideline-semi-iminus2-upper"
+         x1="-225.4390272092341"
+         y1="199.5"
+         x2="225.4390272092341"
+         y2="199.5"
+         style="stroke:#80FF00;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+      <line
+         id="guideline-semi-iminus2-lower"
+         x1="-225.4390272092341"
+         y1="200.5"
+         x2="225.4390272092341"
+         y2="200.5"
+         style="stroke:#FF8000;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+    </g>
+    <g
+       id="guideline-semi-iminus1"
+       inkscape:label="semitone i - 1">
+      <line
+         id="guideline-semi-iminus1-upper"
+         x1="-225.4390272092341"
+         y1="99.5"
+         x2="225.4390272092341"
+         y2="99.5"
+         style="stroke:#80FF00;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+      <line
+         id="guideline-semi-iminus1-lower"
+         x1="-225.4390272092341"
+         y1="100.5"
+         x2="225.4390272092341"
+         y2="100.5"
+         style="stroke:#FF8000;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+    </g>
+    <g
+       id="guideline-semi-i"
+       inkscape:label="semitone i">
+      <line
+         id="guideline-semi-i-upper"
+         x1="-225.4390272092341"
+         y1="-0.5"
+         x2="225.4390272092341"
+         y2="-0.5"
+         style="stroke:#80FF00;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+      <line
+         id="guideline-semi-i-lower"
+         x1="-225.4390272092341"
+         y1="0.5"
+         x2="225.4390272092341"
+         y2="0.5"
+         style="stroke:#FF8000;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+    </g>
+    <g
+       id="guideline-semi-iplus1"
+       inkscape:label="semitone i + 1">
+      <line
+         id="guideline-semi-iplus1-upper"
+         x1="-225.4390272092341"
+         y1="-100.5"
+         x2="225.4390272092341"
+         y2="-100.5"
+         style="stroke:#80FF00;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+      <line
+         id="guideline-semi-iplus1-lower"
+         x1="-225.4390272092341"
+         y1="-99.5"
+         x2="225.4390272092341"
+         y2="-99.5"
+         style="stroke:#FF8000;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+    </g>
+    <g
+       id="guideline-semi-iplus2"
+       inkscape:label="semitone i + 2">
+      <line
+         id="guideline-semi-iplus2-upper"
+         x1="-225.4390272092341"
+         y1="-200.5"
+         x2="225.4390272092341"
+         y2="-200.5"
+         style="stroke:#80FF00;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+      <line
+         id="guideline-semi-iplus2-lower"
+         x1="-225.4390272092341"
+         y1="-199.5"
+         x2="225.4390272092341"
+         y2="-199.5"
+         style="stroke:#FF8000;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+    </g>
+    <g
+       id="guideline-semi-iplus3"
+       inkscape:label="semitone i + 3">
+      <line
+         id="guideline-semi-iplus3-upper"
+         x1="-225.4390272092341"
+         y1="-300.5"
+         x2="225.4390272092341"
+         y2="-300.5"
+         style="stroke:#80FF00;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+      <line
+         id="guideline-semi-iplus3-lower"
+         x1="-225.4390272092341"
+         y1="-299.5"
+         x2="225.4390272092341"
+         y2="-299.5"
+         style="stroke:#FF8000;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+    </g>
+    <g
+       id="guideline-semi-iplus4"
+       inkscape:label="semitone i + 4">
+      <line
+         id="guideline-semi-iplus4-upper"
+         x1="-225.4390272092341"
+         y1="-400.5"
+         x2="225.4390272092341"
+         y2="-400.5"
+         style="stroke:#80FF00;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+      <line
+         id="guideline-semi-iplus4-lower"
+         x1="-225.4390272092341"
+         y1="-399.5"
+         x2="225.4390272092341"
+         y2="-399.5"
+         style="stroke:#FF8000;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+    </g>
+    <g
+       id="guideline-semi-iplus5"
+       inkscape:label="semitone i + 5">
+      <line
+         id="guideline-semi-iplus5-upper"
+         x1="-225.4390272092341"
+         y1="-500.5"
+         x2="225.4390272092341"
+         y2="-500.5"
+         style="stroke:#80FF00;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+      <line
+         id="guideline-semi-iplus5-lower"
+         x1="-225.4390272092341"
+         y1="-499.5"
+         x2="225.4390272092341"
+         y2="-499.5"
+         style="stroke:#FF8000;stroke-width:1.0;stroke-dasharray:6,4;stroke-opacity:0.8" />
+    </g>
+  </g>
+  <view
+     id="full-view"
+     viewBox="-225.439 -421.574 450.878 700.0" />
+</svg>

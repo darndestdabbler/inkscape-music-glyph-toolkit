@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-265.4 -490.5 530.9 1261.7" width="265" height="631" font-family="sans-serif">
+<title>Heart-Left: side stems, hand-placed middles, proposed middles</title>
+<rect x="-265.4" y="-490.5" width="530.9" height="1261.7" fill="#ffffff"/>
+<line x1="0" y1="-490.5" x2="0" y2="571.2" stroke="#888888" stroke-width="2" stroke-dasharray="10,8"/>
+<rect x="180.995" y="-421.574" width="44.444" height="350.000" fill="#FF00FF" fill-opacity="0.35" />
+<rect x="-225.439" y="-71.574" width="44.444" height="350.000" fill="#00FFFF" fill-opacity="0.55" />
+<rect x="-22.222" y="-450.500" width="44.444" height="350.000" fill="#FF00FF" fill-opacity="0.25" stroke="#000000" stroke-width="3"/>
+<rect x="-22.134" y="181.161" width="44.444" height="350.000" fill="#00FFFF" fill-opacity="0.4" stroke="#000000" stroke-width="3"/>
+<path d="M -0.0 -103.091 C 14.793 -244.785 225.439 -227.263 225.439 -71.574 C 225.439 56.501 71.608 134.938 -0.0 200.0 C -67.887 137.609 -225.439 56.501 -225.439 -71.574 C -225.439 -229.668 -16.117 -243.708 -0.0 -103.091 Z" fill="#000000" fill-opacity="0.8"/>
+<path d="M -93.718 -133.348 C -135.284 -132.61 -177.768 -103.181 -177.768 -46.139 C -177.768 40.846 -64.468 95.933 -15.649 138.307 L -15.649 -67.544 C -21.082 -112.312 -57.043 -133.998 -93.718 -133.348 Z" fill="#ffffff"/>
+<line x1="-52.222" y1="-103.091" x2="52.222" y2="-103.091" stroke="#E00000" stroke-width="4" stroke-dasharray="12,6"/>
+<line x1="-52.222" y1="200.000" x2="52.222" y2="200.000" stroke="#E00000" stroke-width="4" stroke-dasharray="12,6"/>
+<line x1="-52.222" y1="-103.091" x2="52.222" y2="-103.091" stroke="#00A000" stroke-width="4"/>
+<line x1="-52.222" y1="181.161" x2="52.222" y2="181.161" stroke="#00A000" stroke-width="4"/>
+<rect x="-245.4" y="597.2" width="24" height="24" fill="#FF00FF"/>
+<text x="-207.4" y="621.2" font-size="30" fill="#000000">side stems, as today</text>
+<rect x="-245.4" y="637.2" width="24" height="24" fill="#000000"/>
+<text x="-207.4" y="661.2" font-size="30" fill="#000000">middles placed by hand</text>
+<rect x="-245.4" y="677.2" width="24" height="24" fill="#E00000"/>
+<text x="-207.4" y="701.2" font-size="30" fill="#000000">A: on the centre line</text>
+<rect x="-245.4" y="717.2" width="24" height="24" fill="#00A000"/>
+<text x="-207.4" y="741.2" font-size="30" fill="#000000">B: across the width</text>
+</svg>
