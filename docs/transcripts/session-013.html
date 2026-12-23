@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 013 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 013 transcript</h1>
+<p class="stamp">Rendered 2026-12-23T03:35:52.344Z by dabbler-ai-router 3.46.0 at bf68f0a8c493cf4a9f48dcd9974435b0356d2de3.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-22T22:33:52.302-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 13: Installation a newcomer can follow, and a dialog that says its version</h3>
+<p><strong>Why.</strong> On 2026-11-05 the operator's own Inkscape was still running the February build of the toolkit: the two files had been copied once and never replaced, and nothing in the dialog said which version was loaded. The README's &quot;Installation&quot; says where the files go but not where to get them, how to tell that the new copy is the one running, or how to update. The umbrella's guide (its U1 install page) links this README rather than copying it, so this is the one place the instructions must be complete.</p>
+<ol><li>Register.</li><li>Rewrite README &quot;Installation&quot; as two sections a person who has never opened an extensions folder can follow:</li></ol>
+<ul><li><strong>Install.</strong> Where the two files come from: the release zip on the GitHub Releases page (<code>music_glyph_toolkit.inx</code> and <code>music_glyph_toolkit.py</code> at its root) or the same two files from the repository root. The user extensions folder per platform, with the Windows note that <code>%APPDATA%</code> is typed into the Explorer address bar, that the <code>extensions</code> folder may need creating, and that a Microsoft Store Inkscape keeps its folder elsewhere, so <strong>Edit → Preferences → System → User extensions</strong> is the authority on every platform (its *Open* button opens the folder). No Python or pip: Inkscape's own Python and <code>inkex</code> run the extension. Restart Inkscape, which reads extensions only at startup. Verify: *Extensions → Music Typography → Music Glyph Toolkit…* exists and the first line of its dialog shows the version (step 3).</li><li><strong>Update.</strong> Replace both files, restart Inkscape, check the version line. State the symptom of a stale copy: the menu entry is there but the dialog lacks a control the CHANGELOG names, or shows an older version.</li></ul>
+<ol><li>Show the version in the dialog: a <code>&lt;label&gt;</code> as the first element of the <code>.inx</code> reading <code>Music Glyph Toolkit &lt;version&gt;</code>, taken from <code>version.json</code> at release time. Add a unit test that the label's version equals <code>version.json</code> so a release cannot ship a stale label. Mention the label in the README's verify step and in <code>CHANGELOG.md</code> under 1.0.2; set <code>version.json</code> to <code>1.0.2</code>.</li></ol>
+<h2>Work Plan</h2>
+<p>Make the toolkit's installation something a newcomer can follow and verify, and let the dialog say which version is loaded. The .inx gains a first label reading 'Music Glyph Toolkit &lt;version&gt;' matching version.json, which moves to 1.0.2, with a unit test that the two agree; the README's Installation becomes an Install section (where the two files come from, the per-platform user extensions folder with the Windows notes and Preferences &gt; System &gt; User extensions as the authority, no Python or pip needed, restart, verify by the menu entry and the version line) and an Update section (replace both files, restart, check the version line, and the symptoms of a stale copy); CHANGELOG.md gains a 1.0.2 entry naming the version label and the new instructions.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/commit/8dfe56a419b07f44bac81bf2e8f53793c41729a5"><code>8dfe56a419b07f44bac81bf2e8f53793c41729a5</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Version label</td><td><p>Add a &lt;label&gt; as the first dialog element of music_glyph_toolkit.inx (after &lt;name&gt; and &lt;id&gt;) reading 'Music Glyph Toolkit 1.0.2'; set version.json to 1.0.2; add a unit test in test_music_glyph_toolkit.py that the first label's version equals version.json.</p></td><td><span class="mono">music_glyph_toolkit.inx</span><br><span class="mono">version.json</span><br><span class="mono">test_music_glyph_toolkit.py</span></td><td><code>python -X utf8 -m pytest -q test_music_glyph_toolkit.py -k VersionLabel</code></td><td>yes</td></tr>
+<tr><td>Readme install</td><td><p>Rewrite README 'Installation' as an Install section and an Update section a newcomer can follow, as the session plan describes: the release zip or repository root as the source of the two files, the user extensions folder per platform with the Windows notes (%APPDATA% in the Explorer address bar, creating the extensions folder, Microsoft Store Inkscape elsewhere) and Edit &gt; Preferences &gt; System &gt; User extensions with its Open button as the authority, no Python or pip, restart, verify by the menu entry and the dialog's version line; Update: replace both files, restart, check the version line, and the stale-copy symptoms. Move the Status line to 1.0.2.</p></td><td><span class="mono">README.md</span></td><td><code>python -X utf8 -c import re,sys; t=open('README.md',encoding='utf-8').read(); need=['### Install','### Update','User extensions','%APPDATA%','Microsoft Store','Music Glyph Toolkit 1.0.2','**Status:** 1.0.2']; miss=[n for n in need if n not in t]; sys.exit('missing: %r' % miss if miss else 0)</code></td><td>yes</td></tr>
+<tr><td>Changelog</td><td><p>Add a 1.0.2 section to CHANGELOG.md naming the dialog's version label and the rewritten Install and Update instructions.</p></td><td><span class="mono">CHANGELOG.md</span></td><td><code>python -X utf8 -c import sys; t=open('CHANGELOG.md',encoding='utf-8').read(); i=t.find('## 1.0.2'); sys.exit(0 if 0 &lt;= i &lt; t.find('## 1.0.1') and 'version' in t[i:t.find('## 1.0.1')] else 'no 1.0.2 entry naming the version label')</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[03:33:52]</span> <span class="muted">run-started</span> session=013 mode=pull</div>
+<div class="line"><span class="at">[03:33:52]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[03:34:16]</span> <span class="muted">run-resumed</span> session=013 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[03:34:16]</span> <span class="muted">answer-taken</span> seq=1 steps=3</div>
+<div class="line"><span class="at">[03:34:17]</span> <span class="muted">plan-accepted</span> steps=[&quot;version-label&quot;,&quot;readme-install&quot;,&quot;changelog&quot;]</div>
+<div class="line"><span class="at">[03:34:17]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[03:34:17]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=version-label</div>
+<div class="line"><span class="at">[03:34:35]</span> <span class="muted">run-resumed</span> session=013 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[03:34:35]</span> <span class="muted">answer-taken</span> seq=2 step=version-label status=done notes=Dialog's first element is the label 'Music Glyph Toolkit 1.0.2'; version.json 1.0.2; TestInxVersionLabel checks they agree.</div>
+<div class="line"><span class="at">[03:34:36]</span> <span class="muted">check-started</span> step=version-label argv=[&quot;python&quot;,&quot;-X&quot;,&quot;utf8&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;test_music_glyph_toolkit.py&quot;,&quot;-k&quot;,&quot;VersionLabel&quot;]</div>
+<div class="line"><span class="at">[03:34:36]</span> <span class="muted">check-ended</span> step=version-label argv=[&quot;python&quot;,&quot;-X&quot;,&quot;utf8&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;test_music_glyph_toolkit.py&quot;,&quot;-k&quot;,&quot;VersionLabel&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[03:34:36]</span> <span class="muted">report-accepted</span> seq=2 step=version-label files=[&quot;music_glyph_toolkit.inx&quot;,&quot;version.json&quot;,&quot;test_music_glyph_toolkit.py&quot;] notes=Dialog's first element is the label 'Music Glyph Toolkit 1.0.2'; version.json 1.0.2; TestInxVersionLabel checks they agree.</div>
+<div class="line"><span class="at">[03:34:36]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=readme-install</div>
+<div class="line"><span class="at">[03:35:00]</span> <span class="muted">run-resumed</span> session=013 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[03:35:00]</span> <span class="muted">answer-taken</span> seq=3 step=readme-install status=done notes=Installation rewritten as Install (sources, per-platform folder, Preferences as authority, no Python/pip, restart, version-line check) and Update (replace both, restart, stale-copy symptoms); Status 1.0.2.</div>
+<div class="line"><span class="at">[03:35:00]</span> <span class="muted">check-started</span> step=readme-install argv=[&quot;python&quot;,&quot;-X&quot;,&quot;utf8&quot;,&quot;-c&quot;,&quot;import re,sys; t=open('README.md',encoding='utf-8').read(); need=['### Install','### Update','User extensions','%APPDATA%','Microsoft Store','Music Glyph Toolkit 1.0.2','**Status:** 1.0.2']; miss=[n for n in need if n not in t]; sys.exit('missing: %r' % miss if miss else 0)&quot;]</div>
+<div class="line"><span class="at">[03:35:01]</span> <span class="muted">check-ended</span> step=readme-install argv=[&quot;python&quot;,&quot;-X&quot;,&quot;utf8&quot;,&quot;-c&quot;,&quot;import re,sys; t=open('README.md',encoding='utf-8').read(); need=['### Install','### Update','User extensions','%APPDATA%','Microsoft Store','Music Glyph Toolkit 1.0.2','**Status:** 1.0.2']; miss=[n for n in need if n not in t]; sys.exit('missing: %r' % miss if miss else 0)&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[03:35:01]</span> <span class="muted">report-accepted</span> seq=3 step=readme-install files=[&quot;README.md&quot;] notes=Installation rewritten as Install (sources, per-platform folder, Preferences as authority, no Python/pip, restart, version-line check) and Update (replace both, restart, stale-copy symptoms); Status 1.0.2.</div>
+<div class="line"><span class="at">[03:35:01]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=changelog</div>
+<div class="line"><span class="at">[03:35:10]</span> <span class="muted">run-resumed</span> session=013 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[03:35:10]</span> <span class="muted">answer-taken</span> seq=4 step=changelog status=done notes=Added 1.0.2 entry: dialog version label with its version.json test, and the rewritten Install/Update README sections.</div>
+<div class="line"><span class="at">[03:35:11]</span> <span class="muted">check-started</span> step=changelog argv=[&quot;python&quot;,&quot;-X&quot;,&quot;utf8&quot;,&quot;-c&quot;,&quot;import sys; t=open('CHANGELOG.md',encoding='utf-8').read(); i=t.find('## 1.0.2'); sys.exit(0 if 0 &lt;= i &lt; t.find('## 1.0.1') and 'version' in t[i:t.find('## 1.0.1')] else 'no 1.0.2 entry naming the version label')&quot;]</div>
+<div class="line"><span class="at">[03:35:11]</span> <span class="muted">check-ended</span> step=changelog argv=[&quot;python&quot;,&quot;-X&quot;,&quot;utf8&quot;,&quot;-c&quot;,&quot;import sys; t=open('CHANGELOG.md',encoding='utf-8').read(); i=t.find('## 1.0.2'); sys.exit(0 if 0 &lt;= i &lt; t.find('## 1.0.1') and 'version' in t[i:t.find('## 1.0.1')] else 'no 1.0.2 entry naming the version label')&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[03:35:11]</span> <span class="muted">report-accepted</span> seq=4 step=changelog files=[&quot;CHANGELOG.md&quot;] notes=Added 1.0.2 entry: dialog version label with its version.json test, and the rewritten Install/Update README sections.</div>
+<div class="line"><span class="at">[03:35:11]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[03:35:11]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[03:35:12]</span> <span class="muted">job-started</span> name=verification pid=6572 log=.dabbler/runs/s13/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[03:35:39]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s13/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[03:35:39]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[03:35:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[03:35:39]</span> <span class="muted">run-of-record</span> suite=toolkit-unit stage=final-full why=toolkit-unit declares whole_at_close command=python -X utf8 -m pytest -q test_music_glyph_toolkit.py</div>
+<div class="line"><span class="at">[03:35:39]</span> <span class="muted">job-started</span> name=run of record: toolkit-unit pid=16580 log=.dabbler/runs/s13/driver/jobs/run-of-record-toolkit-unit.log</div>
+<div class="line"><span class="at">[03:35:40]</span> <span class="muted">job-finished</span> name=run of record: toolkit-unit exit=<span class="good">0</span> log=.dabbler/runs/s13/driver/jobs/run-of-record-toolkit-unit.log</div>
+<div class="line"><span class="at">[03:35:40]</span> <span class="muted">run-of-record</span> suite=toolkit-integration stage=final-full why=toolkit-integration declares whole_at_close command=python -m pytest -q test_integration.py</div>
+<div class="line"><span class="at">[03:35:40]</span> <span class="muted">job-started</span> name=run of record: toolkit-integration pid=4060 log=.dabbler/runs/s13/driver/jobs/run-of-record-toolkit-integration.log</div>
+<div class="line"><span class="at">[03:35:43]</span> <span class="muted">job-finished</span> name=run of record: toolkit-integration exit=<span class="good">0</span> log=.dabbler/runs/s13/driver/jobs/run-of-record-toolkit-integration.log</div>
+<div class="line"><span class="at">[03:35:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[03:35:43]</span> <span class="muted">committing</span> subject=Session 13: Installation a newcomer can follow, and a dialog that says…</div>
+<div class="line"><span class="at">[03:35:44]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[03:35:46]</span> <span class="muted">landed</span> commit=8dfe56a419b07f44bac81bf2e8f53793c41729a5</div>
+<div class="line"><span class="at">[03:35:46]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[03:35:46]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[03:35:46]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[03:35:46]</span> <span class="muted">job-started</span> name=close pid=9020 log=.dabbler/runs/s13/driver/jobs/close.log</div>
+<div class="line"><span class="at">[03:35:52]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s13/driver/jobs/close.log</div>
+<div class="line"><span class="at">[03:35:52]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[03:35:52]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gpt-5.6-terra</td><td>openai</td><td>api</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>toolkit-unit</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q test_music_glyph_toolkit.py</span></td></tr>
+<tr><td>toolkit-integration</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">python -m pytest -q test_integration.py</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-integration</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-unit</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
