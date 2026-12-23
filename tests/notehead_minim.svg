@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="240" height="200" viewBox="-120 -100 240 200"
+     sodipodi:docname="notehead_minim.svg">
+  <sodipodi:namedview id="namedview1" inkscape:current-layer="layer1"/>
+  <g id="layer1" inkscape:groupmode="layer" inkscape:label="Layer 1">
+    <!-- Centred 2-semitone notehead (200 units tall), so Update keeps the rects where they are -->
+    <path id="notehead"
+          d="M 120 0 C 120 -55 66 -100 0 -100 C -66 -100 -120 -55 -120 0 C -120 55 -66 100 0 100 C 66 100 120 55 120 0 Z"
+          style="fill:#000000;stroke:none"/>
+    <!-- Minim stem pair, longer than the generated 350-unit stems, so it sets the full view's bounds -->
+    <rect id="stem-minim-up" x="80" y="-450" width="20" height="440"
+          style="fill:#FF00FF;stroke:none"/>
+    <rect id="stem-minim-down" x="-100" y="10" width="20" height="440"
+          style="fill:#00FFFF;stroke:none"/>
+  </g>
+</svg>
