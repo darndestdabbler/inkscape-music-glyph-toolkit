@@ -130,6 +130,13 @@
       "what": "step 'release-push': its files",
       "reason": "tools/ is the first Python folder below the root; .gitignore ignored only /__pycache__/, so the release-script suite's bytecode cache showed as tree changes. Ignore __pycache__/ at any depth.",
       "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 16,
+      "dateTime": "2026-12-23T04:31:17.485000-05:00",
+      "task": "Release 1.1.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

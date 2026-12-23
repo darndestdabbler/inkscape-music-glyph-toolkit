@@ -298,23 +298,29 @@
         "identityProvenance": "direct"
       },
       "verificationVerdict": "VERIFIED",
-      "startCommit": "240657b265dad2cda2e69f5a82663b42409cedcc",
-      "frameworkVersion": "3.46.0",
       "verification": {
         "rounds": 1,
         "verifierModel": "gpt-5.6-terra",
         "verifierProvider": "openai",
         "transport": "api"
-      }
+      },
+      "frameworkVersion": "3.46.0",
+      "startCommit": "240657b265dad2cda2e69f5a82663b42409cedcc"
     },
     {
       "number": 16,
       "title": "Release 1.1.0 (release: 1.1.0)",
-      "status": "not-started",
-      "startedAt": null,
-      "completedAt": null,
-      "orchestrator": null,
-      "verificationVerdict": null
+      "status": "complete",
+      "startedAt": "2026-12-23T04:31:16.952000-05:00",
+      "completedAt": "2026-12-23T04:31:24.717000-05:00",
+      "orchestrator": {
+        "engine": "framework",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": null,
+      "startCommit": "29e841face7618b0e96e6c23df80b7e9552c0e23",
+      "frameworkVersion": "3.46.0",
+      "noChange": true
     }
   ]
 }

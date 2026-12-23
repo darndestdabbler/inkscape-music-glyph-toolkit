@@ -27,7 +27,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 13 | Installation a newcomer can follow, and a dialog that says its version | no | 2026-12-22 |
 | 14 | Release 1.0.2 (release: 1.0.2) | yes | 2026-12-22 |
 | 15 | One action, or the right one inferred | no | 2026-12-22 |
-| 16 | Release 1.1.0 (release: 1.1.0) | — | not declared |
+| 16 | Release 1.1.0 (release: 1.1.0) | yes | 2026-12-23 |
 
 ### Session 1 — Author or import the solution plan
 
@@ -127,3 +127,9 @@ Make the toolkit one action, split into two menu entries, and get the release zi
 **Amended after acceptance:**
 
 - 2026-12-23 — step 'release-push': its files: tools/ is the first Python folder below the root; .gitignore ignored only /__pycache__/, so the release-script suite's bytecode cache showed as tree changes. Ignore __pycache__/ at any depth. (claude-code (anthropic, claude-opus-5-5))
+
+### Session 16 — Release 1.1.0 (release: 1.1.0)
+
+**Releasable: yes.**
+
+Release 1.1.0: the framework packs and publishes what is on the trunk.
