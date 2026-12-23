@@ -462,3 +462,157 @@ Without it, the publish refuses before it packs anything.
 
 **Version: 1.1.0 — minor.** Session 15 changed the dialog and the menu
 (two menu entries, one action) and set `version.json` to 1.1.0.
+
+### Session 17: Side stems and middle stems, named
+
+**Why.** The operator's consultation of 2026-12-21 and 2026-12-22 (in
+the Trainer, its session 134, with Sol's and Argon's advice) settled that
+a stem's place, in the middle of the notehead or at its side, is a
+choice within a notation and not a notation of its own. So one notehead
+file carries both places, and the toolkit names the stems it places:
+`stem-up-side`, `stem-down-side`, `stem-up-middle`, `stem-down-middle`.
+It warns, renaming nothing, when a name and a stem's position disagree.
+Today the toolkit knows one pair, `stem-up` and `stem-down`, which it
+places at the side; the operator drew each new head twice, once with
+that pair dragged to the middle (`D:\notehead-configs`,
+`…-StemMiddle.svg` and `…-StemSide.svg`). The Configurator reads the four
+names from its session 104 and needs the toolkit's files, each head with
+its four named stems, before its session 107; the engine's 1.13.0 and
+the Trainer's session 134 follow. Release version proposed: **1.2.0**,
+a minor version: ids and dialog controls are added, and a file
+formatted before, with its unnamed pair, formats as it did. No release:
+session 18 publishes.
+
+What the Configurator's importer does with a file (its session 104),
+which this session's output must suit: it reads the four named rects by
+the rule it reads `stem-up` and `stem-down` by (the bottom-centre of an
+up rect, the top-centre of a down rect), into a side set and a middle
+set; a file with one named pair gives that set alone; a file with
+`stem-up` and `stem-down` imports as before, with no place; **a named
+pair with one rect missing, and a file with both named and unnamed
+stems, are refused**; and `stem-minim-up` and `stem-minim-down` belong
+to the unnamed pair only.
+
+1. Register.
+2. **A short design note first** (`docs/planning/`, for the operator to
+   approve before code changes), settling what this plan proposes and
+   leaves open, each with a drawing of the oval, the kite, the heart and
+   the parallelogram from `D:\notehead-configs`:
+   - **Where a middle stem is placed.** Proposed: centred on x = 0, the
+     up stem's bottom on the highest point where the vertical through
+     the notehead's centre crosses its outline, the down stem's top on
+     the lowest, found from the curves themselves as the side stems'
+     extremes are; where the vertical does not cross the outline, the
+     box's top and bottom. The operator's hand-placed middles are near
+     this on the oval (1.4533 semitones up on a head 3.19 tall), in the
+     heart's cleft (1.005) and on the parallelogram's edge (2.0), and
+     inside it on the kite (1.6667 of 2); the note says how far the
+     proposal is from each. Side stems stay where the toolkit puts
+     `stem-up` and `stem-down` today.
+   - **The dialog.** Proposed: **Stem placemarkers** stays, off for a
+     stemless notehead; under it **Stems to place**: *Side and middle*
+     (the default), *Side only*, *Middle only*, and *One unnamed pair
+     (stem-up, stem-down)*, which is the toolkit before 1.2.0. And
+     **This file's stem-up and stem-down are**: *Stop and ask* (the
+     default), *Side stems*, *Middle stems*.
+   - **The colours.** Proposed: the two colour fields stay, up and down,
+     for both places.
+   - **When a name and a position disagree.** Proposed: a stem named
+     for the side whose centre is nearer the notehead's centre line than
+     the edge on its side, or one named for the middle whose centre is
+     nearer an edge than the centre line, draws a message naming the
+     rect and both readings; the canvas is formatted all the same, and
+     nothing is renamed or moved.
+3. **The four names** (`music_glyph_toolkit.py`). `STEM_IDS` and
+   everything that reads it take the four: baking transforms, moving
+   the rects with a re-centred or re-scaled notehead, the rect-only
+   rule, the guidelines' and the full view's bounds, the path export's
+   exclusions, the General Glyph Formatter's clean-up. Every stem is
+   gathered into the notehead's layer behind the notehead and the
+   hollow.
+4. **Placing** (the Notehead Formatter). With placemarkers on, each
+   stem of the places chosen that the file lacks is generated, named,
+   at its place; a stem the file has is kept where it is, as today. A
+   stem of a place not chosen is left alone when its pair is whole.
+   Placemarkers off removes every stem, named or not.
+5. **What stops the run**, each with a message that names the rect and
+   the fix, and nothing changed on the canvas:
+   - a named pair with one rect missing whose place is not among those
+     to place;
+   - `stem-up` or `stem-down` in the file with a named place chosen and
+     **This file's stem-up and stem-down are** left at *Stop and ask*:
+     the message names that control and the unnamed choice;
+   - named stems in the file with *One unnamed pair* chosen;
+   - `stem-minim-up` or `stem-minim-down` in a file whose stems are, or
+     are about to be, named: the minim pair goes with the unnamed pair
+     only, and the message says to delete it or choose the unnamed pair.
+6. **Renaming, when asked.** With **This file's stem-up and stem-down
+   are** set to *Side stems* or *Middle stems*, the unnamed pair takes
+   that place's names, each rect where it is, before the missing stems
+   are generated. This is how a file from before 1.2.0 becomes a file
+   with four: open the operator's `Oval-30-SplitHollow-StemMiddle.svg`,
+   choose *Middle stems*, Apply, and it has its hand-placed middle pair
+   and a generated side pair. The disagreement message of step 2 runs
+   after the rename, so the wrong choice is said.
+7. **The `.ly` export** writes one define for each stem rect in the
+   file, named from its id as today (`<file>-notehead-stem-up-side` and
+   the three others; `-stem-up` and `-stem-down` and the minim pair for
+   an unnamed file), in the order side up, side down, middle up, middle
+   down.
+8. **Applying again changes nothing**, for every choice of step 2's
+   controls, byte for byte, as session 15 holds it for the unnamed pair.
+9. **README** (the features, the workflow's steps, the export's
+   comment block, the SVG Contract's table with the four ids and which
+   the tool draws), `tests/README.md`, the two `.inx` files (the
+   controls, the workflow labels, the version line), and
+   `CHANGELOG.md` under 1.2.0, which says: the four names and the two
+   controls; that **the Configurator reads the named stems from 1.5.0,
+   and until it is released *One unnamed pair* writes the file every
+   Configurator reads**; and how to turn a file from before 1.2.0 into
+   one with four. `version.json` says 1.2.0. Tell the Configurator what
+   the files hold, so its session 104's importer and its README name
+   the dialog as it is.
+
+**Non-goals.** No change to how a path, a hollow or a glyph is
+formatted. No place read from a stem's position: the names say it, and
+the position only draws the message. No minim pair for a named place.
+No stem moved or renamed without being asked. No change to the
+Configurator, the engine or the Trainer. The operator's files in
+`D:\notehead-configs` are not rewritten by the session; two are copied
+into `tests/` as fixtures.
+
+**Tests.** `test_music_glyph_toolkit.py` (suite `toolkit-unit`): the
+crossing of the centre line with an outline, on a curve, a straight
+edge, the heart's cleft and an outline the line misses; the reading of
+a stem's place from its position, at the boundary; each stop of step 5
+and its message; the rename. `test_integration.py` (suite
+`toolkit-integration`): each choice of **Stems to place** on an
+unformatted notehead (`tests/diamond_unformatted.svg`) and on a
+formatted one, with new references in `tests/refs/`; the rename on a
+copy of the operator's `Oval-30-SplitHollow-StemMiddle.svg` and of
+`Heart-Left-StemMiddle.svg`, the hand-placed pair unmoved to the last
+digit; a stem dragged across the notehead, the message and the file
+otherwise unchanged; two Applies byte for byte for each; the `.ly`'s
+defines; the existing references for `--stem_names unnamed` (or the
+argument's name as built) byte for byte as they are today, so a file
+from before 1.2.0 formats as it did; the dialog's version line equal to
+`version.json`. Suite `release-script`, whole, untouched.
+
+### Session 18: Release 1.2.0 (release: 1.2.0)
+
+No steps: the framework runs the declared `pack` and `push`, as in
+session 16. The pack zips HEAD as
+`inkscape-music-glyph-toolkit-1.2.0.zip`, named from `version.json`,
+and the push creates the GitHub Release `v1.2.0` with the zip on it.
+
+**Before it starts:** set `DABBLER_GITHUB_TOKEN` in the environment the
+session runs in, as for session 16.
+
+**Version: 1.2.0 — minor.** Session 17 adds the four stem names and two
+dialog controls, and sets `version.json` to 1.2.0. A file with the
+unnamed pair formats as it did.
+
+**After it:** the operator installs 1.2.0 in Inkscape (the three files,
+as the README's update steps say), gives each head in
+`D:\notehead-configs` its four named stems, and imports them into the
+Configurator for its sessions 107 and 108.
