@@ -152,6 +152,13 @@
       "what": "step 'rename-and-warn': its files",
       "reason": "The Tier 2 harness fails any run that writes a message, and Middle stems on the 1.1.0 diamond (side-placed stems) rightly writes the disagreement message; the fourth comparison is Middle only with Side stems instead, and the message is tested in the unit suite.",
       "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 18,
+      "dateTime": "2026-12-23T06:05:43.335000-05:00",
+      "task": "Release 1.2.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

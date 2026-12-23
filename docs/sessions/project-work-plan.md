@@ -29,7 +29,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 15 | One action, or the right one inferred | no | 2026-12-22 |
 | 16 | Release 1.1.0 (release: 1.1.0) | yes | 2026-12-23 |
 | 17 | Side stems and middle stems, named | no | 2026-12-23 |
-| 18 | Release 1.2.0 (release: 1.2.0) | — | not declared |
+| 18 | Release 1.2.0 (release: 1.2.0) | yes | 2026-12-23 |
 
 ### Session 1 — Author or import the solution plan
 
@@ -145,3 +145,9 @@ Teach the Notehead Formatter four named stems, stem-up-side, stem-down-side, ste
 **Amended after acceptance:**
 
 - 2026-12-23 — step 'rename-and-warn': its files: The Tier 2 harness fails any run that writes a message, and Middle stems on the 1.1.0 diamond (side-placed stems) rightly writes the disagreement message; the fourth comparison is Middle only with Side stems instead, and the message is tested in the unit suite. (claude-code (anthropic, claude-opus-5-5))
+
+### Session 18 — Release 1.2.0 (release: 1.2.0)
+
+**Releasable: yes.**
+
+Release 1.2.0: the framework packs and publishes what is on the trunk.
