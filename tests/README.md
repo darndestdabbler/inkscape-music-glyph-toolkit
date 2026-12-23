@@ -19,6 +19,9 @@ tests/
 ├── glyph_mixed_commands.svg     Treble-clef-like shape: S, Q, T, H, V, A, rel
 ├── glyph_multipath.svg          Multi-path glyph with chained S (Bug 1)
 ├── diamond_unformatted.svg      Diamond + hollow as Inkscape saves it (m/l/z, layer transform)
+├── diamond_formatted.svg        The same diamond as 1.1.0 formats it (stem-up, stem-down)
+├── oval_split_hollow_stem_middle.svg  The operator's oval, hand-placed middle stem-up/stem-down
+├── heart_left_stem_middle.svg   The operator's heart, hand-placed middle stem-up/stem-down
 └── refs/                        ← Frozen Tier 2 reference outputs (*.out)
 ```
 
@@ -41,15 +44,22 @@ python -m pytest test_music_glyph_toolkit.py -v
 Covers `parse_and_normalize` (every SVG command type and its edge cases),
 `format_svg_d`, `format_scheme`, `arc_to_curves`, `quadratic_to_cubic`,
 path extreme points, `parse_semitones`, and the `data-lilypond-*` attribute
-format. It also runs the `MusicGlyphToolkit` extension itself on these
+format. It covers the stem geometry: `centre_line_crossings` (a curve, a
+straight edge, the heart's cleft, a line that misses), `middle_stem_ends`,
+`stem_place_from_position` at its boundary, and `check_stem_choice`,
+`unnamed_pair_renames` and `stem_name_disagreement` with each stop and
+message. It also runs the `MusicGlyphToolkit` extension itself on these
 fixtures, re-running it on its own output to check that Update keeps the
-drawing intact. Uses the real `inkex` from PyPI (in `requirements-dev.txt`),
+drawing intact: the four named stems read like the unnamed pair, the ids
+each **Stems to place** choice generates, the rename to each place, a
+dragged stem's message, and two Applies byte for byte equal for every
+**Stems to place** and **This file's stem-up and stem-down are** choice. Uses the real `inkex` from PyPI (in `requirements-dev.txt`),
 so it needs no Inkscape install.
 
 ### Tier 3: LilyPond Export
 
 ```bash
-python -m pytest test_integration.py -v -k "LilyPond or OneApply or DialogCombinations"
+python -m pytest test_integration.py -v -k "LilyPond or OneApply or DialogCombinations or NamedStemDefines or Rename"
 ```
 
 Runs the extension itself: Apply on `notehead_minim.svg` with **Also export
@@ -62,19 +72,30 @@ scaling, valid keywords and argument counts. `TestDialogCombinations` runs
 every combination of formatter, export, guidelines and LilyPond data on
 `diamond_unformatted.svg` and on its formatted result: Apply never aborts,
 leaves the notehead centred with strict M/C/L/Z paths, writes a `.ly`
-exactly when export is ticked, and a repeat changes nothing. The tests that run the
+exactly when export is ticked, and a repeat changes nothing, for every choice of
+**Stems to place**. `TestNamedStemDefines` checks the named defines and their order,
+and that an unnamed file's `.ly` is as 1.1.0 wrote it. `TestRenameTheOperatorsMiddlePairs`
+renames the hand-placed pairs of the operator's oval and heart to middle stems, unmoved to
+the last digit, and checks the message when they are named for the side instead. The tests that run the
 extension skip when `inkex` is not installed.
 
 ### Tier 2: Integration Tests
 
 ```bash
-python -m pytest test_integration.py -v -k "not LilyPond and not OneApply and not DialogCombinations"
+python -m pytest test_integration.py -v -k "not LilyPond and not OneApply and not DialogCombinations and not NamedStemDefines and not Rename"
 ```
 
 These subclass `inkex.tester.TestCase` with `ComparisonMixin`: each runs the
 full extension on an input fixture and compares the output SVG with its
 frozen reference in `tests/refs/`, one `.out` file per fixture and argument
-set, named by `inkex.tester`. A missing reference fails the test. They skip,
+set, named by `inkex.tester`. A missing reference fails the test. The notehead
+references from before 1.2.0 run with `--stem_places=unnamed`, and keep their
+bytes. `diamond_unformatted.svg` has one reference for each **Stems to place**
+choice; `diamond_formatted.svg` has four, for *One unnamed pair* and for each
+place its `stem-up` and `stem-down` can be named. The *One unnamed pair*
+reference is empty, because `inkex` writes nothing when Apply changes nothing.
+`inkex.tester` fails a run that writes a message, so the disagreement message is
+tested in Tier 1 and Tier 3, not here. They skip,
 as a single placeholder test, only when `inkex` is not importable.
 
 **Regenerating references** (after an intended change to the output):
@@ -99,4 +120,7 @@ run must pass.
 | `notehead_for_export.svg` | M, C, Z + `<path>` stems | Apply refuses path stems; `format_scheme` |
 | `glyph_mixed_commands.svg` | S, Q, T, H, V, h, v, a, l | Glyph formatter |
 | `glyph_multipath.svg` | L, S chained implicit (Bug 1) | Multi-path glyph |
-| `diamond_unformatted.svg` | m, implicit l, z + layer `translate` | Every dialog combination, unformatted and formatted |
+| `diamond_unformatted.svg` | m, implicit l, z + layer `translate` | Every dialog combination, unformatted and formatted; each Stems to place |
+| `diamond_formatted.svg` | M, L, Z + `stem-up`, `stem-down` | A file from before 1.2.0: kept unnamed, or renamed to a place |
+| `oval_split_hollow_stem_middle.svg` | M, C, L, Z + hand-placed middle pair | Rename to middle stems, unmoved; the message when named side |
+| `heart_left_stem_middle.svg` | M, C, L, Z + hand-placed middle pair | The same, on the heart's cleft |

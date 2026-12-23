@@ -28,6 +28,8 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 14 | Release 1.0.2 (release: 1.0.2) | yes | 2026-12-22 |
 | 15 | One action, or the right one inferred | no | 2026-12-22 |
 | 16 | Release 1.1.0 (release: 1.1.0) | yes | 2026-12-23 |
+| 17 | Side stems and middle stems, named | no | 2026-12-23 |
+| 18 | Release 1.2.0 (release: 1.2.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -133,3 +135,13 @@ Make the toolkit one action, split into two menu entries, and get the release zi
 **Releasable: yes.**
 
 Release 1.1.0: the framework packs and publishes what is on the trunk.
+
+### Session 17 — Side stems and middle stems, named
+
+**Releasable: no.**
+
+Teach the Notehead Formatter four named stems, stem-up-side, stem-down-side, stem-up-middle and stem-down-middle, so one notehead file carries both places, and prepare release 1.2.0 (a minor version; session 18 publishes). A short design note in docs/planning comes first, with drawings of the operator's oval, kite, heart and parallelogram from D:\notehead-configs, and the operator approves it before any code changes. It settles where a middle stem goes (centred on x = 0, the up stem's bottom on the highest and the down stem's top on the lowest crossing of the centre line with the outline, or the box's top and bottom where the line misses it), and how far that is from each hand-placed middle. It also settles the two dialog controls, --stem_places (both, the default; side; middle; unnamed, which is the toolkit before 1.2.0) and --unnamed_pair (ask, the default; side; middle), the colours, and the message drawn when a name and a position disagree. The code then reads the four ids wherever it reads stem-up and stem-down today. It generates the missing stems of the places chosen and keeps the ones the file has. It stops, naming the rect and the fix and changing nothing, on a half named pair, on an unnamed pair left at 'Stop and ask', on named stems with 'One unnamed pair', and on a minim pair with named stems. When asked, it renames the unnamed pair to a place, each rect where it is, and then warns about any stem whose position disagrees with its name, renaming nothing. The .ly export writes one define per stem rect in a fixed order. Applying again changes nothing for every choice, and the existing references, run with --stem_places=unnamed, keep their bytes under new names. README, tests/README.md, both .inx files, CHANGELOG 1.2.0, version.json and a Configurator handoff note follow.
+
+**Amended after acceptance:**
+
+- 2026-12-23 — step 'rename-and-warn': its files: The Tier 2 harness fails any run that writes a message, and Middle stems on the 1.1.0 diamond (side-placed stems) rightly writes the disagreement message; the fourth comparison is Middle only with Side stems instead, and the message is tested in the unit suite. (claude-code (anthropic, claude-opus-5-5))

@@ -16,6 +16,12 @@ import inkex
 from music_glyph_toolkit import (
     MusicGlyphToolkit,
     GUIDELINES_LAYER_ID,
+    FULL_VIEW_ID,
+    NAMED_STEM_IDS,
+    STEM_IDS,
+    check_stem_choice,
+    unnamed_pair_renames,
+    stem_name_disagreement,
     parse_and_normalize,
     format_svg_d,
     format_scheme,
@@ -24,6 +30,9 @@ from music_glyph_toolkit import (
     quadratic_to_cubic,
     _cubic_axis_extremes,
     path_extreme_points,
+    centre_line_crossings,
+    middle_stem_ends,
+    stem_place_from_position,
     parse_semitones,
     stem_attachment_point,
     stem_define,
@@ -1293,6 +1302,79 @@ class TestStemDefine:
         assert stem_define("s", (12.345678, -98.76543)) == "#(define s '(0.1235 . 0.9877))"
 
 
+ELLIPSE_D = ('M 120 0 C 120 -55 66 -100 0 -100 C -66 -100 -120 -55 -120 0 '
+             'C -120 55 -66 100 0 100 C 66 100 120 55 120 0 Z')
+# The operator's KiteUp and Heart-Left, as formatted (D:\notehead-configs)
+KITE_D = 'M -0.0 200.0 L -200.0 99.985 L -0.0 -200.0 L 200.0 99.985 Z'
+HEART_D = ('M -0.0 -103.091 C 14.793 -244.785 225.439 -227.263 225.439 -71.574 '
+           'C 225.439 56.501 71.608 134.938 -0.0 200.0 '
+           'C -67.887 137.609 -225.439 56.501 -225.439 -71.574 '
+           'C -225.439 -229.668 -16.117 -243.708 -0.0 -103.091 Z')
+
+
+class TestCentreLineCrossings:
+    """centre_line_crossings: the highest and lowest crossing of a vertical."""
+
+    def test_curve(self):
+        assert centre_line_crossings(parse_and_normalize(ELLIPSE_D)) == pytest.approx((-100.0, 100.0))
+
+    def test_curve_off_centre(self):
+        # x = 60 on the ellipse's cubics, against the cubic solved by bisection here
+        top, bottom = centre_line_crossings(parse_and_normalize(ELLIPSE_D), 60.0)
+        assert -100.0 < top < -50.0 and bottom == pytest.approx(-top, abs=1e-9)
+
+    def test_straight_edge(self):
+        commands = parse_and_normalize(KITE_D)
+        assert centre_line_crossings(commands) == pytest.approx((-200.0, 200.0))
+        # x = 50 meets the upper right edge and the closing edge
+        assert centre_line_crossings(commands, 50.0) == pytest.approx(
+            (-200.0 + 299.985 / 4, 200.0 - 100.015 / 4))
+
+    def test_heart_cleft(self):
+        # The highest crossing is the cleft between the lobes, not a lobe
+        top, bottom = centre_line_crossings(parse_and_normalize(HEART_D))
+        assert (top, bottom) == pytest.approx((-103.091, 200.0))
+
+    def test_line_that_misses(self):
+        assert centre_line_crossings(parse_and_normalize(ELLIPSE_D), 500.0) is None
+
+
+class TestMiddleStemEnds:
+    """middle_stem_ends: rule B, across the stem's width (design note)."""
+
+    def test_kite_corners_on_the_edges(self):
+        # The operator's hand-placed KiteUp middles, 44.444 wide
+        up, down = middle_stem_ends(parse_and_normalize(KITE_D), 44.44444444444444 / 2)
+        assert (up, down) == pytest.approx((-166.6683, 188.8872), abs=1e-3)
+
+    def test_heart(self):
+        up, down = middle_stem_ends(parse_and_normalize(HEART_D), 44.44444444444444 / 2)
+        assert up == pytest.approx(-103.091)
+        assert down == pytest.approx(181.16, abs=0.01)
+
+    def test_flat_ellipse_top(self):
+        up, down = middle_stem_ends(parse_and_normalize(ELLIPSE_D), 10.0)
+        assert -100.0 < up < -99.0 and down == pytest.approx(-up)
+
+    def test_outline_off_the_centre_line(self):
+        # A notehead drawn wholly right of x = 0 has no crossing in the width
+        assert middle_stem_ends(parse_and_normalize('M 100 0 L 200 0 L 150 50 Z'), 10.0) is None
+
+
+class TestStemPlaceFromPosition:
+    """stem_place_from_position: side when nearer the edge than the centre line."""
+
+    LEFT, RIGHT = -120.0, 120.0
+
+    @pytest.mark.parametrize('cx,place', [
+        (0.0, 'middle'), (59.0, 'middle'), (60.0, 'middle'), (61.0, 'side'), (110.0, 'side'),
+        (-59.0, 'middle'), (-60.0, 'middle'), (-61.0, 'side'), (-110.0, 'side'),
+    ])
+    def test_boundary(self, cx, place):
+        rect = (cx - 10.0, -350.0, 20.0, 350.0)
+        assert stem_place_from_position(rect, self.LEFT, self.RIGHT) == place
+
+
 class TestMinimStemPair:
     """minim_stem_pair: the minim placemarkers are both present or both absent."""
 
@@ -1316,6 +1398,9 @@ class TestMinimStemPair:
 # ── The extension itself, run on the SVG fixtures ────────────────────────────
 
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tests')
+
+# The toolkit before 1.2.0: one unnamed pair, stem-up and stem-down
+UNNAMED = '--stem_places=unnamed'
 
 
 def run_toolkit(svg_path, *options):
@@ -1348,17 +1433,17 @@ class TestUpdateKeepsDrawingOutOfGuidelinesLayer:
     DRAWING = ('notehead', 'stem-up', 'stem-down')
 
     def test_current_layer_is_guidelines_layer(self, tmp_path):
-        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'))
+        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'), UNNAMED)
         doc.namedview.set('inkscape:current-layer', GUIDELINES_LAYER_ID)
-        doc = rerun_toolkit(doc, tmp_path)
+        doc = rerun_toolkit(doc, tmp_path, UNNAMED)
         for eid in self.DRAWING:
             assert doc.getElementById(eid) is not None, eid
             assert not in_guidelines_layer(doc, eid), eid
 
     def test_notehead_inside_guidelines_layer_is_moved_out(self, tmp_path):
-        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'))
+        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'), UNNAMED)
         doc.getElementById(GUIDELINES_LAYER_ID).append(doc.getElementById('notehead'))
-        doc = rerun_toolkit(doc, tmp_path)
+        doc = rerun_toolkit(doc, tmp_path, UNNAMED)
         for eid in self.DRAWING:
             assert doc.getElementById(eid) is not None, eid
             assert not in_guidelines_layer(doc, eid), eid
@@ -1366,7 +1451,7 @@ class TestUpdateKeepsDrawingOutOfGuidelinesLayer:
         assert doc.getElementById('notehead').getparent() is doc
 
     def test_user_shapes_in_guidelines_layer_survive(self, tmp_path):
-        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'))
+        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'), UNNAMED)
         layer = doc.getElementById(GUIDELINES_LAYER_ID)
         inkex.etree.SubElement(layer, inkex.addNS('path', 'svg'),
                                {'id': 'user-shape', 'd': 'M 0 0 L 10 0 L 10 10 Z'})
@@ -1374,7 +1459,7 @@ class TestUpdateKeepsDrawingOutOfGuidelinesLayer:
             inkex.etree.SubElement(layer, inkex.addNS('rect', 'svg'),
                                    {'id': sid, 'x': str(x), 'y': str(y),
                                     'width': '20', 'height': '350'})
-        doc = rerun_toolkit(doc, tmp_path)
+        doc = rerun_toolkit(doc, tmp_path, UNNAMED)
         for eid in ('user-shape', 'stem-minim-up', 'stem-minim-down') + self.DRAWING:
             assert doc.getElementById(eid) is not None, eid
         ids = [e.get('id') for e in doc.iter()]
@@ -1429,7 +1514,7 @@ class TestRerunKeepsStemsWhereTheUserPutThem:
 
     def first_run_with_hand_edits(self):
         """Process the fixture, then hand-move stem-up and draw the minim pair."""
-        doc = run_toolkit(self.FIXTURE)
+        doc = run_toolkit(self.FIXTURE, UNNAMED)
         doc.getElementById('stem-up').set('x', '40')
         doc.getElementById('stem-up').set('y', '-380')
         for sid, x, y in (('stem-minim-up', 50, -380), ('stem-minim-down', -70, 30)):
@@ -1439,14 +1524,14 @@ class TestRerunKeepsStemsWhereTheUserPutThem:
         return doc
 
     def test_same_height_keeps_moved_stem(self, tmp_path):
-        doc = rerun_toolkit(self.first_run_with_hand_edits(), tmp_path)
+        doc = rerun_toolkit(self.first_run_with_hand_edits(), tmp_path, UNNAMED)
         assert rect_of(doc, 'stem-up')[:2] == (40.0, -380.0)
         assert rect_of(doc, 'stem-minim-up')[:2] == (50.0, -380.0)
 
     def test_new_height_moves_and_scales_all_four(self, tmp_path):
         doc = self.first_run_with_hand_edits()
         before = {sid: rect_of(doc, sid) for sid in self.STEMS}
-        doc = rerun_toolkit(doc, tmp_path, '--nh_semitones=3')
+        doc = rerun_toolkit(doc, tmp_path, '--nh_semitones=3', UNNAMED)
         bbox = doc.getElementById('notehead').bounding_box()
         assert bbox.height == pytest.approx(300.0, abs=0.01)
         cx, cy = bbox.center.x, bbox.center.y
@@ -1456,16 +1541,16 @@ class TestRerunKeepsStemsWhereTheUserPutThem:
         assert (cx, cy) == pytest.approx((0.0, 0.0), abs=0.01)
 
     def test_deleted_stem_down_is_regenerated(self, tmp_path):
-        generated = rect_of(run_toolkit(self.FIXTURE), 'stem-down')
+        generated = rect_of(run_toolkit(self.FIXTURE, UNNAMED), 'stem-down')
         doc = self.first_run_with_hand_edits()
         stem_down = doc.getElementById('stem-down')
         stem_down.getparent().remove(stem_down)
-        doc = rerun_toolkit(doc, tmp_path)
+        doc = rerun_toolkit(doc, tmp_path, UNNAMED)
         assert rect_of(doc, 'stem-down') == pytest.approx(generated)
         assert rect_of(doc, 'stem-up')[:2] == (40.0, -380.0)
 
     def test_unchecked_placemarkers_remove_both_stems(self, tmp_path):
-        doc = rerun_toolkit(run_toolkit(self.FIXTURE), tmp_path, '--stem_placemarkers=false')
+        doc = rerun_toolkit(run_toolkit(self.FIXTURE, UNNAMED), tmp_path, '--stem_placemarkers=false', UNNAMED)
         assert doc.getElementById('stem-up') is None
         assert doc.getElementById('stem-down') is None
 
@@ -1477,6 +1562,20 @@ def update_bytes(svg_bytes, tmp_path, *options):
     out = io.BytesIO()
     MusicGlyphToolkit().run([*options, str(path)], output=out)
     return out.getvalue() or svg_bytes
+
+
+# Every choice of Stems to place on the stemless noteheads; on the files
+# with an unnamed pair, every choice of what that pair is as well. The
+# operator's copies run at their own height. notehead_minim takes only
+# the unnamed pair: with any named place its minim pair stops the run.
+_PLACES = ('both', 'side', 'middle', 'unnamed')
+_STEMLESS = ('notehead_basic', 'notehead_hollow', 'notehead_arcs', 'diamond_unformatted')
+_WITH_UNNAMED = (('diamond_formatted', '2.0'), ('oval_split_hollow_stem_middle', '3.19'),
+                 ('heart_left_stem_middle', '4.0'))
+STEM_CHOICES = ([(f, '2.0', p, 'ask') for f in _STEMLESS for p in _PLACES]
+                + [(f, s, 'unnamed', 'ask') for f, s in _WITH_UNNAMED]
+                + [(f, s, p, pair) for f, s in _WITH_UNNAMED
+                   for p in _PLACES[:3] for pair in ('side', 'middle')])
 
 
 class TestUpdateIsIdempotent:
@@ -1492,17 +1591,35 @@ class TestUpdateIsIdempotent:
     def test_second_update_changes_nothing(self, fixture, tab, guidelines, tmp_path):
         options = (f'--active_tab={tab}', f'--show_guidelines={guidelines}')
         source = pathlib.Path(FIXTURES, f'{fixture}.svg').read_bytes()
-        first = update_bytes(source, tmp_path, *options)
-        assert update_bytes(first, tmp_path, *options) == first
+        first = update_bytes(source, tmp_path, *options, UNNAMED)
+        assert update_bytes(first, tmp_path, *options, UNNAMED) == first
 
     def test_update_after_moving_a_stem_by_hand_keeps_it(self, tmp_path):
         source = pathlib.Path(FIXTURES, 'notehead_minim.svg').read_bytes()
-        doc = inkex.load_svg(io.BytesIO(update_bytes(source, tmp_path))).getroot()
+        doc = inkex.load_svg(io.BytesIO(update_bytes(source, tmp_path, UNNAMED))).getroot()
         doc.getElementById('stem-up').set('x', '40')
         doc.getElementById('stem-up').set('y', '-380')
+        moved = update_bytes(doc.tostring(), tmp_path, UNNAMED)
+        assert update_bytes(moved, tmp_path, UNNAMED) == moved
+        assert rect_of(inkex.load_svg(io.BytesIO(moved)).getroot(), 'stem-up')[:2] == (40.0, -380.0)
+
+    @pytest.mark.parametrize('fixture,semitones,places,pair', STEM_CHOICES)
+    def test_every_stem_choice(self, fixture, semitones, places, pair, tmp_path):
+        options = (f'--nh_semitones={semitones}', f'--stem_places={places}', f'--unnamed_pair={pair}')
+        source = pathlib.Path(FIXTURES, f'{fixture}.svg').read_bytes()
+        first = update_bytes(source, tmp_path, *options)
+        assert update_bytes(first, tmp_path, *options) == first
+
+    @pytest.mark.parametrize('sid', NAMED_STEM_IDS)
+    def test_every_named_stem_dragged_by_hand(self, sid, tmp_path):
+        source = pathlib.Path(FIXTURES, 'notehead_basic.svg').read_bytes()
+        doc = inkex.load_svg(io.BytesIO(update_bytes(source, tmp_path))).getroot()
+        elem = next(e for e in doc.iter() if e.get('id') == sid)
+        elem.set('x', '-60')
+        elem.set('y', str(float(elem.get('y')) - 15))
         moved = update_bytes(doc.tostring(), tmp_path)
         assert update_bytes(moved, tmp_path) == moved
-        assert rect_of(inkex.load_svg(io.BytesIO(moved)).getroot(), 'stem-up')[:2] == (40.0, -380.0)
+        assert rect_of(inkex.load_svg(io.BytesIO(moved)).getroot(), sid)[0] == -60.0
 
 
 def write_svg(tmp_path, layer_attrs, body):
@@ -1546,7 +1663,7 @@ class TestBakeTransforms:
     def test_rotated_group(self, tmp_path):
         # 60 wide, 80 tall; turned a quarter it is 80 wide, 60 tall
         svg = write_svg(tmp_path, '', f'<g id="g1" transform="rotate(90,100,100)">{self.ELLIPSE}</g>')
-        doc = run_toolkit(svg)
+        doc = run_toolkit(svg, UNNAMED)
         bbox = doc.getElementById('notehead').bounding_box()
         assert bbox.height == pytest.approx(200.0, abs=0.01)
         assert bbox.width == pytest.approx(200.0 * 80 / 60, abs=0.01)
@@ -1556,7 +1673,7 @@ class TestBakeTransforms:
         # A triangle pointing right, flipped to point left
         svg = write_svg(tmp_path, '', '<g id="g1" transform="scale(-1,1)">'
                         '<path id="notehead" d="M 0 0 L 100 50 L 0 100 Z"/></g>')
-        doc = run_toolkit(svg)
+        doc = run_toolkit(svg, UNNAMED)
         commands = parse_and_normalize(doc.getElementById('notehead').get('d'))
         assert [c for c, _ in commands] == ['M', 'L', 'L', 'Z']
         coords = [v for _, args in commands for v in args]
@@ -1565,24 +1682,24 @@ class TestBakeTransforms:
 
     def test_translated_legacy_layer(self, tmp_path):
         svg = write_svg(tmp_path, 'transform="translate(0,-552.36218)"', self.ELLIPSE)
-        doc = run_toolkit(svg)
+        doc = run_toolkit(svg, UNNAMED)
         assert transformed(doc) == []
         bbox = doc.getElementById('notehead').bounding_box(True)
         assert (bbox.center.x, bbox.center.y) == pytest.approx((0.0, 0.0), abs=0.01)
 
     def test_flipped_stem_rect(self, tmp_path):
-        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'))
-        doc = rerun_toolkit(add_minim_pair_with_flipped_down(doc), tmp_path)
+        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'), UNNAMED)
+        doc = rerun_toolkit(add_minim_pair_with_flipped_down(doc), tmp_path, UNNAMED)
         assert rect_of(doc, 'stem-minim-down') == pytest.approx((-70.0, 30.0, 20.0, 350.0))
         assert transformed(doc) == []
 
     def test_export_reads_flipped_stem_rect_where_it_is_drawn(self, tmp_path, monkeypatch):
-        doc = add_minim_pair_with_flipped_down(run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg')))
+        doc = add_minim_pair_with_flipped_down(run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'), UNNAMED))
         svg = tmp_path / 'flipped.svg'
         svg.write_bytes(doc.tostring())
         monkeypatch.setenv('HOME', str(tmp_path))
         monkeypatch.setenv('USERPROFILE', str(tmp_path))
-        MusicGlyphToolkit().run(['--export_lilypond=true', str(svg)], output=io.BytesIO())
+        MusicGlyphToolkit().run(['--export_lilypond=true', UNNAMED, str(svg)], output=io.BytesIO())
         ly = (tmp_path / 'notehead-basic.ly').read_text(encoding='utf-8')
         # Top-centre of the rect as drawn, x -70..-50: (-60, 30) -> (-0.6 . -0.3)
         assert "#(define notehead-basic-notehead-stem-minim-down '(-0.6 . -0.3))" in ly
@@ -1593,7 +1710,7 @@ class TestPathStemAborts:
 
     @pytest.mark.parametrize('sid', ['stem-up', 'stem-minim-down'])
     def test_update(self, sid, tmp_path, capsys):
-        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'))
+        doc = run_toolkit(os.path.join(FIXTURES, 'notehead_basic.svg'), UNNAMED)
         layer = doc.getElementById('layer1')
         if sid == 'stem-up':
             layer.remove(doc.getElementById('stem-up'))
@@ -1604,7 +1721,7 @@ class TestPathStemAborts:
         inkex.etree.SubElement(layer, inkex.addNS('path', 'svg'),
                                {'id': sid, 'd': 'M 50 -30 L 70 -30 L 70 -380 L 50 -380 Z'})
         with pytest.raises(SystemExit):
-            rerun_toolkit(doc, tmp_path)
+            rerun_toolkit(doc, tmp_path, UNNAMED)
         err = capsys.readouterr().err
         assert f"'{sid}' is a <path>, not a rectangle" in err
         assert 'draw it as a rectangle' in err
@@ -1613,11 +1730,292 @@ class TestPathStemAborts:
         monkeypatch.setenv('HOME', str(tmp_path))
         monkeypatch.setenv('USERPROFILE', str(tmp_path))
         with pytest.raises(SystemExit):
-            MusicGlyphToolkit().run(['--export_lilypond=true',
+            MusicGlyphToolkit().run(['--export_lilypond=true', UNNAMED,
                                      os.path.join(FIXTURES, 'notehead_for_export.svg')],
                                     output=io.BytesIO())
         assert "'stem-up' is a <path>, not a rectangle" in capsys.readouterr().err
         assert list(tmp_path.glob('*.ly')) == []
+
+
+def add_named_stems(doc, parent=None):
+    """Draw the four named stems on a formatted notehead_basic: the side
+    pair at the edges, the middle pair on the centre line."""
+    parent = doc.getElementById('layer1') if parent is None else parent
+    for sid, x, y in (('stem-up-side', 100, -350), ('stem-down-side', -120, 0),
+                      ('stem-up-middle', -10, -440), ('stem-down-middle', -10, 90)):
+        inkex.etree.SubElement(parent, inkex.addNS('rect', 'svg'),
+                               {'id': sid, 'x': str(x), 'y': str(y),
+                                'width': '20', 'height': '350'})
+    return doc
+
+
+class TestNamedStemsAreStems:
+    """The four named stems are read wherever stem-up and stem-down are."""
+
+    FIXTURE = os.path.join(FIXTURES, 'notehead_basic.svg')
+
+    def formatted_with_named(self, parent_id=None):
+        doc = run_toolkit(self.FIXTURE, '--stem_placemarkers=false')
+        parent = doc.getElementById(parent_id) if parent_id else None
+        return add_named_stems(doc, parent)
+
+    def test_transformed_named_rect_is_baked(self, tmp_path):
+        doc = self.formatted_with_named()
+        flipped = next(e for e in doc.iter() if e.get('id') == 'stem-down-middle')
+        flipped.set('x', '-10')
+        flipped.set('transform', 'scale(-1,1)')
+        doc = rerun_toolkit(doc, tmp_path)
+        assert rect_of(doc, 'stem-down-middle') == pytest.approx((-10.0, 90.0, 20.0, 350.0))
+        assert transformed(doc) == []
+
+    def test_named_rects_move_with_the_notehead(self, tmp_path):
+        doc = self.formatted_with_named()
+        before = {sid: rect_of(doc, sid) for sid in NAMED_STEM_IDS}
+        doc = rerun_toolkit(doc, tmp_path, '--nh_semitones=3')
+        for sid in NAMED_STEM_IDS:
+            expected = tuple(v * 1.5 for v in before[sid])
+            assert rect_of(doc, sid) == pytest.approx(expected, abs=0.01), sid
+
+    @pytest.mark.parametrize('sid', NAMED_STEM_IDS)
+    def test_named_path_stem_is_refused(self, sid, tmp_path, capsys):
+        doc = run_toolkit(self.FIXTURE, '--stem_placemarkers=false')
+        inkex.etree.SubElement(doc.getElementById('layer1'), inkex.addNS('path', 'svg'),
+                               {'id': sid, 'd': 'M -10 -30 L 10 -30 L 10 -380 L -10 -380 Z'})
+        with pytest.raises(SystemExit):
+            rerun_toolkit(doc, tmp_path)
+        assert f"'{sid}' is a <path>, not a rectangle" in capsys.readouterr().err
+
+    def test_named_rects_count_in_the_bounds(self, tmp_path):
+        doc = rerun_toolkit(self.formatted_with_named(), tmp_path)
+        # stem-up-middle reaches y -440, stem-down-middle y 440
+        view = next(e for e in doc.iter() if e.get('id') == FULL_VIEW_ID)
+        top, height = (float(v) for v in view.get('viewBox').split()[1::2])
+        assert (top, top + height) == pytest.approx((-440.0, 440.0))
+        ids = {e.get('id') for e in doc.iter()}
+        assert {'guideline-semi-iplus5', 'guideline-semi-iminus5'} <= ids
+
+    def test_named_rects_are_gathered_behind_the_notehead(self, tmp_path):
+        doc = rerun_toolkit(self.formatted_with_named(GUIDELINES_LAYER_ID), tmp_path)
+        layer = doc.getElementById('layer1')
+        order = [e.get('id') for e in layer]
+        for sid in NAMED_STEM_IDS:
+            assert sid in order, sid
+            assert order.index(sid) < order.index('notehead'), sid
+        assert not any(in_guidelines_layer(doc, sid) for sid in NAMED_STEM_IDS)
+
+    def test_glyph_mode_removes_named_rects(self, tmp_path):
+        doc = rerun_toolkit(self.formatted_with_named(), tmp_path, '--active_tab=tab_glyph')
+        for sid in NAMED_STEM_IDS:
+            assert doc.getElementById(sid) is None, sid
+
+
+SIDE = ('stem-up-side', 'stem-down-side')
+MIDDLE = ('stem-up-middle', 'stem-down-middle')
+MINIM = ('stem-minim-up', 'stem-minim-down')
+
+
+class TestCheckStemChoice:
+    """check_stem_choice: each stop names the rect and the fix."""
+
+    def stop(self, present, places, pair='ask'):
+        with pytest.raises(inkex.AbortExtension) as err:
+            check_stem_choice(set(present), places, pair)
+        return str(err.value)
+
+    @pytest.mark.parametrize('present,places,pair', [
+        ((), 'both', 'ask'), (SIDE + MIDDLE, 'both', 'ask'), (SIDE, 'side', 'ask'),
+        (SIDE + MIDDLE, 'side', 'ask'), (('stem-up-middle',), 'middle', 'ask'),
+        (('stem-up', 'stem-down') + MINIM, 'unnamed', 'ask'), (('stem-up', 'stem-down'), 'both', 'side'),
+    ])
+    def test_allowed(self, present, places, pair):
+        check_stem_choice(set(present), places, pair)
+
+    @pytest.mark.parametrize('present,places,missing,place', [
+        (('stem-up-middle',), 'side', 'stem-down-middle', 'middle'),
+        (('stem-down-side',), 'middle', 'stem-up-side', 'side'),
+    ])
+    def test_half_named_pair_of_a_place_not_placed(self, present, places, missing, place):
+        msg = self.stop(present, places)
+        assert f"Missing stem placemarker: {missing}." in msg
+        assert f'<rect id="{missing}">' in msg and f"delete {present[0]}" in msg
+        assert f"includes the {place} stems" in msg
+
+    @pytest.mark.parametrize('places', ['both', 'side', 'middle'])
+    def test_unnamed_pair_left_at_stop_and_ask(self, places):
+        msg = self.stop(('stem-up', 'stem-down'), places)
+        assert 'stem-up, stem-down' in msg
+        assert "\"This file's stem-up and stem-down are\" to Side stems or Middle stems" in msg
+        assert "'One unnamed pair (stem-up, stem-down)'" in msg
+
+    def test_named_stems_with_one_unnamed_pair(self):
+        msg = self.stop(('stem-up-side', 'stem-down-middle'), 'unnamed')
+        assert 'stem-up-side, stem-down-middle' in msg
+        assert 'Choose a named place under Stems to place, or delete stem-up-side, stem-down-middle' in msg
+
+    @pytest.mark.parametrize('present', [MINIM, SIDE + MINIM])
+    def test_minim_pair_with_named_stems(self, present):
+        msg = self.stop(present, 'both')
+        assert 'stem-minim-up, stem-minim-down' in msg
+        assert 'goes with the unnamed pair only' in msg
+        assert "or choose 'One unnamed pair (stem-up, stem-down)'" in msg
+
+
+def stem_ids(doc):
+    return [e.get('id') for e in doc.iter() if e.get('id') in STEM_IDS]
+
+
+class TestStemPlaces:
+    """--stem_places: the stems each choice generates, and what it keeps."""
+
+    FIXTURE = os.path.join(FIXTURES, 'notehead_basic.svg')
+
+    @pytest.mark.parametrize('places,ids', [
+        ('both', SIDE + MIDDLE), ('side', SIDE), ('middle', MIDDLE),
+        ('unnamed', ('stem-up', 'stem-down')),
+    ])
+    def test_generated_ids(self, places, ids):
+        doc = run_toolkit(self.FIXTURE, f'--stem_places={places}')
+        assert sorted(stem_ids(doc)) == sorted(ids)
+
+    def test_side_stems_go_where_the_unnamed_pair_goes(self):
+        named = run_toolkit(self.FIXTURE, '--stem_places=side')
+        unnamed = run_toolkit(self.FIXTURE, UNNAMED)
+        assert rect_of(named, 'stem-up-side') == rect_of(unnamed, 'stem-up')
+        assert rect_of(named, 'stem-down-side') == rect_of(unnamed, 'stem-down')
+
+    def test_middle_stems_meet_the_outline_on_the_centre_line(self):
+        # notehead_basic is the ellipse 240 x 200: stems 200/9 wide
+        doc = run_toolkit(self.FIXTURE, '--stem_places=middle')
+        w = 200.0 / 9.0
+        x, y, width, height = rect_of(doc, 'stem-up-middle')
+        assert (x, width, height) == pytest.approx((-w / 2, w, 350.0))
+        commands = parse_and_normalize(doc.getElementById('notehead').get('d'))
+        up, down = middle_stem_ends(commands, w / 2)
+        assert y + height == pytest.approx(up)
+        assert rect_of(doc, 'stem-down-middle')[1] == pytest.approx(down)
+        # Just below the ellipse's top, where its edge meets the stem's corners
+        assert -100.0 < up < -98.0
+
+    def test_colours(self):
+        doc = run_toolkit(self.FIXTURE, '--color_stem_up=#112233', '--color_stem_down=#445566')
+        for sid in SIDE + MIDDLE:
+            colour = '#112233' if sid.startswith('stem-up') else '#445566'
+            assert doc.getElementById(sid).get('style') == f'fill:{colour};stroke:none', sid
+
+    def test_kept_where_it_is(self, tmp_path):
+        doc = run_toolkit(self.FIXTURE)
+        doc.getElementById('stem-up-middle').set('x', '30')
+        doc = rerun_toolkit(doc, tmp_path)
+        assert rect_of(doc, 'stem-up-middle')[0] == 30.0
+
+    def test_whole_pair_of_a_place_not_chosen_is_left_alone(self, tmp_path):
+        both = run_toolkit(self.FIXTURE)
+        doc = rerun_toolkit(both, tmp_path, '--stem_places=side')
+        assert sorted(stem_ids(doc)) == sorted(SIDE + MIDDLE)
+        assert rect_of(doc, 'stem-up-middle') == rect_of(both, 'stem-up-middle')
+
+    def test_placemarkers_off_removes_every_stem(self, tmp_path):
+        doc = rerun_toolkit(run_toolkit(self.FIXTURE), tmp_path, '--stem_placemarkers=false')
+        assert stem_ids(doc) == []
+
+    def test_a_stop_changes_nothing(self, tmp_path, capsys):
+        source = pathlib.Path(FIXTURES, 'notehead_minim.svg').read_bytes()
+        path = tmp_path / 'minim.svg'
+        path.write_bytes(source)
+        out = io.BytesIO()
+        with pytest.raises(SystemExit):
+            MusicGlyphToolkit().run([str(path)], output=out)
+        assert out.getvalue() == b'' and path.read_bytes() == source
+        assert 'goes with the unnamed pair only' in capsys.readouterr().err
+
+
+class TestUnnamedPairRenames:
+    """unnamed_pair_renames: stem-up and stem-down take a place's names when asked."""
+
+    PAIR = {'stem-up', 'stem-down'}
+
+    @pytest.mark.parametrize('pair,ids', [('side', SIDE), ('middle', MIDDLE)])
+    def test_to_each_place(self, pair, ids):
+        assert unnamed_pair_renames(self.PAIR, 'both', pair) == dict(zip(('stem-up', 'stem-down'), ids))
+
+    @pytest.mark.parametrize('places,pair', [('both', 'ask'), ('unnamed', 'side'), ('unnamed', 'middle')])
+    def test_nothing_renamed(self, places, pair):
+        assert unnamed_pair_renames(self.PAIR, places, pair) == {}
+
+    def test_only_what_is_there(self):
+        assert unnamed_pair_renames({'stem-down'}, 'side', 'middle') == {'stem-down': 'stem-down-middle'}
+
+    def test_a_name_the_file_has_stops(self):
+        with pytest.raises(inkex.AbortExtension, match='both stem-up and stem-up-middle'):
+            unnamed_pair_renames(self.PAIR | {'stem-up-middle'}, 'both', 'middle')
+
+
+class TestStemNameDisagreement:
+    """stem_name_disagreement: the message, and None when name and place agree."""
+
+    def test_agree(self):
+        assert stem_name_disagreement('stem-up-side', (100.0, -350.0, 20.0, 350.0), -120.0, 120.0) is None
+        assert stem_name_disagreement('stem-up-middle', (-10.0, -440.0, 20.0, 350.0), -120.0, 120.0) is None
+
+    def test_side_named_in_the_middle(self):
+        msg = stem_name_disagreement('stem-up-side', (-8.0, -440.0, 20.0, 350.0), -120.0, 120.0)
+        assert msg == ("stem-up-side is named for the side, but its centre (x = 0.02) is nearer "
+                       "the notehead's centre line than its edge: it reads as a middle stem. "
+                       "Nothing was renamed or moved. If it is a middle stem, give it the id stem-up-middle.")
+
+    def test_middle_named_at_an_edge(self):
+        msg = stem_name_disagreement('stem-down-middle', (-120.0, 0.0, 20.0, 350.0), -120.0, 120.0)
+        assert "stem-down-middle is named for the middle, but its centre (x = -1.1)" in msg
+        assert "nearer the notehead's edge than its centre line: it reads as a side stem" in msg
+        assert msg.endswith("give it the id stem-down-side.")
+
+
+class TestRenameAndWarn:
+    """Renaming the unnamed pair when asked, and the message when a stem is dragged."""
+
+    FIXTURE = os.path.join(FIXTURES, 'notehead_basic.svg')
+
+    @pytest.mark.parametrize('pair,ids,generated', [('side', SIDE, MIDDLE), ('middle', MIDDLE, SIDE)])
+    def test_rename_to_each_place(self, pair, ids, generated, tmp_path):
+        unnamed = run_toolkit(self.FIXTURE, UNNAMED)
+        doc = rerun_toolkit(unnamed, tmp_path, f'--unnamed_pair={pair}')
+        assert rect_of(doc, ids[0]) == rect_of(unnamed, 'stem-up')
+        assert rect_of(doc, ids[1]) == rect_of(unnamed, 'stem-down')
+        assert sorted(stem_ids(doc)) == sorted(SIDE + MIDDLE)
+        assert rect_of(doc, generated[0]) == rect_of(run_toolkit(self.FIXTURE), generated[0])
+
+    def test_the_wrong_place_is_said(self, tmp_path, capsys):
+        unnamed = run_toolkit(self.FIXTURE, UNNAMED)
+        capsys.readouterr()
+        doc = rerun_toolkit(unnamed, tmp_path, '--unnamed_pair=middle')
+        err = capsys.readouterr().err
+        assert 'stem-up-middle is named for the middle' in err
+        assert 'stem-down-middle is named for the middle' in err
+        assert rect_of(doc, 'stem-up-middle') == rect_of(unnamed, 'stem-up')
+
+    @pytest.mark.parametrize('sid,x,reading', [('stem-up-side', '-11', 'middle'),
+                                               ('stem-down-middle', '-120', 'side')])
+    def test_dragged_stem_is_said_and_nothing_else_changes(self, sid, x, reading, tmp_path, capsys):
+        formatted = run_toolkit(self.FIXTURE)
+        path = tmp_path / 'formatted.svg'
+        path.write_bytes(formatted.tostring())
+        undragged = update_bytes(path.read_bytes(), tmp_path)
+        doc = inkex.load_svg(io.BytesIO(undragged)).getroot()
+        next(e for e in doc.iter() if e.get('id') == sid).set('x', x)
+        dragged = doc.tostring()
+        capsys.readouterr()
+        result = update_bytes(dragged, tmp_path)
+        err = capsys.readouterr().err
+        assert f'{sid} is named for the' in err and f'it reads as a {reading} stem' in err
+        assert err.count('reads as') == 1
+        # The canvas is formatted all the same: the dragged rect stays where it
+        # was put, and nothing but the full view's width answers to it
+        assert result == dragged or _without_full_view(result) == _without_full_view(dragged)
+        assert rect_of(inkex.load_svg(io.BytesIO(result)).getroot(), sid)[0] == float(x)
+
+
+def _without_full_view(svg_bytes):
+    return re.sub(rb'<view id="full-view"[^>]*/>', b'', svg_bytes)
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))

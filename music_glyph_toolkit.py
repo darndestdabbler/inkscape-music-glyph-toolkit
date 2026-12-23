@@ -25,8 +25,15 @@ from inkex import PathElement
 # Optional user-drawn minim stem placemarkers (both or neither)
 MINIM_STEM_IDS = ('stem-minim-up', 'stem-minim-down')
 
+# The one unnamed pair, which the toolkit before 1.2.0 placed at the side
+UNNAMED_STEM_IDS = ('stem-up', 'stem-down')
+
+# The stems named for their place, in the .ly's order: side up, side down,
+# middle up, middle down
+NAMED_STEM_IDS = ('stem-up-side', 'stem-down-side', 'stem-up-middle', 'stem-down-middle')
+
 # IDs that the toolkit manages — used to skip during MCLZ normalization
-STEM_IDS = {'stem-up', 'stem-down', *MINIM_STEM_IDS}
+STEM_IDS = {*UNNAMED_STEM_IDS, *NAMED_STEM_IDS, *MINIM_STEM_IDS}
 GUIDELINES_LAYER_ID = 'guidelines-layer'
 FULL_VIEW_ID = 'full-view'
 
@@ -392,6 +399,109 @@ def path_extreme_points(commands):
 
     return points
 
+
+def _bezier(p0, p1, p2, p3, t):
+    s = 1 - t
+    return s*s*s*p0 + 3*s*s*t*p1 + 3*s*t*t*p2 + t*t*t*p3
+
+
+def centre_line_crossings(commands, x=0.0):
+    """Find where the vertical line at x crosses a normalized MCLZ outline.
+
+    Each line is solved directly. Each cubic is split where its x turns
+    back (its x extremes), so x is monotonic on every piece, and each piece
+    that reaches x is solved by bisection to the precision of a float.
+
+    Args:
+        commands: List of (cmd, args) tuples from parse_and_normalize().
+        x: The vertical line's x.
+
+    Returns:
+        (top, bottom): the smallest and largest SVG y of the crossings (the
+        highest and lowest points, SVG y pointing down), or None when the
+        line misses the outline.
+    """
+    ys = []
+    eps = 1e-9
+
+    def solve(fx, fy, t0, t1):
+        a, b = fx(t0) - x, fx(t1) - x
+        if abs(a) < eps:
+            ys.append(fy(t0))
+        if abs(b) < eps:
+            ys.append(fy(t1))
+        if a * b < 0 and abs(a) >= eps and abs(b) >= eps:
+            for _ in range(80):
+                m = (t0 + t1) / 2
+                if (fx(m) - x) * a > 0:
+                    t0 = m
+                else:
+                    t1 = m
+            ys.append(fy((t0 + t1) / 2))
+
+    start = cur = (0.0, 0.0)
+    for cmd, args in commands:
+        if cmd == 'M':
+            start = cur = (args[0], args[1])
+            continue
+        if cmd == 'Z':
+            end = start
+        else:
+            end = (args[-2], args[-1])
+        if cmd in ('L', 'Z'):
+            (x0, y0), (x1, y1) = cur, end
+            solve(lambda t: x0 + (x1 - x0) * t, lambda t: y0 + (y1 - y0) * t, 0.0, 1.0)
+        elif cmd == 'C':
+            xs = (cur[0], args[0], args[2], end[0])
+            yc = (cur[1], args[1], args[3], end[1])
+            cuts = [0.0] + sorted(t for t, _ in _cubic_axis_extremes(*xs)) + [1.0]
+            for t0, t1 in zip(cuts, cuts[1:]):
+                solve(lambda t: _bezier(*xs, t), lambda t: _bezier(*yc, t), t0, t1)
+        cur = end
+
+    if not ys:
+        return None
+    return min(ys), max(ys)
+
+
+def middle_stem_ends(commands, half_width):
+    """Where a middle stem, centred on x = 0, meets the notehead (design rule B).
+
+    Across the stem's width, -half_width..+half_width, the up stem's bottom
+    goes on the lowest point of the outline's top edge and the down stem's
+    top on the highest point of its bottom edge, so both of a stem's corners
+    touch the notehead. The edge's turning points in the width are its
+    vertices and its y extremes, which path_extreme_points lists, so the
+    width's two ends and those points are the only places to look.
+
+    Returns:
+        (up_bottom_y, down_top_y) in SVG y, or None when no vertical in the
+        width crosses the outline.
+    """
+    candidates = {-half_width, 0.0, half_width}
+    candidates.update(px for px, _ in path_extreme_points(commands)
+                      if -half_width < px < half_width)
+    found = [c for c in (centre_line_crossings(commands, cx) for cx in sorted(candidates)) if c]
+    if not found:
+        return None
+    return max(top for top, _ in found), min(bottom for _, bottom in found)
+
+
+def stem_place_from_position(rect, left, right):
+    """Read a stem's place from where its rect is.
+
+    Args:
+        rect: (x, y, width, height) of the stem.
+        left, right: the notehead box's edges; its centre line is x = 0.
+
+    Returns:
+        'side' when the rect's centre is nearer the box edge on its side
+        than the centre line, 'middle' otherwise (exactly halfway, too).
+    """
+    cx = rect[0] + rect[2] / 2.0
+    edge = right if cx > 0 else left
+    return 'side' if abs(cx - edge) < abs(cx) else 'middle'
+
 # ═══════════════════════════════════════════════════════════════════════════════
 #  Core pipeline: parse → normalize → format
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -668,6 +778,122 @@ def minim_stem_pair(rects):
     return rects
 
 
+# The named pairs, (up, down), by place
+NAMED_PAIRS = {'side': NAMED_STEM_IDS[0:2], 'middle': NAMED_STEM_IDS[2:4]}
+
+# --stem_places: the named places each choice places ('unnamed' places none)
+STEM_PLACES = {'both': ('side', 'middle'), 'side': ('side',),
+               'middle': ('middle',), 'unnamed': ()}
+
+UNNAMED_CHOICE = "'One unnamed pair (stem-up, stem-down)'"
+UNNAMED_CONTROL = "This file's stem-up and stem-down are"
+
+
+def check_stem_choice(present, stem_places, unnamed_pair):
+    """Stop, before anything changes, on a file whose stems the choice cannot place.
+
+    Args:
+        present: the stem ids the file has (named, unnamed and minim).
+        stem_places: --stem_places (both, side, middle or unnamed).
+        unnamed_pair: --unnamed_pair (ask, side or middle).
+
+    Raises:
+        inkex.AbortExtension: naming the rect and the fix.
+    """
+    named = [sid for sid in NAMED_STEM_IDS if sid in present]
+    unnamed = [sid for sid in UNNAMED_STEM_IDS if sid in present]
+    minim = [sid for sid in MINIM_STEM_IDS if sid in present]
+    places = STEM_PLACES[stem_places]
+
+    if not places:
+        if named:
+            raise inkex.AbortExtension(
+                f"This file has named stems ({', '.join(named)}), and Stems to place "
+                f"is {UNNAMED_CHOICE}.\n\n"
+                f"Choose a named place under Stems to place, or delete {', '.join(named)}."
+            )
+        return
+
+    if unnamed and unnamed_pair == 'ask':
+        raise inkex.AbortExtension(
+            f"This file has the unnamed pair ({', '.join(unnamed)}), and Stems to place "
+            f"names the stems it places.\n\n"
+            f"Set \"{UNNAMED_CONTROL}\" to Side stems or Middle stems, and the pair takes "
+            f"that place's names where it is; or choose {UNNAMED_CHOICE} under Stems to place."
+        )
+
+    for place, pair in NAMED_PAIRS.items():
+        have = [sid for sid in pair if sid in present]
+        if len(have) == 1 and place not in places:
+            missing = next(sid for sid in pair if sid not in present)
+            raise inkex.AbortExtension(
+                f"Missing stem placemarker: {missing}.\n\n"
+                f"{have[0]} has no partner, and Stems to place does not place the {place} "
+                f"stems. Draw <rect id=\"{missing}\">, delete {have[0]}, or choose a "
+                f"Stems to place that includes the {place} stems."
+            )
+
+    if minim:
+        raise inkex.AbortExtension(
+            f"This file has the minim pair ({', '.join(minim)}), and Stems to place "
+            f"names its stems.\n\n"
+            f"The minim pair goes with the unnamed pair only: delete {', '.join(minim)}, "
+            f"or choose {UNNAMED_CHOICE} under Stems to place."
+        )
+
+
+def unnamed_pair_renames(present, stem_places, unnamed_pair):
+    """The new ids of the file's stem-up and stem-down, when asked to name them.
+
+    Args:
+        present: the stem ids the file has.
+        stem_places: --stem_places; the unnamed choice renames nothing.
+        unnamed_pair: --unnamed_pair; side or middle names the pair for
+            that place, ask renames nothing.
+
+    Returns:
+        {old id: new id} for the unnamed stems present, or {} for none.
+
+    Raises:
+        inkex.AbortExtension: when the new id is one the file already has.
+    """
+    if not STEM_PLACES[stem_places] or unnamed_pair not in NAMED_PAIRS:
+        return {}
+    renames = {old: new for old, new in zip(UNNAMED_STEM_IDS, NAMED_PAIRS[unnamed_pair])
+               if old in present}
+    for old, new in renames.items():
+        if new in present:
+            raise inkex.AbortExtension(
+                f"This file has both {old} and {new}, so {old} cannot take the name {new}.\n\n"
+                f"Delete one of them, or set \"{UNNAMED_CONTROL}\" to the other place."
+            )
+    return renames
+
+
+def stem_name_disagreement(sid, rect, left, right):
+    """The message for a named stem whose position reads as the other place.
+
+    Args:
+        sid: a named stem id.
+        rect: its (x, y, width, height).
+        left, right: the notehead box's edges.
+
+    Returns:
+        The message, or None when its position agrees with its name.
+    """
+    named = 'side' if sid in NAMED_PAIRS['side'] else 'middle'
+    read = stem_place_from_position(rect, left, right)
+    if read == named:
+        return None
+    other = sid.replace(f'-{named}', f'-{read}')
+    cx = round((rect[0] + rect[2] / 2.0) * 0.01, 4)
+    nearer = ("the notehead's centre line than its edge" if read == 'middle'
+              else "the notehead's edge than its centre line")
+    return (f"{sid} is named for the {named}, but its centre (x = {cx}) is nearer "
+            f"{nearer}: it reads as a {read} stem. Nothing was renamed or moved. "
+            f"If it is a {read} stem, give it the id {other}.")
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
 #  Inkscape extension class
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -705,6 +931,8 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         pars.add_argument("--active_tab", type=str, default="tab_notehead")
         pars.add_argument("--nh_semitones", type=str, default="2.0")
         pars.add_argument("--stem_placemarkers", type=inkex.Boolean, default=True)
+        pars.add_argument("--stem_places", type=str, default="both", choices=sorted(STEM_PLACES))
+        pars.add_argument("--unnamed_pair", type=str, default="ask", choices=["ask", "side", "middle"])
         pars.add_argument("--color_stem_up", type=str, default="#FF00FF")
         pars.add_argument("--color_stem_down", type=str, default="#00FFFF")
         pars.add_argument("--glyph_semitones", type=str, default="4.0")
@@ -1061,8 +1289,19 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         hollows = [e for e in svg.descendants().filter(PathElement) if 'hollow' in e.get('id', '').lower()]
 
         # Find existing stems (could be rect or path from previous runs)
-        existing_stem_up = self._find_existing_stem('stem-up')
-        existing_stem_down = self._find_existing_stem('stem-down')
+        placed_ids = NAMED_STEM_IDS + UNNAMED_STEM_IDS
+        existing_stems = {sid: self._find_existing_stem(sid) for sid in placed_ids}
+        if self.options.stem_placemarkers:
+            # Name the unnamed pair when asked, then check the stems as named
+            present = {sid for sid, elem in existing_stems.items() if elem is not None}
+            present |= {sid for sid in MINIM_STEM_IDS if self._find_existing_stem(sid) is not None}
+            renames = unnamed_pair_renames(present, self.options.stem_places,
+                                           self.options.unnamed_pair)
+            present = (present - set(renames)) | set(renames.values())
+            check_stem_choice(present, self.options.stem_places, self.options.unnamed_pair)
+            for old, new in renames.items():
+                existing_stems[old].set('id', new)
+                existing_stems[new], existing_stems[old] = existing_stems[old], None
 
         if len(noteheads) != 1: raise inkex.AbortExtension("Exactly 1 'notehead' path is required.")
         notehead = noteheads[0]
@@ -1139,7 +1378,7 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         # --- Keep the user's stems; drop them without placemarkers. A stem
         # that is not a rect stops the run when the rects are read below ---
         stems = {}
-        for sid, elem in (('stem-up', existing_stem_up), ('stem-down', existing_stem_down)):
+        for sid, elem in existing_stems.items():
             if self.options.stem_placemarkers and elem is not None:
                 stems[sid] = elem
             elif elem is not None:
@@ -1156,11 +1395,25 @@ class MusicGlyphToolkit(inkex.EffectExtension):
 
         if self.options.stem_placemarkers:
             # --- Generate the missing stems as rectangles ---
+            # of the places chosen: side stems where stem-up and stem-down
+            # have always gone, middle stems centred on x = 0, their ends on
+            # the outline across their width (or on the box's top and bottom)
             SVG_NS = '{http://www.w3.org/2000/svg}'
-            computed = {
-                'stem-up': (maxX - w_stem, minY_at_maxX - STEM_HEIGHT, self.options.color_stem_up),
-                'stem-down': (minX, maxY_at_minX, self.options.color_stem_down),
-            }
+            up, down = self.options.color_stem_up, self.options.color_stem_down
+            side_up = (maxX - w_stem, minY_at_maxX - STEM_HEIGHT, up)
+            side_down = (minX, maxY_at_minX, down)
+            places = STEM_PLACES[self.options.stem_places]
+            if places:
+                computed = {}
+                if 'side' in places:
+                    computed.update(zip(NAMED_PAIRS['side'], (side_up, side_down)))
+                if 'middle' in places:
+                    ends = middle_stem_ends(nh_commands, w_stem / 2.0) or (bbox.top, bbox.bottom)
+                    computed.update(zip(NAMED_PAIRS['middle'], (
+                        (-w_stem / 2.0, ends[0] - STEM_HEIGHT, up),
+                        (-w_stem / 2.0, ends[1], down))))
+            else:
+                computed = dict(zip(UNNAMED_STEM_IDS, (side_up, side_down)))
             for sid, (x, y, color) in computed.items():
                 if sid not in stems:
                     stems[sid] = inkex.etree.SubElement(layer, f'{SVG_NS}rect', attrib={
@@ -1170,10 +1423,21 @@ class MusicGlyphToolkit(inkex.EffectExtension):
                         'style': f'fill:{color};stroke:none',
                     })
 
-            rects += list(self._read_rects(('stem-up', 'stem-down')).values())
+            placed = self._read_rects(placed_ids)
+            rects += list(placed.values())
 
-        # Gather into the notehead's layer, stems behind notehead/hollow
-        for el in [stems.get('stem-down'), stems.get('stem-up'), notehead, hollow]:
+            # Say where a stem's name and its position disagree; change nothing
+            for sid in NAMED_STEM_IDS:
+                if sid in placed:
+                    message = stem_name_disagreement(sid, placed[sid], -tnw / 2.0, tnw / 2.0)
+                    if message:
+                        self.msg(message)
+
+        # Gather into the notehead's layer, stems behind notehead/hollow:
+        # each pair down then up, named pairs before the unnamed one
+        gathered = [g for i in range(0, len(placed_ids), 2)
+                    for g in (stems.get(placed_ids[i + 1]), stems.get(placed_ids[i]))]
+        for el in gathered + [notehead, hollow]:
             if el is not None:
                 layer.append(el)
 
@@ -1340,11 +1604,12 @@ class MusicGlyphToolkit(inkex.EffectExtension):
         if stems and notehead_elem is not None and self.options.stem_placemarkers:
             clean_id = re.sub(r'[^a-zA-Z0-9-]', '-', notehead_elem.get('id')).strip('-')
             stem_rects = self._read_rects(STEM_IDS)
-            # Attachment points where each stem meets the notehead,
-            # the minim pair (if drawn) beside the regular one
-            for sid in ('stem-up', 'stem-down') + MINIM_STEM_IDS:
+            # Attachment points where each stem meets the notehead: side up,
+            # side down, middle up, middle down, then the unnamed pair and
+            # the minim pair (if drawn) beside it
+            for sid in NAMED_STEM_IDS + UNNAMED_STEM_IDS + MINIM_STEM_IDS:
                 if sid in stem_rects:
-                    point = stem_attachment_point(*stem_rects[sid], up=sid.endswith('-up'))
+                    point = stem_attachment_point(*stem_rects[sid], up='-up' in sid)
                     out_lines.append(stem_define(f"{clean_base}-{clean_id}-{sid}", point))
             out_lines.append("")
 

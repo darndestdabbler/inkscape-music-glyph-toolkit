@@ -3,7 +3,7 @@
     <name>General Glyph Formatter</name>
     <id>com.music.glyph_toolkit.glyph</id>
 
-    <label>Music Glyph Toolkit 1.1.0</label>
+    <label>Music Glyph Toolkit 1.2.0</label>
 
     <param name="active_tab" type="string" gui-hidden="true">tab_glyph</param>
 

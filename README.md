@@ -4,7 +4,7 @@ A professional Inkscape extension designed to bridge the gap between visual vect
 
 This toolkit standardizes musical assets by applying strict mathematical coordinate translations, proportional semitone-based scaling, absolute path conversion, and direct code generation.
 
-**Status:** 1.1.0 — complete for its scope. The SVGs it produces are made for the [Chromatic Notation Configurator](https://github.com/darndestdabbler/chromatic-notation-configurator), which imports them as noteheads and glyphs.
+**Status:** 1.2.0 — complete for its scope. The SVGs it produces are made for the [Chromatic Notation Configurator](https://github.com/darndestdabbler/chromatic-notation-configurator), which imports them as noteheads and glyphs.
 
 ## Known limitations
 
@@ -18,12 +18,13 @@ This toolkit standardizes musical assets by applying strict mathematical coordin
 * **Two Menu Entries:** **Notehead Formatter** for noteheads, and **General Glyph Formatter** for clefs, rests, accidentals and time signatures. Each dialog shows only its own settings.
 * **One Action:** **Apply** always formats the canvas, and applying again is safe. Tick **Also export to LilyPond (.ly)** and the same Apply also writes the `.ly`.
 * **1 Semitone = 100 Units:** A standardized internal coordinate grid. If a user sets a notehead height to 2 semitones, the geometric height of the path is strictly baked to 200 units.
-* **Intelligent Stem Anchoring:** Automatically attaches stems (as `<rect>` elements) to the exact visual `minY at maxX` (Top-Right) and `maxY at minX` (Bottom-Left) of the notehead curve. Stems can be repositioned in Inkscape before export.
+* **Side and Middle Stems, Named:** a notehead file carries stems in both places a notation may choose, each named for its place: `stem-up-side`, `stem-down-side`, `stem-up-middle` and `stem-down-middle`. **Stems to place** chooses which the tool generates; *One unnamed pair (stem-up, stem-down)* writes the file the toolkit wrote before 1.2.0. A stem whose position disagrees with its name draws a message, and nothing is renamed or moved.
+* **Intelligent Stem Anchoring:** side stems (as `<rect>` elements) attach to the exact visual `minY at maxX` (Top-Right) and `maxY at minX` (Bottom-Left) of the notehead curve. Middle stems are centred on x = 0, and meet the outline across their width: the up stem's bottom on the lowest point of the outline's top edge under it, the down stem's top on the highest point of its bottom edge, so both of a stem's corners touch the notehead. Stems can be repositioned in Inkscape before export.
 * **Standard Stem Height:** 350 units (3.5 semitones), matching standard engraving proportions.
 * **Dynamic Stem Width:** Calculated based on standard typographic rules: `max(Height/9, 20 units)`. This ensures stems are never thinner than a standard staff line, even for tall cluster chords.
 * **Stemless Notehead Support:** Uncheck the "Stem placemarkers" option to process noteheads with no stems at all, for semibreves, breves, and other stemless notation.
 * **Strict MCLZ Path Conversion:** Automatically normalizes messy SVG outputs (translating `S`, `Q`, `T`, `A`, `H`, `V` commands) into strictly absolute `M` (Move), `L` (Line), `C` (Cubic Bezier), and `Z` (ClosePath) coordinates.
-* **LilyPond Export:** Generates a `.ly` Scheme file with `\version` header, path coordinates in semitone units (÷100), Y-axis inverted, and stem attachment point defines. It is written from the canvas the same Apply has just formatted, so it never needs a separate validation step.
+* **LilyPond Export:** Generates a `.ly` Scheme file with `\version` header, path coordinates in semitone units (÷100), Y-axis inverted, and a stem attachment point define for each stem rect. It is written from the canvas the same Apply has just formatted, so it never needs a separate validation step.
 
 ## Installation
 
@@ -72,10 +73,14 @@ Each formatter is its own entry under **Extensions → Music Typography**, and e
 1. Draw your notehead and optional hollow cutout.
 2. Convert them to paths (`Ctrl+Shift+C`).
 3. Open the Object Properties (`Ctrl+Shift+O`) and set the ID of the main shape to `notehead`. If you have a cutout, set its ID to `hollow`.
-4. Open **Extensions → Music Typography → Notehead Formatter…**, enter the desired height in semitones, and click **Apply**.
-5. The tool generates stem rectangles (`stem-up` and `stem-down`) automatically. You can reposition these in Inkscape before exporting. Applying again keeps them where you put them, and moves and scales them with the notehead when it is recentred or given a new height. Delete one to have it regenerated at the computed position.
-6. Optionally, if minims attach their stems elsewhere, draw a second pair of rectangles after this first Apply and set their IDs to `stem-minim-up` and `stem-minim-down`. Draw both or neither: with only one, the tool stops and names the missing one. Later runs keep them where you drew them, move and scale them with the notehead, and include them in the guidelines and full-view bounds. The export adds `-stem-minim-up` / `-stem-minim-down` defines.
-7. For stemless noteheads (semibreves, breves, and other whole-note-style notation), uncheck **Stem placemarkers** before applying. No stem rectangles are generated, and the semitone guidelines and full-view bounds are computed from the notehead geometry alone.
+4. Open **Extensions → Music Typography → Notehead Formatter…**, enter the desired height in semitones, choose **Stems to place**, and click **Apply**:
+   * *Side and middle* (the default) generates `stem-up-side`, `stem-down-side`, `stem-up-middle` and `stem-down-middle`.
+   * *Side only* and *Middle only* generate that place's pair. A whole pair of the other place that the file already has is left alone.
+   * *One unnamed pair (stem-up, stem-down)* generates `stem-up` and `stem-down` at the side, as the toolkit did before 1.2.0. Until the Configurator 1.5.0 is released, this is the file every Configurator reads.
+5. The tool generates only the stems the file lacks. You can reposition them in Inkscape before exporting. Applying again keeps them where you put them, and moves and scales them with the notehead when it is recentred or given a new height. Delete one to have it regenerated at the computed position. If a stem named for the side sits nearer the centre line than the edge, or one named for the middle sits nearer an edge, Apply says so in a message and formats the canvas all the same.
+6. **A file from before 1.2.0** has `stem-up` and `stem-down`. With a named place chosen, Apply stops and asks what they are: set **This file's stem-up and stem-down are** to *Side stems* or *Middle stems*, and Apply gives them that place's names, each rect where it is, then generates the other pair. A file whose stems you dragged to the middle by hand, for example, takes *Middle stems*: it keeps its middle pair and gains a side pair.
+7. Optionally, if minims attach their stems elsewhere, choose *One unnamed pair*, then draw a second pair of rectangles after the first Apply and set their IDs to `stem-minim-up` and `stem-minim-down`. The minim pair goes with the unnamed pair only. Draw both or neither: with only one, the tool stops and names the missing one. Later runs keep them where you drew them, move and scale them with the notehead, and include them in the guidelines and full-view bounds. The export adds `-stem-minim-up` / `-stem-minim-down` defines.
+8. For stemless noteheads (semibreves, breves, and other whole-note-style notation), uncheck **Stem placemarkers** before applying. No stem rectangles are generated, and the semitone guidelines and full-view bounds are computed from the notehead geometry alone.
 
 ### General Glyph Formatter (Clefs, Rests, Accidentals)
 1. Draw your glyph and convert it to a path. Union multiple paths if needed.
@@ -106,13 +111,17 @@ You can also tick the box on the very first Apply: a drawing that has never been
 Stem attachment points are exported as `(x . y)` pairs in semitone units (÷100):
 
 ```lilypond
-%% Use the stem attachment points for custom stem positioning:
-%% notehead-basic-notehead-stem-up   → '(x . y) for stem-up attachment
-%% notehead-basic-notehead-stem-down → '(x . y) for stem-down attachment
+%% One define for each stem rect in the file, in this order:
+%% notehead-basic-notehead-stem-up-side     → '(x . y) where the side up stem attaches
+%% notehead-basic-notehead-stem-down-side   → '(x . y) where the side down stem attaches
+%% notehead-basic-notehead-stem-up-middle   → '(x . y) where the middle up stem attaches
+%% notehead-basic-notehead-stem-down-middle → '(x . y) where the middle down stem attaches
+%% With One unnamed pair, as before 1.2.0:
+%% notehead-basic-notehead-stem-up / -stem-down → the unnamed pair
 %% notehead-basic-notehead-stem-minim-up / -stem-minim-down → the minim pair, when drawn
 ```
 
-Stem rectangles (`stem-up`, `stem-down`, and the minim pair) are automatically excluded from the path export since LilyPond handles stem rendering natively. Only the Notehead Formatter writes stem attachment defines.
+Stem rectangles (the named stems, `stem-up`, `stem-down`, and the minim pair) are automatically excluded from the path export since LilyPond handles stem rendering natively. Only the Notehead Formatter writes stem attachment defines.
 
 **Units:** every exported coordinate, and every `data-lilypond-*` value, is in semitones (1 semitone = 1.0), not staff spaces. A consumer converts semitones to staff spaces by dividing by its staff's semitones per staff space, as the Configurator does from 1.0.1. On a staff with 2 semitones per staff space, for example, use X and Y scales of 0.5 in `make-path-stencil` and halve the stem attachment points.
 
@@ -122,10 +131,16 @@ Stem attachment points travel as `<rect>` placemarkers, read by ID; no `data-ste
 
 | Rect ID | Drawn by | Attachment point |
 |---|---|---|
-| `stem-up` | the tool | bottom-centre of the rect |
-| `stem-down` | the tool | top-centre of the rect |
-| `stem-minim-up` | you (optional, with `stem-minim-down`) | bottom-centre of the rect |
-| `stem-minim-down` | you (optional, with `stem-minim-up`) | top-centre of the rect |
+| `stem-up-side` | the tool, with *Side and middle* or *Side only* | bottom-centre of the rect |
+| `stem-down-side` | the tool, with *Side and middle* or *Side only* | top-centre of the rect |
+| `stem-up-middle` | the tool, with *Side and middle* or *Middle only* | bottom-centre of the rect |
+| `stem-down-middle` | the tool, with *Side and middle* or *Middle only* | top-centre of the rect |
+| `stem-up` | the tool, with *One unnamed pair* (the toolkit before 1.2.0) | bottom-centre of the rect |
+| `stem-down` | the tool, with *One unnamed pair* (the toolkit before 1.2.0) | top-centre of the rect |
+| `stem-minim-up` | you (optional, with `stem-minim-down`, unnamed pair only) | bottom-centre of the rect |
+| `stem-minim-down` | you (optional, with `stem-minim-up`, unnamed pair only) | top-centre of the rect |
+
+A file holds named stems or the unnamed pair, never both, and each named pair whole or not at all. **Apply** stops, changing nothing, and names the rect and the fix when a named pair has one rect and its place is not to be placed; when the file has `stem-up` or `stem-down`, a named place is chosen and **This file's stem-up and stem-down are** is *Stop and ask*; when the file has named stems and *One unnamed pair* is chosen; and when the file has the minim pair and its stems are, or are about to be, named.
 
 Points are in SVG units (1 semitone = 100, Y down). The `.ly` export writes each as a `-<rect id>` define, scaled `/100` with Y inverted.
 
@@ -251,7 +266,7 @@ python -m pytest test_music_glyph_toolkit.py -v
 
 **Tier 2 — Integration tests** (`test_integration.py`): Uses `inkex.tester` to run the full extension on the fixture SVGs in `tests/` and compare the output with frozen references in `tests/refs/`. Runs on `inkex` from PyPI, with no Inkscape install; skips only when `inkex` is not installed. `tests/README.md` gives the command that regenerates the references.
 
-**Tier 3 — LilyPond export verification** (same file): Runs Apply with the export ticked and checks the `.ly` it writes (`\version` header, path defines, stem attachment points with ÷100 scaling and Y inversion) and the `data-lilypond-*` attributes Apply writes. It also runs every combination of the dialogs' choices on an unformatted drawing and on a formatted one.
+**Tier 3 — LilyPond export verification** (same file): Runs Apply with the export ticked and checks the `.ly` it writes (`\version` header, path defines, stem attachment points with ÷100 scaling and Y inversion, the named defines in order) and the `data-lilypond-*` attributes Apply writes. It also runs every combination of the dialogs' choices, every **Stems to place** among them, on an unformatted drawing and on a formatted one, and renames the hand-placed middle pairs of two of the operator's noteheads.
 
 ```bash
 python -m pytest test_integration.py -v -k "LilyPond or OneApply or DialogCombinations"

@@ -59,7 +59,7 @@ if HAS_INKEX:
     from music_glyph_toolkit import MusicGlyphToolkit
 
     NOTEHEAD_ARGS = ("--active_tab=tab_notehead", "--nh_semitones=2.0",
-                     "--round_decimals=3")
+                     "--round_decimals=3", "--stem_places=unnamed")
     GLYPH_ARGS = ("--active_tab=tab_glyph", "--glyph_semitones=4.0",
                   "--round_decimals=3")
 
@@ -106,8 +106,23 @@ if HAS_INKEX:
         compare_file = [os.path.join(FIXTURES_INPUT, "notehead_basic.svg")]
         comparisons = [
             ("--active_tab=tab_notehead", "--nh_semitones=3.0",
-             "--round_decimals=3"),
+             "--round_decimals=3", "--stem_places=unnamed"),
         ]
+
+    class TestStemPlacesOnUnformattedDiamond(ComparisonMixin, _Tier2):
+        """Each choice of Stems to place on a notehead never formatted."""
+        compare_file = [os.path.join(FIXTURES_INPUT, "diamond_unformatted.svg")]
+        comparisons = [("--active_tab=tab_notehead", f"--stem_places={places}")
+                       for places in ("both", "side", "middle", "unnamed")]
+
+    class TestStemPlacesOnFormattedDiamond(ComparisonMixin, _Tier2):
+        """The diamond as 1.1.0 formats it, with stem-up and stem-down: kept
+        unnamed, or named for a place and the missing stems generated."""
+        compare_file = [os.path.join(FIXTURES_INPUT, "diamond_formatted.svg")]
+        comparisons = [("--active_tab=tab_notehead", f"--stem_places={places}",
+                        f"--unnamed_pair={pair}")
+                       for places, pair in (("unnamed", "ask"), ("both", "side"),
+                                            ("side", "side"), ("middle", "side"))]
 
 else:
     # Placeholder so pytest doesn't silently skip everything
@@ -143,6 +158,9 @@ if not HAS_INKEX:
 from music_glyph_toolkit import parse_and_normalize, format_scheme, format_svg_d
 
 requires_inkex = pytest.mark.skipif(not HAS_INKEX, reason="inkex is not importable")
+
+# The toolkit before 1.2.0: one unnamed pair, stem-up and stem-down
+UNNAMED = "--stem_places=unnamed"
 
 
 def _run(svg_path, *args):
@@ -263,8 +281,8 @@ class TestLilyPondExport:
     @pytest.fixture
     def exported(self, tmp_path, monkeypatch):
         """Return (the updated document, the exported .ly text)."""
-        doc = _run(os.path.join(FIXTURES_INPUT, "notehead_minim.svg"))
-        _export(doc, tmp_path, monkeypatch)
+        doc = _run(os.path.join(FIXTURES_INPUT, "notehead_minim.svg"), UNNAMED)
+        _export(doc, tmp_path, monkeypatch, UNNAMED)
         return doc, (tmp_path / "notehead-minim.ly").read_text(encoding="utf-8")
 
     def test_header(self, exported):
@@ -299,6 +317,45 @@ class TestLilyPondExport:
         assert "#(define notehead-minim-notehead-stem-minim-down '(-0.9 . -0.1))" in ly
 
 
+STEM_DEFINE = re.compile(r"#\(define notehead-basic-notehead-(stem-[\w-]+) '\((-?\d[\d.]*) \. (-?\d[\d.]*)\)\)")
+
+
+@requires_inkex
+class TestNamedStemDefines:
+    """One define for each stem rect, named from its id: side up, side down,
+    middle up, middle down; an unnamed file's .ly as before."""
+
+    FIXTURE = os.path.join(FIXTURES_INPUT, "notehead_basic.svg")
+
+    def _ly(self, tmp_path, monkeypatch, places):
+        doc = _run(self.FIXTURE, f"--stem_places={places}")
+        _export(doc, tmp_path, monkeypatch, f"--stem_places={places}")
+        return doc, (tmp_path / "notehead-basic.ly").read_text(encoding="utf-8")
+
+    @pytest.mark.parametrize("places,ids", [
+        ("both", ["stem-up-side", "stem-down-side", "stem-up-middle", "stem-down-middle"]),
+        ("side", ["stem-up-side", "stem-down-side"]),
+        ("middle", ["stem-up-middle", "stem-down-middle"]),
+        ("unnamed", ["stem-up", "stem-down"]),
+    ])
+    def test_defines_in_order_at_attachment_points(self, places, ids, tmp_path, monkeypatch):
+        doc, ly = self._ly(tmp_path, monkeypatch, places)
+        defines = STEM_DEFINE.findall(ly)
+        assert [sid for sid, _, _ in defines] == ids
+        for sid, x, y in defines:
+            elem = next(e for e in doc.iter() if e.get("id") == sid)
+            rx, ry, w, h = (float(elem.get(a)) for a in ("x", "y", "width", "height"))
+            py = ry + h if "-up" in sid else ry
+            assert (float(x), float(y)) == pytest.approx(((rx + w / 2) / 100, -py / 100), abs=1e-4), sid
+
+    def test_unnamed_file_exports_as_before(self, tmp_path, monkeypatch):
+        """The unnamed pair's defines, as 1.1.0 writes them for notehead_basic."""
+        _, ly = self._ly(tmp_path, monkeypatch, "unnamed")
+        tail = ly[ly.index("#(define notehead-basic-notehead-stem-up "):]
+        assert tail == ("#(define notehead-basic-notehead-stem-up '(0.6389 . -0.0))\n"
+                        "#(define notehead-basic-notehead-stem-down '(-0.6389 . -0.0))\n")
+
+
 @requires_inkex
 class TestLilyPondExportFile:
     """What the export writes, and does not write, for awkward document names and failures."""
@@ -323,12 +380,12 @@ class TestLilyPondExportFile:
 
     def test_failed_apply_writes_no_file(self, tmp_path, monkeypatch, capsys):
         """A minim pair with one stem stops the Apply, and with it the export."""
-        doc = _run(os.path.join(FIXTURES_INPUT, "notehead_basic.svg"))
+        doc = _run(os.path.join(FIXTURES_INPUT, "notehead_basic.svg"), UNNAMED)
         inkex.etree.SubElement(doc.getElementById("layer1"), inkex.addNS("rect", "svg"),
                                {"id": "stem-minim-up", "x": "50", "y": "-380",
                                 "width": "20", "height": "350"})
         with pytest.raises(SystemExit):
-            _export(doc, tmp_path, monkeypatch)
+            _export(doc, tmp_path, monkeypatch, UNNAMED)
         assert "Missing minim stem placemarker: stem-minim-down" in capsys.readouterr().err
         assert list(tmp_path.glob("*.ly")) == []
 
@@ -382,12 +439,12 @@ class TestOneApplyUpdatesAndExports:
         monkeypatch.setenv("HOME", str(tmp_path))
         monkeypatch.setenv("USERPROFILE", str(tmp_path))
         out = io.BytesIO()
-        MusicGlyphToolkit().run(["--export_lilypond=true",
+        MusicGlyphToolkit().run(["--export_lilypond=true", UNNAMED,
                                  os.path.join(FIXTURES_INPUT, "notehead_minim.svg")], output=out)
         doc = inkex.load_svg(io.BytesIO(out.getvalue())).getroot()
         # The canvas is the formatted one, kept: the same as an Update alone
         alone = io.BytesIO()
-        MusicGlyphToolkit().run([os.path.join(FIXTURES_INPUT, "notehead_minim.svg")], output=alone)
+        MusicGlyphToolkit().run([UNNAMED, os.path.join(FIXTURES_INPUT, "notehead_minim.svg")], output=alone)
         assert out.getvalue() == alone.getvalue()
         assert doc.getElementById("stem-up") is not None
         ly = tmp_path / "notehead-minim.ly"
@@ -443,18 +500,21 @@ class TestDialogCombinations:
         MusicGlyphToolkit().run([*args, str(svg)], output=out)  # an abort raises SystemExit
         return out.getvalue() or svg_bytes, sorted(home.rglob("*.ly"))
 
+    @pytest.mark.parametrize("places", ["both", "side", "middle", "unnamed"])
     @pytest.mark.parametrize("data", ["true", "false"])
     @pytest.mark.parametrize("guidelines", ["true", "false"])
     @pytest.mark.parametrize("export", ["true", "false"])
     @pytest.mark.parametrize("tab", ["tab_notehead", "tab_glyph"])
     @pytest.mark.parametrize("formatted", [False, True], ids=["unformatted", "formatted"])
-    def test_combination(self, formatted, tab, export, guidelines, data, tmp_path, monkeypatch):
+    def test_combination(self, formatted, tab, export, guidelines, data, places, tmp_path, monkeypatch):
         args = (f"--active_tab={tab}", f"--export_lilypond={export}",
-                f"--show_guidelines={guidelines}", f"--include_lilypond_data={data}")
+                f"--show_guidelines={guidelines}", f"--include_lilypond_data={data}",
+                f"--stem_places={places}")
         with open(self.FIXTURE, "rb") as f:
             source = f.read()
         if formatted:
-            source = self._apply(source, tmp_path, monkeypatch, (f"--active_tab={tab}",))[0]
+            source = self._apply(source, tmp_path, monkeypatch,
+                                 (f"--active_tab={tab}", f"--stem_places={places}"))[0]
 
         result, written = self._apply(source, tmp_path, monkeypatch, args)
 
@@ -468,11 +528,55 @@ class TestDialogCombinations:
             assert [p.name for p in written] == [self.LY_NAME]
             ly = written[0].read_text(encoding="utf-8")
             assert "#(define diamond-unformatted-notehead-path '(" in ly
-            assert ("-stem-up '(" in ly) == (tab == "tab_notehead")
+            # An up stem define for each place placed, in notehead mode only
+            ups = re.findall(r"-(stem-up(?:-side|-middle)?) '\(", ly)
+            expected = {"both": ["stem-up-side", "stem-up-middle"], "side": ["stem-up-side"],
+                        "middle": ["stem-up-middle"], "unnamed": ["stem-up"]}[places]
+            assert ups == (expected if tab == "tab_notehead" else [])
         else:
             assert written == []
 
         assert self._apply(result, tmp_path, monkeypatch, args)[0] == result
+
+
+def _rect_attrs(doc, sid):
+    """A stem rect's x, y, width and height, as the file spells them."""
+    elem = next(e for e in doc.iter() if e.get("id") == sid)
+    return tuple(elem.get(a) for a in ("x", "y", "width", "height"))
+
+
+@requires_inkex
+class TestRenameTheOperatorsMiddlePairs:
+    """A file from before 1.2.0 with a hand-placed middle pair gains its four:
+    'This file's stem-up and stem-down are' Middle stems, and Apply."""
+
+    # The operator's files in D:\notehead-configs, copied unchanged, at their own height
+    FILES = [("oval_split_hollow_stem_middle.svg", "3.19"), ("heart_left_stem_middle.svg", "4.0")]
+
+    def _apply(self, name, semitones, pair, capsys):
+        path = os.path.join(FIXTURES_INPUT, name)
+        source = inkex.load_svg(path).getroot()
+        doc = _run(path, f"--nh_semitones={semitones}", "--stem_places=both", f"--unnamed_pair={pair}")
+        return source, doc, capsys.readouterr().err
+
+    @pytest.mark.parametrize("name,semitones", FILES)
+    def test_middle_keeps_the_hand_placed_pair_and_adds_a_side_pair(self, name, semitones, capsys):
+        source, doc, err = self._apply(name, semitones, "middle", capsys)
+        assert _rect_attrs(doc, "stem-up-middle") == _rect_attrs(source, "stem-up")
+        assert _rect_attrs(doc, "stem-down-middle") == _rect_attrs(source, "stem-down")
+        ids = {e.get("id") for e in doc.iter()}
+        assert {"stem-up-side", "stem-down-side"} <= ids
+        assert not {"stem-up", "stem-down"} & ids
+        assert "reads as" not in err
+
+    @pytest.mark.parametrize("name,semitones", FILES)
+    def test_side_says_the_pair_reads_as_middle(self, name, semitones, capsys):
+        source, doc, err = self._apply(name, semitones, "side", capsys)
+        assert _rect_attrs(doc, "stem-up-side") == _rect_attrs(source, "stem-up")
+        for sid in ("stem-up-side", "stem-down-side"):
+            assert f"{sid} is named for the side" in err
+        assert "it reads as a middle stem. Nothing was renamed or moved." in err
+        assert "give it the id stem-up-middle" in err
 
 
 class TestLilyPondMixedCommandExport:

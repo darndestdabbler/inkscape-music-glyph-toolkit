@@ -1,5 +1,56 @@
 # Changelog
 
+## 1.2.0
+
+### Side stems and middle stems, named
+
+- A stem's place, at the side of the notehead or in its middle, is a choice
+  within a notation, so one notehead file now carries both. The Notehead
+  Formatter names the stems it places for their place: `stem-up-side`,
+  `stem-down-side`, `stem-up-middle` and `stem-down-middle`.
+  - Side stems go where `stem-up` and `stem-down` always went.
+  - Middle stems are centred on x = 0. Their ends meet the outline across
+    the stem's width, so both corners touch the notehead.
+- Two new controls under **Stem placemarkers**:
+  - **Stems to place:** *Side and middle* (the default), *Side only*,
+    *Middle only*, or *One unnamed pair (stem-up, stem-down)*, which is the
+    toolkit before 1.2.0. Only the stems the file lacks are generated, and
+    a whole pair of a place not chosen is left alone.
+  - **This file's stem-up and stem-down are:** *Stop and ask* (the
+    default), *Side stems* or *Middle stems*. With a place, Apply gives the
+    file's `stem-up` and `stem-down` that place's names, each rect where it
+    is.
+- A stem whose position disagrees with its name, such as a side stem
+  dragged to the centre line, draws a message naming the rect and both
+  readings. The canvas is formatted all the same, and nothing is renamed
+  or moved.
+- Apply stops, changing nothing, and names the rect and the fix:
+  - on a named pair with one rect, whose place is not to be placed;
+  - on `stem-up` or `stem-down` with a named place chosen and **This
+    file's stem-up and stem-down are** at *Stop and ask*;
+  - on named stems with *One unnamed pair* chosen;
+  - on a minim pair in a file whose stems are, or are about to be, named.
+    The minim pair goes with the unnamed pair only.
+- The `.ly` export writes one define for each stem rect, named from its
+  id, in the order side up, side down, middle up, middle down. With *One
+  unnamed pair*, it writes `-stem-up`, `-stem-down` and the minim pair, as
+  before.
+- **The Configurator reads the named stems from 1.5.0.** Until 1.5.0 is
+  released, choose *One unnamed pair (stem-up, stem-down)*: it writes the
+  file every Configurator reads. A file formatted that way formats and
+  exports as it did in 1.1.0, byte for byte.
+
+### Turning a file from before 1.2.0 into one with four stems
+
+1. Open it in Inkscape and choose **Extensions › Music Typography ›
+   Notehead Formatter…**.
+2. Set **This file's stem-up and stem-down are** to the place its pair is
+   in: *Middle stems* for a pair dragged to the middle by hand, *Side
+   stems* for one where the toolkit put it.
+3. Leave **Stems to place** at *Side and middle*, and click **Apply**. The
+   pair takes that place's names, unmoved, and the other pair is
+   generated. If you chose the wrong place, the message says so.
+
 ## 1.1.0
 
 ### Two menu entries, one action
