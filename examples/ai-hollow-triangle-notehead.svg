@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by an AI for prompt 2 of docs/using-with-ai.md: a triangle
+     notehead, point up, with a triangular cutout. Its first attempt drew
+     both as <polygon>, which the check refused (rule 3); this one draws
+     them as paths. The formatter scales it to 3 semitones. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="210" viewBox="0 0 240 210">
+  <path id="notehead" d="M 120 0 L 240 210 L 0 210 Z" style="fill:#000000;stroke:none"/>
+  <path id="hollow" d="M 120 70 L 180 175 L 60 175 Z" style="fill:#ffffff;stroke:none"/>
+</svg>

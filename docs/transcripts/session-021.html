@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 021 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 021 transcript</h1>
+<p class="stamp">Rendered 2027-01-01T08:55:22.469Z by dabbler-ai-router 4.2.1 at f22792ff6b1a2d00ac9d406e11d85d143ed254cb.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2027-01-01T03:19:25.595-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 21: A first notehead, and the guide for an AI</h3>
+<p><strong>Why.</strong> The README tells a person who knows Inkscape what each control does. It has no picture and no path from an empty canvas to a file the Configurator takes; and an AI has no page written for it. No release.</p>
+<ol><li>Register.</li><li><strong>The tutorial</strong>, <code>docs/tutorial.md</code>, linked first in the README: a first notehead from an empty document to a formatted file imported into the Configurator, then a hollow one, then a clef. Its pictures of the shapes, before and after, are made from <code>examples/</code> by a script and a test holds them current. Its pictures of the dialog are the operator's screenshots, in <code>docs/images/</code>, named in the step's notes before the session starts; where one is not there the tutorial goes without it and the report says so. None is drawn or generated in its place.</li><li><strong>Using the toolkit with an AI</strong>, <code>docs/using-with-ai.md</code>: what to give the AI (the format's page, the examples, this page, by their addresses on GitHub), the loop it works in (write the shapes as paths; format with the command; check; read the faults; correct), what it cannot do (see the result: a person looks at the file, or at the Configurator's preview), three prompts that work, each run in the session and its output kept in <code>examples/</code>, and where the file goes next, the Configurator, by the address of its own guide.</li><li><strong>The README</strong>: the stale sentence about 1.1.0 and the Releases page goes; the named stems say which Configurator reads them, checked against the Configurator's live version and its changelog; the page opens with what the tool is, the two ways to use it and the three companions, and links to the page on the Trainer's site that joins the four (<code>https://notationtrainer.darndestdabbler.org/guide/</code>, the page as the Trainer's session 143 names it).</li></ol>
+<p><strong>Non-goals.</strong> No code change. No video.</p>
+<p><strong>Tests.</strong> A test that every link and picture in the README, the tutorial, the format's page and the AI guide leads somewhere in the repository, and that every command they give runs. Suites <code>toolkit-unit</code> and <code>toolkit-integration</code>, whole.</p>
+<h2>Work Plan</h2>
+<p>Session 21 writes the documents that take a person from an empty Inkscape canvas to a file the Configurator imports, and an AI from a prompt to a checked file, with no change to the toolkit's code. A small script, tools/tutorial_pictures.py, makes the tutorial's before-and-after pictures of the shapes as SVG files under docs/images/tutorial/ from the drawings and formatted files in examples/ (the formatted ones shown at their full-view, so the stems show), and its test, tools/test_tutorial_pictures.py, run as its own suite in dabbler.yaml, holds them current. docs/tutorial.md walks a first solid notehead from an empty document to a formatted file imported into the Configurator, then a hollow one, then a clef; docs/images/ has no operator screenshots of the dialog, so the tutorial goes without them and the report says so, and none is drawn in their place. Three prompts for an AI are run in the session by the loop the guide teaches (write the shapes as paths, format with the command, check, read the faults, correct), and each drawing and formatted file is kept in examples/ with its command in examples/README.md, where the existing examples test makes each again. docs/using-with-ai.md says what to give the AI by its GitHub address, the loop, what the AI cannot do (see the result), the three prompts, and where the file goes next, the Configurator's own AI guide. The README loses the stale 1.1.0 Releases sentence, says the named stems are read by the Configurator from 1.5.0 (its live version 1.6.0, checked against its changelog), and opens with what the tool is, its two ways of use, its three companions and the Trainer's page that joins the four. A test in test_integration.py holds every link and picture of the README, the tutorial, the format's page and the AI guide to a file and heading in the repository, and runs every command they give.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/commit/a3d5981eddf27f01afc9d1335895333b65891a31"><code>a3d5981eddf27f01afc9d1335895333b65891a31</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Tutorial pictures</td><td><p>Write tools/tutorial_pictures.py: from examples/, write docs/images/tutorial/&lt;example&gt;-before.svg (the drawing as Inkscape saved it) and &lt;example&gt;-after.svg (the formatted file, its viewBox, width and height set to its full-view so the stems show, on a white background) for the solid notehead, the hollow notehead and the clef. Write tools/test_tutorial_pictures.py, which makes each picture again in memory and compares it with the file on disk, and add a suite for it to dabbler.yaml. Run the script to write the pictures.</p></td><td><span class="mono">.gitattributes</span><br><span class="mono">dabbler.yaml</span><br><span class="mono">docs/images/tutorial/clef-after.svg</span><br><span class="mono">docs/images/tutorial/clef-before.svg</span><br><span class="mono">docs/images/tutorial/hollow-notehead-after.svg</span><br><span class="mono">docs/images/tutorial/hollow-notehead-before.svg</span><br><span class="mono">docs/images/tutorial/solid-notehead-after.svg</span><br><span class="mono">docs/images/tutorial/solid-notehead-before.svg</span><br><span class="mono">tools/test_tutorial_pictures.py</span><br><span class="mono">tools/tutorial_pictures.py</span></td><td>done</td></tr>
+<tr><td>Tutorial</td><td><p>Write docs/tutorial.md: a first solid notehead from an empty Inkscape document (draw, convert to path, set the id notehead, Notehead Formatter, Apply, save, --check) to a formatted file imported into the Configurator (by the import steps its README gives), then a hollow one, then a clef with the General Glyph Formatter, each with the before and after pictures from docs/images/tutorial/. docs/images/ holds no operator screenshots of the dialog: the tutorial goes without them, nothing is drawn in their place, and the step's notes say so.</p></td><td><span class="mono">docs/tutorial.md</span></td><td>done</td></tr>
+<tr><td>Ai examples</td><td><p>Run three prompts as an AI would, by the loop the guide will teach: write the shapes as paths in an SVG, format with the command, check, read the faults, correct. One notehead with named stems, one hollow notehead, one glyph. Keep each drawing and its formatted file in examples/, add each command to examples/README.md and a row to its table, so the examples test makes each again and checks it.</p></td><td><span class="mono">examples/README.md</span><br><span class="mono">examples/ai-diamond-notehead-formatted.svg</span><br><span class="mono">examples/ai-diamond-notehead.svg</span><br><span class="mono">examples/ai-flat-formatted.svg</span><br><span class="mono">examples/ai-flat.svg</span><br><span class="mono">examples/ai-hollow-triangle-notehead-formatted.svg</span><br><span class="mono">examples/ai-hollow-triangle-notehead.svg</span><br><span class="mono">test_integration.py</span></td><td>done</td></tr>
+<tr><td>Ai guide</td><td><p>Write docs/using-with-ai.md: what to give the AI (docs/glyph-svg-format.md, examples/ and this page, by their GitHub addresses), the loop, what it cannot do (see the result: a person looks at the file or the Configurator's preview), the three prompts of the ai-examples step with the files each made, and where the file goes next, the Configurator, by the address of its AI guide.</p></td><td><span class="mono">docs/using-with-ai.md</span></td><td>done</td></tr>
+<tr><td>Readme</td><td><p>Edit README.md: open with what the tool is, the two ways to use it (in Inkscape, or from the command line, as a person or an AI does) and the three companions (Configurator, engine, Trainer), with a link to https://notationtrainer.darndestdabbler.org/guide/; link the tutorial first and the AI guide; remove the stale sentences about 1.1.0 and the Releases page; say the named stems are read by the Configurator from 1.5.0, as its changelog says and its live version 1.6.0 confirms, and correct the same in docs/glyph-svg-format.md if it says otherwise.</p></td><td><span class="mono">README.md</span></td><td>done</td></tr>
+<tr><td>Docs links test</td><td><p>Add to test_integration.py a test that every link and picture in README.md, docs/tutorial.md, docs/glyph-svg-format.md and docs/using-with-ai.md leads to a file in the repository, and to a heading where it names an anchor, a github.com address of this repository's main branch counting as its path; addresses outside the repository are not fetched. And a test that every command those pages give in a bash block runs from the repository root, as the README's commands already do.</p></td><td><span class="mono">docs/glyph-svg-format.md</span><br><span class="mono">test_integration.py</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[08:19:25]</span> <span class="muted">run-started</span> session=021 mode=pull model=claude-opus-5-5 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[08:19:34]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[08:23:56]</span> <span class="muted">run-resumed</span> session=021 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[08:23:56]</span> <span class="muted">answer-taken</span> seq=1 steps=6</div>
+<div class="line"><span class="at">[08:23:56]</span> <span class="muted">plan-accepted</span> steps=[&quot;tutorial-pictures&quot;,&quot;tutorial&quot;,&quot;ai-examples&quot;,&quot;ai-guide&quot;,&quot;readme&quot;,&quot;docs-links-test&quot;]</div>
+<div class="line"><span class="at">[08:24:21]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[08:24:21]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=tutorial-pictures</div>
+<div class="line"><span class="at">[08:27:10]</span> <span class="muted">run-resumed</span> session=021 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:27:10]</span> <span class="muted">answer-taken</span> seq=2 step=tutorial-pictures status=done notes=tools/tutorial_pictures.py writes six SVG pictures (before/after for solid, hollow, clef) to docs/images/tutorial/; tools/test_tutorial_pictures.py holds them current; new suite tutorial-pictures in dabbler.yaml; .gitattributes keeps the pictures byte-exact</div>
+<div class="line"><span class="at">[08:27:25]</span> <span class="muted">report-accepted</span> seq=2 step=tutorial-pictures files=[&quot;.gitattributes&quot;,&quot;dabbler.yaml&quot;,&quot;docs/images/tutorial/clef-after.svg&quot;,&quot;docs/images/tutorial/clef-before.svg&quot;,&quot;docs/images/tutorial/hollow-notehead-after.svg&quot;,&quot;docs/images/tutorial/hollow-notehead-before.svg&quot;,&quot;docs/images/tutorial/solid-notehead-after.svg&quot;,&quot;docs/images/tutorial/solid-notehead-before.svg&quot;,&quot;tools/test_tutorial_pictures.py&quot;,&quot;tools/tutorial_pictures.py&quot;] notes=tools/tutorial_pictures.py writes six SVG pictures (before/after for solid, hollow, clef) to docs/images/tutorial/; tools/test_tutorial_pictures.py holds them current; new suite tutorial-pictures in dabbler.yaml; .gitattributes keeps the pictures byte-exact</div>
+<div class="line"><span class="at">[08:27:25]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=tutorial</div>
+<div class="line"><span class="at">[08:30:03]</span> <span class="muted">run-resumed</span> session=021 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:30:03]</span> <span class="muted">answer-taken</span> seq=3 step=tutorial status=done notes=docs/tutorial.md: solid notehead from an empty document to the Configurator import, then hollow, then clef, with the six pictures from docs/images/tutorial/. docs/images/ held no operator screenshots of the dialog, so the tutorial has none and nothing was drawn in their place.</div>
+<div class="line"><span class="at">[08:30:11]</span> <span class="muted">report-accepted</span> seq=3 step=tutorial files=[&quot;docs/tutorial.md&quot;] notes=docs/tutorial.md: solid notehead from an empty document to the Configurator import, then hollow, then clef, with the six pictures from docs/images/tutorial/. docs/images/ held no operator screenshots of the dialog, so the tutorial has none and nothing was drawn in their place.</div>
+<div class="line"><span class="at">[08:30:11]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=ai-examples</div>
+<div class="line"><span class="at">[08:32:49]</span> <span class="muted">run-resumed</span> session=021 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:32:49]</span> <span class="muted">answer-taken</span> seq=4 step=ai-examples status=done notes=Three prompts run by the loop: diamond notehead (2 st, named stems), hollow triangle notehead (3 st; first attempt used &lt;polygon&gt;, --check and the formatter refused it by rule 3, corrected to paths), flat glyph (6 st); drawings and formatted files in examples/ with their commands and rows in examples/README.md; TestExamples now expects 7</div>
+<div class="line"><span class="at">[08:32:59]</span> <span class="muted">report-accepted</span> seq=4 step=ai-examples files=[&quot;examples/README.md&quot;,&quot;examples/ai-diamond-notehead-formatted.svg&quot;,&quot;examples/ai-diamond-notehead.svg&quot;,&quot;examples/ai-flat-formatted.svg&quot;,&quot;examples/ai-flat.svg&quot;,&quot;examples/ai-hollow-triangle-notehead-formatted.svg&quot;,&quot;examples/ai-hollow-triangle-notehead.svg&quot;,&quot;test_integration.py&quot;] notes=Three prompts run by the loop: diamond notehead (2 st, named stems), hollow triangle notehead (3 st; first attempt used &lt;polygon&gt;, --check and the formatter refused it by rule 3, corrected to paths), flat glyph (6 st); drawings and formatted files in examples/ with their commands and rows in examples/README.md; TestExamples now expects 7</div>
+<div class="line"><span class="at">[08:32:59]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=ai-guide</div>
+<div class="line"><span class="at">[08:35:11]</span> <span class="muted">run-resumed</span> session=021 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:35:11]</span> <span class="muted">answer-taken</span> seq=5 step=ai-guide status=done notes=docs/using-with-ai.md: what to give the AI by GitHub address, the loop (with prompt 2's rule-3 faults as the worked round), what it cannot see, the three prompts with their files in examples/, and the Configurator's AI guide (docs/playbook/ai-assisted-workflow.md) as where the file goes next; every command in it run</div>
+<div class="line"><span class="at">[08:35:22]</span> <span class="muted">report-accepted</span> seq=5 step=ai-guide files=[&quot;docs/using-with-ai.md&quot;] notes=docs/using-with-ai.md: what to give the AI by GitHub address, the loop (with prompt 2's rule-3 faults as the worked round), what it cannot see, the three prompts with their files in examples/, and the Configurator's AI guide (docs/playbook/ai-assisted-workflow.md) as where the file goes next; every command in it run</div>
+<div class="line"><span class="at">[08:35:22]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=readme</div>
+<div class="line"><span class="at">[08:38:45]</span> <span class="muted">run-resumed</span> session=021 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:38:45]</span> <span class="muted">answer-taken</span> seq=6 step=readme status=done notes=README opens with what the tool is, two ways of use (tutorial, AI guide, command line), the three companions and the Trainer guide link (HTTP 200); stale 1.1.0 Releases sentences gone; named stems read from Configurator 1.5.0 (its CHANGELOG 1.5.0; latest tag and deployed site v1.6.0); glyph-svg-format.md already said 1.5.0 on, unchanged</div>
+<div class="line"><span class="at">[08:39:03]</span> <span class="muted">report-accepted</span> seq=6 step=readme files=[&quot;README.md&quot;] notes=README opens with what the tool is, two ways of use (tutorial, AI guide, command line), the three companions and the Trainer guide link (HTTP 200); stale 1.1.0 Releases sentences gone; named stems read from Configurator 1.5.0 (its CHANGELOG 1.5.0; latest tag and deployed site v1.6.0); glyph-svg-format.md already said 1.5.0 on, unchanged</div>
+<div class="line"><span class="at">[08:39:03]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=docs-links-test</div>
+<div class="line"><span class="at">[08:45:08]</span> <span class="muted">run-resumed</span> session=021 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:45:08]</span> <span class="muted">answer-taken</span> seq=7 step=docs-links-test status=done notes=test_integration.py: TestDocLinks (every link and picture of README, tutorial, format page and AI guide leads to a repository file and, where anchored, a GitHub heading; own main-branch github.com addresses count as paths; the tutorial shows every picture) and TestDocCommands (every toolkit command in their bash blocks runs, via run_commands, now shared with TestReadmeCommandLine); readme_commands reads indented blocks; the format page's --check example now names examples/solid-notehead-formatted.svg so it runs</div>
+<div class="line"><span class="at">[08:45:22]</span> <span class="muted">report-accepted</span> seq=7 step=docs-links-test files=[&quot;docs/glyph-svg-format.md&quot;,&quot;test_integration.py&quot;] notes=test_integration.py: TestDocLinks (every link and picture of README, tutorial, format page and AI guide leads to a repository file and, where anchored, a GitHub heading; own main-branch github.com addresses count as paths; the tutorial shows every picture) and TestDocCommands (every toolkit command in their bash blocks runs, via run_commands, now shared with TestReadmeCommandLine); readme_commands reads indented blocks; the format page's --check example now names examples/solid-notehead-formatted.svg so it runs</div>
+<div class="line"><span class="at">[08:45:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[08:45:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[08:45:49]</span> <span class="muted">job-started</span> name=verification pid=980 log=.dabbler/runs/s21/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[08:48:52]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s21/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[08:48:55]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[08:48:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[08:49:11]</span> <span class="muted">run-of-record</span> suite=toolkit-unit stage=final-full why=toolkit-unit declares whole_at_close command=python -X utf8 -m pytest -q test_music_glyph_toolkit.py</div>
+<div class="line"><span class="at">[08:49:12]</span> <span class="muted">job-started</span> name=run of record: toolkit-unit pid=70664 log=.dabbler/runs/s21/driver/jobs/run-of-record-toolkit-unit.log usual=0:03</div>
+<div class="line"><span class="at">[08:49:46]</span> <span class="muted">job-finished</span> name=run of record: toolkit-unit exit=<span class="good">0</span> log=.dabbler/runs/s21/driver/jobs/run-of-record-toolkit-unit.log</div>
+<div class="line"><span class="at">[08:49:51]</span> <span class="muted">run-of-record</span> suite=toolkit-integration stage=final-full why=toolkit-integration declares whole_at_close command=python -m pytest -q test_integration.py</div>
+<div class="line"><span class="at">[08:49:53]</span> <span class="muted">job-started</span> name=run of record: toolkit-integration pid=42280 log=.dabbler/runs/s21/driver/jobs/run-of-record-toolkit-integration.log usual=0:05</div>
+<div class="line"><span class="at">[08:51:15]</span> <span class="muted">job-finished</span> name=run of record: toolkit-integration exit=<span class="good">0</span> log=.dabbler/runs/s21/driver/jobs/run-of-record-toolkit-integration.log</div>
+<div class="line"><span class="at">[08:51:21]</span> <span class="muted">run-of-record</span> suite=release-script stage=final-full why=release-script declares whole_at_close command=python -X utf8 -m pytest -q tools/test_github_release.py</div>
+<div class="line"><span class="at">[08:51:22]</span> <span class="muted">job-started</span> name=run of record: release-script pid=63600 log=.dabbler/runs/s21/driver/jobs/run-of-record-release-script.log usual=0:05</div>
+<div class="line"><span class="at">[08:51:44]</span> <span class="muted">job-finished</span> name=run of record: release-script exit=<span class="good">0</span> log=.dabbler/runs/s21/driver/jobs/run-of-record-release-script.log</div>
+<div class="line"><span class="at">[08:51:45]</span> <span class="muted">run-of-record</span> suite=tutorial-pictures stage=final-full why=tutorial-pictures declares whole_at_close command=python -X utf8 -m pytest -q tools/test_tutorial_pictures.py</div>
+<div class="line"><span class="at">[08:51:46]</span> <span class="muted">job-started</span> name=run of record: tutorial-pictures pid=16488 log=.dabbler/runs/s21/driver/jobs/run-of-record-tutorial-pictures.log</div>
+<div class="line"><span class="at">[08:52:20]</span> <span class="muted">job-finished</span> name=run of record: tutorial-pictures exit=<span class="good">0</span> log=.dabbler/runs/s21/driver/jobs/run-of-record-tutorial-pictures.log</div>
+<div class="line"><span class="at">[08:52:20]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[08:52:55]</span> <span class="muted">committing</span> subject=Session 21: A first notehead, and the guide for an AI</div>
+<div class="line"><span class="at">[08:53:05]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[08:53:17]</span> <span class="muted">landed</span> commit=a3d5981eddf27f01afc9d1335895333b65891a31</div>
+<div class="line"><span class="at">[08:53:17]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[08:53:19]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[08:53:19]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[08:53:27]</span> <span class="muted">job-started</span> name=close pid=66836 log=.dabbler/runs/s21/driver/jobs/close.log</div>
+<div class="line"><span class="at">[08:55:22]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s21/driver/jobs/close.log</div>
+<div class="line"><span class="at">[08:55:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[08:55:22]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `docs/using-with-ai.md` formats `ai-diamond-notehead-formatted.svg` in the repository root but checks `examples/ai-diamond-notehead-formatted.svg`, so the demonstrated loop does not inspect the file it just produced.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** `test_integration.py:readme_commands` only executes `python music_glyph_toolkit.py ...` lines, despite the plan promising “every command.” Bash-blocked `pip install` and pytest commands are therefore not covered.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>toolkit-unit</td><td>final-full</td><td><span class="good">passed</span></td><td>17s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q test_music_glyph_toolkit.py</span></td></tr>
+<tr><td>toolkit-integration</td><td>final-full</td><td><span class="good">passed</span></td><td>68s</td><td></td><td></td><td></td><td><span class="mono">python -m pytest -q test_integration.py</span></td></tr>
+<tr><td>release-script</td><td>final-full</td><td><span class="good">passed</span></td><td>12s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q tools/test_github_release.py</span></td></tr>
+<tr><td>tutorial-pictures</td><td>final-full</td><td><span class="good">passed</span></td><td>20s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q tools/test_tutorial_pictures.py</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-release-script</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-integration</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-unit</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tutorial-pictures</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
