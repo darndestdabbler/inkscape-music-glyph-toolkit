@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A question, or help getting started
+    url: https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/discussions
+    about: Ask in Discussions, including for help getting started with dabbler-ai-orchestration.
+  - name: A security fault
+    url: https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/security/policy
+    about: Report it privately, as SECURITY.md says.

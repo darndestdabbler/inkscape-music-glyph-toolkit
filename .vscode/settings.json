@@ -1,0 +1,7 @@
+{
+  "dabbler.reviewerTransport": "copilot-cli",
+  "dabbler.authoringModel": "claude-opus-5-5",
+  "dabbler.engine": "claude-code",
+  "dabbler.reviewerModel": "mai-code-2",
+  "dabbler.auxiliaryModel": "gpt-6.2-sol"
+}

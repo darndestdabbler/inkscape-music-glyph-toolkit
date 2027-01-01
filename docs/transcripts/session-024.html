@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 024 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 024 transcript</h1>
+<p class="stamp">Rendered 2027-01-01T09:53:03.645Z by dabbler-ai-router 4.3.0 at 9911262b6d3023b89b643ae6166dfc69b619b3cd.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2027-01-01T04:51:13.602-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 24: Refresh the framework's guidance</h3>
+<p><strong>Why.</strong> Session 22 ran <code>dabbler bootstrap</code> on a scratch clone to prove the paragraph for a visitor's AI survives it, and found that the installed framework writes a newer managed body into <code>AGENTS.md</code> than the one this repository holds: the step and rejection kinds, plan amendment, the run of record made once after review, keeping what a project is. An orchestrator reading the old body follows rules the router no longer keeps. No change to the extension; no release.</p>
+<ol><li>Register.</li><li>**Run <code>dabbler bootstrap</code>** at the repository root, with no options. It rewrites the managed sections of <code>AGENTS.md</code> and <code>CLAUDE.md</code>, reinstalls the commit guard, and commits the files it wrote as *Set up Dabbler*. If the commit guard or the session refuses that commit in the middle of a step, report the step blocked with what it printed: the operator then runs <code>dabbler bootstrap</code> between sessions, and this session closes with nothing else to do.</li><li><strong>Check what it changed.</strong> Only the text between the <code>dabbler:managed</code> markers of <code>AGENTS.md</code> and <code>CLAUDE.md</code> differs. The paragraph *If Dabbler did not start you* stays above the fence in <code>AGENTS.md</code>, and its Claude Code counterpart after the fence in <code>CLAUDE.md</code>, word for word. The repository is named <code>inkscape-music-glyph-toolkit</code> in the heading. Any other file bootstrap touched is put back.</li></ol>
+<p><strong>Non-goals.</strong> No hand edit inside the fence. No change to <code>dabbler.yaml</code>, the suites, the extension or the documents.</p>
+<p><strong>Tests.</strong> None new: no suite covers <code>AGENTS.md</code> or <code>CLAUDE.md</code>. All suites, whole, as at every close, prove nothing else moved.</p>
+<h2>Work Plan</h2>
+<p>Refresh the framework's managed guidance in AGENTS.md and CLAUDE.md by running <code>dabbler bootstrap</code> at the repository root with no options, then confirm that only the text between the dabbler:managed markers changed: the paragraph 'If Dabbler did not start you' stays above the fence in AGENTS.md and its Claude Code counterpart after the fence in CLAUDE.md, word for word; the heading names inkscape-music-glyph-toolkit; and any other file bootstrap touched is put back. No hand edit inside the fence, no change to dabbler.yaml, the suites, the extension or the documents, and no release.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/commit/9b9ef9bd26317181bf8079daea1281a15b152871"><code>9b9ef9bd26317181bf8079daea1281a15b152871</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Run bootstrap</td><td><p>Run <code>dabbler bootstrap</code> at the repository root with no options. If the commit guard or the session refuses its commit, report the step blocked with what it printed.</p></td><td><span class="mono">AGENTS.md</span></td><td>done</td></tr>
+<tr><td>Check changes</td><td><p>Diff AGENTS.md and CLAUDE.md against the previous commit: only text between the dabbler:managed markers differs, the 'If Dabbler did not start you' paragraph above the fence in AGENTS.md and its Claude Code counterpart after the fence in CLAUDE.md are unchanged word for word, and the heading names inkscape-music-glyph-toolkit. Put back any other file bootstrap touched.</p></td><td></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[09:51:13]</span> <span class="muted">run-started</span> session=024 mode=pull model=claude-opus-5-5 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[09:51:13]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[09:51:21]</span> <span class="muted">run-resumed</span> session=024 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[09:51:21]</span> <span class="muted">answer-taken</span> seq=1 steps=2</div>
+<div class="line"><span class="at">[09:51:21]</span> <span class="muted">plan-accepted</span> steps=[&quot;run-bootstrap&quot;,&quot;check-changes&quot;]</div>
+<div class="line"><span class="at">[09:51:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[09:51:22]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=run-bootstrap</div>
+<div class="line"><span class="at">[09:51:31]</span> <span class="muted">run-resumed</span> session=024 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:51:31]</span> <span class="muted">answer-taken</span> seq=2 step=run-bootstrap status=done notes=dabbler bootstrap ran clean: rewrote the managed section of AGENTS.md (CLAUDE.md came out identical), reinstalled the commit guard, and left its writes uncommitted for the session's land</div>
+<div class="line"><span class="at">[09:51:31]</span> <span class="muted">report-accepted</span> seq=2 step=run-bootstrap files=[&quot;AGENTS.md&quot;] notes=dabbler bootstrap ran clean: rewrote the managed section of AGENTS.md (CLAUDE.md came out identical), reinstalled the commit guard, and left its writes uncommitted for the session's land</div>
+<div class="line"><span class="at">[09:51:31]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=check-changes</div>
+<div class="line"><span class="at">[09:51:43]</span> <span class="muted">run-resumed</span> session=024 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:51:43]</span> <span class="muted">answer-taken</span> seq=3 step=check-changes status=done notes=Every AGENTS.md hunk lies inside the dabbler:managed fence (lines 16-170); the visitor paragraph above it, CLAUDE.md (identical to HEAD), and the inkscape-music-glyph-toolkit heading are unchanged; bootstrap touched no other tracked file, so nothing to put back</div>
+<div class="line"><span class="at">[09:51:43]</span> <span class="muted">report-accepted</span> seq=3 step=check-changes files=[] notes=Every AGENTS.md hunk lies inside the dabbler:managed fence (lines 16-170); the visitor paragraph above it, CLAUDE.md (identical to HEAD), and the inkscape-music-glyph-toolkit heading are unchanged; bootstrap touched no other tracked file, so nothing to put back</div>
+<div class="line"><span class="at">[09:51:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[09:51:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[09:51:43]</span> <span class="muted">job-started</span> name=verification pid=55868 log=.dabbler/runs/s24/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[09:52:31]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s24/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[09:52:31]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[09:52:31]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[09:52:33]</span> <span class="muted">suite-not-run</span> suite=toolkit-unit reason=the session changed no file it covers</div>
+<div class="line"><span class="at">[09:52:33]</span> <span class="muted">suite-not-run</span> suite=toolkit-integration reason=the session changed no file it covers</div>
+<div class="line"><span class="at">[09:52:33]</span> <span class="muted">suite-not-run</span> suite=release-script reason=the session changed no file it covers</div>
+<div class="line"><span class="at">[09:52:33]</span> <span class="muted">suite-not-run</span> suite=tutorial-pictures reason=the session changed no file it covers</div>
+<div class="line"><span class="at">[09:52:33]</span> <span class="muted">suite-not-run</span> suite=ci-workflow reason=the session changed no file it covers</div>
+<div class="line"><span class="at">[09:52:33]</span> <span class="muted">run-of-record-none</span> reason=no suite covers what the session changed, so none ran</div>
+<div class="line"><span class="at">[09:52:33]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[09:52:35]</span> <span class="muted">committing</span> subject=Session 24: Refresh the framework's guidance</div>
+<div class="line"><span class="at">[09:52:36]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[09:52:39]</span> <span class="muted">landed</span> commit=9b9ef9bd26317181bf8079daea1281a15b152871</div>
+<div class="line"><span class="at">[09:52:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[09:52:39]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[09:52:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[09:52:40]</span> <span class="muted">job-started</span> name=close pid=33924 log=.dabbler/runs/s24/driver/jobs/close.log</div>
+<div class="line"><span class="at">[09:53:03]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s24/driver/jobs/close.log</div>
+<div class="line"><span class="at">[09:53:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[09:53:03]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<p>No test run was recorded.</p>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

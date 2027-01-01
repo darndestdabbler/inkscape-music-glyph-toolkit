@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 019 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 019 transcript</h1>
+<p class="stamp">Rendered 2027-01-01T07:24:13.329Z by dabbler-ai-router 4.2.1 at 95ac2fab3f6c22082b286dabf57868c7c730217b.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2027-01-01T01:39:32.900-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 19: The command line, a check, the format's page and examples</h3>
+<p><strong>Why.</strong> An AI asked for a set of noteheads writes SVG and needs three things a person gets from Inkscape: a command that formats the file, a command that says whether a file is right, and a page that says what right is. A person needs the same page. No release: session 22 publishes.</p>
+<ol><li>Register.</li><li><strong>The command line, said and held.</strong> The README's claim that the toolkit has no standalone command line goes, and a section *From the command line* takes its place: what to install (<code>pip install -r requirements-dev.txt</code>, or <code>inkex</code> alone at the version that file pins), and the commands for the Notehead Formatter and the General Glyph Formatter with each argument a person or an AI needs (<code>--active_tab</code>, <code>--nh_semitones</code>, <code>--stem_places</code>, <code>--output</code>, <code>--export_lilypond</code>, <code>--lilypond_path</code>, and the rest as <code>--help</code> lists them), each with the example file it runs on. The check is that every command in the section runs as written, from a test.</li><li><strong>A check that changes nothing</strong> (<code>--check</code>, or the name as built). It reads a file and writes none. It exits 0 when the file holds to the format of step 4, and 1 with one line for each fault, naming the element by its id, the rule by its number in the format's page, and the fix. It covers at least: shapes that are not paths; the ids <code>notehead</code> and <code>hollow</code>; stems that are rects with one of the known ids; a named pair with one rect missing; named and unnamed stems in one file; the minim pair beside named stems; a transform left on an element; the viewport; and <code>data-lilypond-*</code> attributes that are missing or disagree with the path they describe. A file the formatter has just written passes, for every choice of the dialog's controls.</li><li><strong>The format's page</strong>, <code>docs/glyph-svg-format.md</code>, headed with its version, <strong>format 1</strong>. It is the README's *SVG Contract*, *LilyPond Path Data Attributes* and *Viewport* sections and the stem rules of <code>docs/planning/configurator-handoff-1.2.0.md</code>, in one place, each rule numbered, with what the Configurator's importer does with each and what it refuses. It says that the format is XML and is checked by step 3's command, there being no JSON Schema for it. The README keeps a short summary and links to the page; the planning note stays as the record it is.</li><li><strong>Examples</strong>, <code>examples/</code>, with a <code>README.md</code> that lists them: for a solid notehead, a hollow one, a stemless one and a clef, the drawing before formatting and the file after, the noteheads with the four named stems, and the command that made each. A test makes each again and compares byte for byte, and runs the check on each.</li></ol>
+<p><strong>Non-goals.</strong> No change to what the formatter writes, to the dialog or to the <code>.inx</code> files beyond the version line. No new format version: this writes down format 1 as it is. No web page and no GitHub Pages here.</p>
+<p><strong>Tests.</strong> <code>test_music_glyph_toolkit.py</code> (suite <code>toolkit-unit</code>): each rule of the check, passing and failing, with its message. <code>test_integration.py</code> (suite <code>toolkit-integration</code>): the check on every reference in <code>tests/refs/</code> the formatter writes, which all pass; the README's commands; the examples. Suite <code>release-script</code>, whole, untouched.</p>
+<h2>Work Plan</h2>
+<p>Give the toolkit a command line that is written down and held by tests, a check that changes nothing, a page that defines the glyph SVG format, and worked examples, without changing what the formatter writes, the dialogs or the .inx files. docs/glyph-svg-format.md, headed format 1, gathers the README's SVG Contract, LilyPond Path Data Attributes and Viewport sections and the stem rules of the 1.2.0 Configurator handoff into numbered rules, each with what the Configurator's importer does with it and what it refuses, and says the format is XML checked by the toolkit's own check (no JSON Schema); the README keeps a short summary that links to it. music_glyph_toolkit.py gains --check, which reads one SVG, writes nothing, and exits 0 when it holds to format 1 or 1 with one line per fault naming the element id, the rule number and the fix, covering at least: shapes that are not paths, the notehead and hollow ids, stems that are rects with known ids, a named pair missing a rect, named and unnamed stems together, the minim pair beside named stems, a transform left on an element, the viewport, and data-lilypond-* attributes missing or disagreeing with their path. Unit tests cover each rule passing and failing with its message; integration tests run the check on every formatter-written reference in tests/refs/ and on the formatter's output for every combination of the dialog's controls. examples/ holds a solid, a hollow and a stemless notehead and a clef, each as drawn and as formatted (the noteheads with the four named stems), with a README.md listing each and the command that made it; a test remakes each byte for byte and checks it. The README's claim that there is no standalone command line goes, replaced by a section 'From the command line' giving the install and the Notehead and General Glyph Formatter commands with their arguments, each on an example file, and a test runs every command in that section as written. No release: session 22 publishes.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/commit/68a303b1cd083619e8aef15035f75044f0130cd8"><code>68a303b1cd083619e8aef15035f75044f0130cd8</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Format page</td><td><p>Write docs/glyph-svg-format.md, headed with its version, format 1: the README's SVG Contract, LilyPond Path Data Attributes and Viewport sections and the stem rules of docs/planning/configurator-handoff-1.2.0.md in one place, each rule numbered (the numbers the check will cite), each with what the Configurator's importer does with it and what it refuses. Cover the notehead file and the glyph file: paths only (outside the guidelines layer), the notehead and hollow ids, stems as rects with the known ids and their attachment points, whole named pairs, named and unnamed never together, the minim pair with the unnamed pair only, no transform on a shape or any group above one, the viewport and full view, data-semitone-height, and the data-lilypond-* attributes (all or none, each equal to its path). Say that the format is XML, checked by the toolkit's --check command, there being no JSON Schema for it. Replace those README sections with a short summary that links to the page; leave the planning note unchanged as the record it is.</p></td><td><span class="mono">README.md</span><br><span class="mono">docs/CNB-LY-EXPORT-SPEC-v1_2.md</span><br><span class="mono">docs/glyph-svg-format.md</span></td><td>done</td></tr>
+<tr><td>Check command</td><td><p>Add the check to music_glyph_toolkit.py: <code>python music_glyph_toolkit.py --check &lt;file.svg&gt;</code> reads the file, writes nothing, and exits 0 when it holds to format 1, or 1 with one line per fault on stdout naming the element by its id, the rule by its number in docs/glyph-svg-format.md, and the fix. Keep it a plain function over the parsed document (reusing parse_and_normalize, format_scheme and the stem id constants), reached from the script's entry point before the extension runs, so Apply is untouched. Cover at least the rules the session plan lists. In test_music_glyph_toolkit.py, test each rule passing and failing with its message, and the exit codes.</p></td><td><span class="mono">docs/glyph-svg-format.md</span><br><span class="mono">music_glyph_toolkit.py</span><br><span class="mono">test_music_glyph_toolkit.py</span></td><td>done</td></tr>
+<tr><td>Check integration</td><td><p>In test_integration.py, run the check on every reference in tests/refs/ that the formatter writes (the non-empty .out files), each of which passes, and on the formatter's output for every combination of the dialog's controls that TestDialogCombinations already runs, each of which passes. Fix the check, not the formatter, where a formatter-written file fails; update tests/README.md to name the new tests.</p></td><td><span class="mono">test_integration.py</span><br><span class="mono">tests/README.md</span></td><td>done</td></tr>
+<tr><td>Examples</td><td><p>Add examples/: for a solid notehead, a hollow one, a stemless one and a clef, the drawing before formatting and the file after (the noteheads formatted with the four named stems), made by the command line, and examples/README.md listing each with the command that made it. In test_integration.py, a test makes each example again from its drawing with its command and compares byte for byte with the file in examples/, and runs the check on each formatted file.</p></td><td><span class="mono">.gitattributes</span><br><span class="mono">examples/README.md</span><br><span class="mono">examples/clef-formatted.svg</span><br><span class="mono">examples/clef.svg</span><br><span class="mono">examples/hollow-notehead-formatted.svg</span><br><span class="mono">examples/hollow-notehead.svg</span><br><span class="mono">examples/solid-notehead-formatted.svg</span><br><span class="mono">examples/solid-notehead.svg</span><br><span class="mono">examples/stemless-notehead-formatted.svg</span><br><span class="mono">examples/stemless-notehead.svg</span><br><span class="mono">test_integration.py</span><br><span class="mono">tests/README.md</span></td><td>done</td></tr>
+<tr><td>Readme command line</td><td><p>In README.md, remove the Known limitations claim that the toolkit has no standalone command line and add a section 'From the command line': what to install (pip install -r requirements-dev.txt, or inkex alone at the version that file pins), the commands for the Notehead Formatter and the General Glyph Formatter with each argument a person or an AI needs (--active_tab, --nh_semitones, --glyph_semitones, --stem_places, --unnamed_pair, --stem_placemarkers, --output, --export_lilypond, --lilypond_path, and the rest as --help lists them), the --check command, each command on an example file from examples/. In test_integration.py, a test reads the commands from that section and runs every one as written, from the repository root, into a temporary folder where a command writes a file.</p></td><td><span class="mono">README.md</span><br><span class="mono">test_integration.py</span><br><span class="mono">tests/README.md</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[06:39:32]</span> <span class="muted">run-started</span> session=019 mode=pull model=claude-opus-5-5 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[06:39:37]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[06:42:37]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[06:42:37]</span> <span class="muted">answer-taken</span> seq=1 steps=5</div>
+<div class="line"><span class="at">[06:42:37]</span> <span class="muted">plan-accepted</span> steps=[&quot;format-page&quot;,&quot;check-command&quot;,&quot;check-integration&quot;,&quot;examples&quot;,&quot;readme-command-line&quot;]</div>
+<div class="line"><span class="at">[06:43:10]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[06:43:10]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=format-page</div>
+<div class="line"><span class="at">[06:49:33]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[06:49:33]</span> <span class="muted">answer-taken</span> seq=2 step=format-page status=done notes=docs/glyph-svg-format.md (format 1, rules 1-15, importer behaviour read from the Configurator's svg-importer.js); README's three sections replaced by a short 'The SVG Format' summary linking to it; spec 7 pointer updated</div>
+<div class="line"><span class="at">[06:49:43]</span> <span class="muted">report-accepted</span> seq=2 step=format-page files=[&quot;README.md&quot;,&quot;docs/CNB-LY-EXPORT-SPEC-v1_2.md&quot;,&quot;docs/glyph-svg-format.md&quot;] notes=docs/glyph-svg-format.md (format 1, rules 1-15, importer behaviour read from the Configurator's svg-importer.js); README's three sections replaced by a short 'The SVG Format' summary linking to it; spec 7 pointer updated</div>
+<div class="line"><span class="at">[06:49:43]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=check-command</div>
+<div class="line"><span class="at">[06:59:24]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[06:59:24]</span> <span class="muted">answer-taken</span> seq=3 step=check-command status=done notes=The check command (check_main, check_file, check_glyph_svg) covers rules 1-15, writes nothing, exits 0/1/2; Apply untouched; unit tests for every rule kept and broken with its line, the helpers and the exit codes; page gains the line format and the 2-unit tolerance</div>
+<div class="line"><span class="at">[06:59:46]</span> <span class="muted">report-accepted</span> seq=3 step=check-command files=[&quot;docs/glyph-svg-format.md&quot;,&quot;music_glyph_toolkit.py&quot;,&quot;test_music_glyph_toolkit.py&quot;] notes=The check command (check_main, check_file, check_glyph_svg) covers rules 1-15, writes nothing, exits 0/1/2; Apply untouched; unit tests for every rule kept and broken with its line, the helpers and the exit codes; page gains the line format and the 2-unit tolerance</div>
+<div class="line"><span class="at">[06:59:46]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=check-integration</div>
+<div class="line"><span class="at">[07:01:29]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[07:01:29]</span> <span class="muted">answer-taken</span> seq=4 step=check-integration status=done notes=TestCheckPassesEveryReference checks every non-empty tests/refs reference and TestDialogCombinations checks every combination's output, all passing with the check unchanged; tests/README.md names the new tests</div>
+<div class="line"><span class="at">[07:01:42]</span> <span class="muted">report-accepted</span> seq=4 step=check-integration files=[&quot;test_integration.py&quot;,&quot;tests/README.md&quot;] notes=TestCheckPassesEveryReference checks every non-empty tests/refs reference and TestDialogCombinations checks every combination's output, all passing with the check unchanged; tests/README.md names the new tests</div>
+<div class="line"><span class="at">[07:01:42]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=examples</div>
+<div class="line"><span class="at">[07:05:27]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[07:05:27]</span> <span class="muted">answer-taken</span> seq=5 step=examples status=done notes=Four examples (solid, hollow, stemless notehead, C clef), drawn as Inkscape saves them and formatted by the commands listed in examples/README.md; TestExamples re-runs each command and compares byte for byte, then checks it; examples/*.svg marked -text so a CRLF checkout cannot break the comparison</div>
+<div class="line"><span class="at">[07:05:40]</span> <span class="muted">report-accepted</span> seq=5 step=examples files=[&quot;.gitattributes&quot;,&quot;examples/README.md&quot;,&quot;examples/clef-formatted.svg&quot;,&quot;examples/clef.svg&quot;,&quot;examples/hollow-notehead-formatted.svg&quot;,&quot;examples/hollow-notehead.svg&quot;,&quot;examples/solid-notehead-formatted.svg&quot;,&quot;examples/solid-notehead.svg&quot;,&quot;examples/stemless-notehead-formatted.svg&quot;,&quot;examples/stemless-notehead.svg&quot;,&quot;test_integration.py&quot;,&quot;tests/README.md&quot;] notes=Four examples (solid, hollow, stemless notehead, C clef), drawn as Inkscape saves them and formatted by the commands listed in examples/README.md; TestExamples re-runs each command and compares byte for byte, then checks it; examples/*.svg marked -text so a CRLF checkout cannot break the comparison</div>
+<div class="line"><span class="at">[07:05:40]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=readme-command-line</div>
+<div class="line"><span class="at">[07:08:40]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[07:08:40]</span> <span class="muted">answer-taken</span> seq=6 step=readme-command-line status=done notes=README drops the no-command-line limitation and gains 'From the command line': install, both formatters, the unnamed pair and its renaming, the export, an argument table from the help, the check; TestReadmeCommandLine runs every command as written with written files in a temp folder and checks each SVG</div>
+<div class="line"><span class="at">[07:08:51]</span> <span class="muted">report-accepted</span> seq=6 step=readme-command-line files=[&quot;README.md&quot;,&quot;test_integration.py&quot;,&quot;tests/README.md&quot;] notes=README drops the no-command-line limitation and gains 'From the command line': install, both formatters, the unnamed pair and its renaming, the export, an argument table from the help, the check; TestReadmeCommandLine runs every command as written with written files in a temp folder and checks each SVG</div>
+<div class="line"><span class="at">[07:08:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[07:08:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[07:09:03]</span> <span class="muted">job-started</span> name=verification pid=21656 log=.dabbler/runs/s19/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[07:11:49]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s19/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[07:11:49]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[07:11:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[07:11:49]</span> <span class="muted">instruction-issued</span> seq=7 kind=rejection reasons=2</div>
+<div class="line"><span class="at">[07:12:13]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[07:12:13]</span> <span class="muted">answer-taken</span> seq=7 round=1 dispositions=2</div>
+<div class="line"><span class="at">[07:12:13]</span> <span class="muted">dispositions-accepted</span> round=1 fix=[0,1] reject=[] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;fix&quot;},{&quot;finding&quot;:1,&quot;action&quot;:&quot;fix&quot;}]</div>
+<div class="line"><span class="at">[07:12:13]</span> <span class="milestone">phase</span> phase=<span class="milestone">fix</span></div>
+<div class="line"><span class="at">[07:12:13]</span> <span class="muted">instruction-issued</span> seq=8 kind=step step=fix-round-1</div>
+<div class="line"><span class="at">[07:13:20]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">fix</span> mode=pull</div>
+<div class="line"><span class="at">[07:13:20]</span> <span class="muted">answer-taken</span> seq=8 step=fix-round-1 status=done notes=Rule 6 now faults a second element with the id notehead or hollow; rule 3 now faults a foreignObject; page says both; unit tests for each</div>
+<div class="line"><span class="at">[07:13:26]</span> <span class="muted">report-accepted</span> seq=8 step=fix-round-1 files=[&quot;docs/glyph-svg-format.md&quot;,&quot;music_glyph_toolkit.py&quot;,&quot;test_music_glyph_toolkit.py&quot;] notes=Rule 6 now faults a second element with the id notehead or hollow; rule 3 now faults a foreignObject; page says both; unit tests for each</div>
+<div class="line"><span class="at">[07:13:26]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[07:13:26]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[07:13:29]</span> <span class="muted">job-started</span> name=verification pid=68128 log=.dabbler/runs/s19/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[07:15:57]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s19/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[07:15:57]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[07:15:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[07:15:58]</span> <span class="muted">instruction-issued</span> seq=9 kind=rejection reasons=1</div>
+<div class="line"><span class="at">[07:16:26]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[07:16:26]</span> <span class="muted">answer-taken</span> seq=9 round=2 dispositions=1</div>
+<div class="line"><span class="at">[07:16:26]</span> <span class="muted">dispositions-accepted</span> round=2 fix=[0] reject=[] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;fix&quot;}]</div>
+<div class="line"><span class="at">[07:16:26]</span> <span class="milestone">phase</span> phase=<span class="milestone">fix</span></div>
+<div class="line"><span class="at">[07:16:26]</span> <span class="muted">instruction-issued</span> seq=10 kind=step step=fix-round-2</div>
+<div class="line"><span class="at">[07:17:28]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">fix</span> mode=pull</div>
+<div class="line"><span class="at">[07:17:28]</span> <span class="muted">answer-taken</span> seq=10 step=fix-round-2 status=done notes=Rule 2 now ignores paths with the id notehead when it asks whether another path carries data-semitone-height, so a copied formatted notehead stays a notehead file and draws rule 6; page rule 2 says so; unit test copies the formatted notehead</div>
+<div class="line"><span class="at">[07:17:33]</span> <span class="muted">report-accepted</span> seq=10 step=fix-round-2 files=[&quot;docs/glyph-svg-format.md&quot;,&quot;music_glyph_toolkit.py&quot;,&quot;test_music_glyph_toolkit.py&quot;] notes=Rule 2 now ignores paths with the id notehead when it asks whether another path carries data-semitone-height, so a copied formatted notehead stays a notehead file and draws rule 6; page rule 2 says so; unit test copies the formatted notehead</div>
+<div class="line"><span class="at">[07:17:33]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[07:17:33]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[07:17:35]</span> <span class="muted">job-started</span> name=verification pid=46408 log=.dabbler/runs/s19/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[07:19:59]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s19/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[07:19:59]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[07:19:59]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[07:19:59]</span> <span class="muted">instruction-issued</span> seq=11 kind=rejection reasons=1</div>
+<div class="line"><span class="at">[07:20:29]</span> <span class="muted">run-resumed</span> session=019 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[07:20:29]</span> <span class="muted">answer-taken</span> seq=11 round=3 dispositions=1</div>
+<div class="line"><span class="at">[07:20:29]</span> <span class="muted">dispositions-accepted</span> round=3 fix=[0] reject=[] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;fix&quot;,&quot;reason&quot;:&quot;The finding is right: rule 6 says exactly one element has the id notehead (and at most one hollow), unqualified, but check_glyph_svg counts only the elements it walks, which skips &lt;defs&gt; and the guidelines layer. The fix is a few lines in the rule 6 block of check_glyph_svg in music_glyph_toolkit.py: count the ids 'notehead' and 'hollow' over root.iter() (the whole document, defs included) rather than over drawn, with a unit test that puts a second &lt;path id=\&quot;notehead\&quot;&gt; inside &lt;defs&gt; of a formatted file and expects the rule 6 line. Left as it is, --check exits 0 for such a file, while the Configurator's importer finds #notehead with getElementById and may read the copy in &lt;defs&gt;, which Inkscape writes before the drawing's layer. The formatter itself never writes such a file (its Apply counts every path whose id contains notehead, defs included, and stops unless there is exactly one), so only a hand-made or AI-made file is affected.&quot;}]</div>
+<div class="line"><span class="at">[07:20:29]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[07:20:50]</span> <span class="muted">left-to-a-person</span> cards=1</div>
+<div class="line"><span class="at">[07:20:58]</span> <span class="muted">verification-settled</span> reason=rounds-used-up</div>
+<div class="line"><span class="at">[07:20:58]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[07:21:04]</span> <span class="muted">run-of-record</span> suite=toolkit-unit stage=final-full why=toolkit-unit declares whole_at_close command=python -X utf8 -m pytest -q test_music_glyph_toolkit.py</div>
+<div class="line"><span class="at">[07:21:06]</span> <span class="muted">job-started</span> name=run of record: toolkit-unit pid=27244 log=.dabbler/runs/s19/driver/jobs/run-of-record-toolkit-unit.log usual=0:01</div>
+<div class="line"><span class="at">[07:21:25]</span> <span class="muted">job-finished</span> name=run of record: toolkit-unit exit=<span class="good">0</span> log=.dabbler/runs/s19/driver/jobs/run-of-record-toolkit-unit.log</div>
+<div class="line"><span class="at">[07:21:29]</span> <span class="muted">run-of-record</span> suite=toolkit-integration stage=final-full why=toolkit-integration declares whole_at_close command=python -m pytest -q test_integration.py</div>
+<div class="line"><span class="at">[07:21:30]</span> <span class="muted">job-started</span> name=run of record: toolkit-integration pid=28756 log=.dabbler/runs/s19/driver/jobs/run-of-record-toolkit-integration.log usual=0:02</div>
+<div class="line"><span class="at">[07:22:05]</span> <span class="muted">job-finished</span> name=run of record: toolkit-integration exit=<span class="good">0</span> log=.dabbler/runs/s19/driver/jobs/run-of-record-toolkit-integration.log</div>
+<div class="line"><span class="at">[07:22:16]</span> <span class="muted">run-of-record</span> suite=release-script stage=final-full why=release-script declares whole_at_close command=python -X utf8 -m pytest -q tools/test_github_release.py</div>
+<div class="line"><span class="at">[07:22:18]</span> <span class="muted">job-started</span> name=run of record: release-script pid=70704 log=.dabbler/runs/s19/driver/jobs/run-of-record-release-script.log usual=0:01</div>
+<div class="line"><span class="at">[07:22:38]</span> <span class="muted">job-finished</span> name=run of record: release-script exit=<span class="good">0</span> log=.dabbler/runs/s19/driver/jobs/run-of-record-release-script.log</div>
+<div class="line"><span class="at">[07:22:38]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[07:23:00]</span> <span class="muted">committing</span> subject=Session 19: The command line, a check, the format's page and examples</div>
+<div class="line"><span class="at">[07:23:06]</span> <span class="muted">push-held</span> why=1 card of session 19 waits for a person's decision</div>
+<div class="line"><span class="at">[07:23:09]</span> <span class="muted">landed</span> commit=68a303b1cd083619e8aef15035f75044f0130cd8</div>
+<div class="line"><span class="at">[07:23:09]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[07:23:12]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[07:23:12]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[07:23:19]</span> <span class="muted">job-started</span> name=close pid=22020 log=.dabbler/runs/s19/driver/jobs/close.log</div>
+<div class="line"><span class="at">[07:24:13]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s19/driver/jobs/close.log</div>
+<div class="line"><span class="at">[07:24:13]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[07:24:13]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>gpt-5.6-terra</td><td>openai</td><td>api</td><td><details open><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>`--check` accepts duplicate exact `notehead` or `hollow` IDs, despite format 1 requiring exactly one `notehead` and at most one `hollow`.</td><td>fixed — Rule 6 now faults a second element with the id notehead or hollow; rule 3 now faults a foreignObject; page says both; unit tests for each — (docs/glyph-svg-format.md, music_glyph_toolkit.py, test_music_glyph_toolkit.py)</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** Rule 3’s implementation allows rendered SVG elements outside the enumerated `NOT_A_PATH` set, such as `&lt;foreignObject&gt;`, even though `docs/glyph-svg-format.md` says that outside `&lt;defs&gt;` and guidelines “nothing is drawn except `&lt;path&gt;` elements and the stem rects.” Add a unit case whose input is an otherwise-valid formatted SVG with a visible `&lt;foreignObject id=&quot;foreign&quot;&gt;…&lt;/foreignObject&gt;` under `layer1`; expect a rule-3 fault. Today it passes this element without a fault.</td><td>fixed — Rule 6 now faults a second element with the id notehead or hollow; rule 3 now faults a foreignObject; page says both; unit tests for each — (docs/glyph-svg-format.md, music_glyph_toolkit.py, test_music_glyph_toolkit.py)</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>gpt-5.6-terra</td><td>openai</td><td>api</td><td><details open><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>A duplicated fully formatted `#notehead` is misclassified as a glyph file, so `--check` never reports the required rule-6 duplicate fault.</td><td>fixed — Rule 2 now ignores paths with the id notehead when it asks whether another path carries data-semitone-height, so a copied formatted notehead stays a notehead file and draws rule 6; page rule 2 says so; unit test copies the formatted notehead — (docs/glyph-svg-format.md, music_glyph_toolkit.py, test_music_glyph_toolkit.py)</td></tr>
+</table></td></tr>
+<tr><td>3</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>gpt-5.6-terra</td><td>openai</td><td>api</td><td><details open><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>Rule 6 ignores duplicate `notehead`/`hollow` IDs inside `&lt;defs&gt;`, so `--check` exits 0 for a document that violates the stated uniqueness contract.</td><td>fixed</td></tr>
+</table></td></tr>
+<tr><td>4</td><td></td><td><span class="warn">left to a person</span></td><td></td><td></td><td></td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>toolkit-unit</td><td>final-full</td><td><span class="good">passed</span></td><td>10s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q test_music_glyph_toolkit.py</span></td></tr>
+<tr><td>toolkit-integration</td><td>final-full</td><td><span class="good">passed</span></td><td>21s</td><td></td><td></td><td></td><td><span class="mono">python -m pytest -q test_integration.py</span></td></tr>
+<tr><td>release-script</td><td>final-full</td><td><span class="good">passed</span></td><td>9s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q tools/test_github_release.py</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-release-script</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-integration</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-unit</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<details><summary><strong>verification</strong> exit <span class="bad">4</span></summary>
+<pre>verify: round 3 — ISSUES_FOUND with 1 blocking finding(s) (verifier gpt-5.6-terra/openai). Raw output: D:\Projects\inkscape-music-glyph-toolkit\.dabbler\runs\s19\round-3-verifier-output.md
+agency: none — this round's verifier could not look at the tree
+That was the last of 3 round(s). `dabbler verify --sessions-dir docs/sessions` now leaves each finding still open to a person, as a card, and the session finishes held.
+</pre></details>
+</main>
+</body>
+</html>

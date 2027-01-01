@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- A stemless notehead (a semibreve's) as Inkscape saves it, never
+     formatted: a wide ellipse with a cutout tilted against it, in a
+     translated layer. It is formatted with Stem placemarkers unticked. -->
+<svg
+   width="210mm"
+   height="297mm"
+   viewBox="0 0 210 297"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.3.2 (091e20e, 2023-11-25)"
+   sodipodi:docname="stemless-notehead.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:document-units="mm"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1"
+     transform="translate(12,20)">
+    <path
+       style="fill:#000000;stroke:none"
+       d="m 50,40 a 40,24 0 1 0 80,0 a 40,24 0 1 0 -80,0 z"
+       id="notehead" />
+    <path
+       style="fill:#ffffff;stroke:none"
+       d="m 80,40 a 10,18 0 1 0 20,0 a 10,18 0 1 0 -20,0 z"
+       transform="rotate(-35,90,40)"
+       id="hollow" />
+  </g>
+</svg>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 001 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 001 transcript</h1>
+<p class="stamp">Rendered 2026-10-30T10:47:36.976Z by dabbler-ai-router 3.27.0 at 6f16ffe8401930e5a4a727ba8c0a7058d5bb0772.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-10-30T06:44:18.987-04:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 1: Author or import the solution plan</h3>
+<ol><li>Register.</li><li>The brief is the prompt this session was started with, or <code>docs/planning/brief.md</code>: what the solution is — its purpose, who uses it, what it must do and what is out of scope, what success looks like, and whether a plan or notes already exist. With neither, ask the person who started the session for it and write their answer to that path before any work. The plan's substance is theirs: do not search neighbouring directories for one, and do not draft one from the folder name. Before any module is proposed, ask them how production is split: what runs separately in production, and which part may talk to the database? Offer the default -- an application tier that calls an API tier, and only the API tier talks to the database. Then create — or import — <code>docs/planning/solution-plan.md</code>: the objective a reader can act on; the *Production split* they answered; the *Handoff artifacts*, what each separately running part is handed over as, with the standard command for its form -- for .NET an IIS site package (<code>dotnet publish</code>) or a Windows Service (a Worker Service published for a service host), for Java a runnable jar or a war (<code>mvn package</code> writing into <code>{output}</code>, which <code>packaging.pack</code> requires -- say through a property the POM's jar or war plugin takes as its output directory, <code>-Dhandoff.dir={output}</code>) or an image (Spring Boot's <code>build-image</code>), for the database a SQL migration script (<code>dotnet ef migrations script --idempotent</code>); the real form is produced later, and a tutorial produces the easiest one to test; the modules, with what each is responsible for, the contract each exposes (what must be true going in, what is guaranteed coming out, how it fails), the dependency direction, the reason for each cut and the cuts deferred — one module is a fine answer, and most small solutions are one; and the phases or feature areas with their key deliverables, each scoped to a handful of focused AI sessions. A repository that already has <code>docs/planning/project-plan.md</code> amends that file instead.</li><li>Where the plan has several modules, say in it how each is a project: a <code>.csproj</code> listed in the root solution file for .NET, or a Maven module listed in the parent <code>pom.xml</code>, each reaching a sibling by project reference -- a <code>&lt;ProjectReference&gt;</code>, or a dependency at <code>${project.version}</code>. The first numbered session, the skeleton, writes the projects.</li></ol>
+<p>The framework then verifies the work cross-provider, runs the suites as the run of record and closes the session. These are the framework's, not steps to plan.</p>
+<p>This session writes the plan and nothing else: it creates, edits or deletes no code, project, build file, test, <code>dabbler.yaml</code> suite or packaging.</p>
+<p><strong>Creates:</strong> <code>docs/planning/solution-plan.md</code>. A later revision is just another plan session that amends the same file.</p>
+<h2>Work Plan</h2>
+<p>Import the operator-approved wrap-up brief (docs/planning/brief.md) into the repository's existing plan by amending docs/planning/project-plan.md, as both the session plan and the brief direct for a repository that already keeps one (no solution-plan.md is created). The amended plan states the actionable objective (reliable-for-simple-exploration 1.0.0, public under CC0, first stage of the three-tool pipeline) with its scope, out-of-scope list and success criteria; the Production split the brief answers (one module, the repository itself, running inside the user's Inkscape and reaching no database); the Handoff artifacts (the .inx and .py copied into the Inkscape user extensions folder, released as a git-archive source zip plus an annotated v1.0.0 tag read from version.json); the single module's responsibility, contract (inputs, guaranteed data-* output, failure behaviour) and why no further cut is made; the refreshed current state on 2026-10-30 (Phase A done, Phase B settled by the Configurator's rebuilt importer, 117 unit tests, integration suite broken from a clean clone); and the remaining work as feature areas T1 (integration suite from a clean clone), T2 (minim stem anchors), T3 (documentation and guidance cleanup plus version.json), a packaging session and a Release 1.0.0 session (major version, first release), together with the brief's constraints.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/commit/3a92840622062fe858ed71bef072666affbb0b96"><code>3a92840622062fe858ed71bef072666affbb0b96</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Amend project plan</td><td><p>Amend docs/planning/project-plan.md to import the wrap-up brief: objective with scope, out-of-scope and success; a Production split section (one module, Inkscape-hosted, no database); a Handoff artifacts section (the two extension files copied into the Inkscape user extensions folder; release as <code>git archive --format=zip</code> source zip into {output} plus an annotated v1.0.0 tag from version.json); the one module's responsibility, contract and dependency direction with the reason no further cut is made; the current state on 2026-10-30 replacing the stale counts and Phase A/B status; the remaining work as T1, T2, T3, Packaging and Release 1.0.0 (major, first release) with key deliverables; and the brief's constraints. Keep the licensing note and cross-repo context.</p></td><td><span class="mono">docs/planning/project-plan.md</span></td><td><code>python -X utf8 -c import sys; t = open('docs/planning/project-plan.md', encoding='utf-8').read(); need = ['Production split', 'Handoff artifacts', 'Contract', 'T1', 'T2', 'T3', 'Packaging', 'Release 1.0.0', 'version.json', 'git archive', '117']; miss = [s for s in need if s not in t]; print('missing:', miss) if miss else None; sys.exit(1 if miss else 0)</code></td><td>yes</td></tr>
+</table>
+<p>Non-goals:</p>
+<ul><li>Creates, edits or deletes no code, test, fixture, project or build file, and no dabbler.yaml suite or packaging block: those are the T1/T2/T3, packaging and release sessions that Session 2 appends to the session plan.</li><li>Does not break the work into numbered sessions or challenge the plan's cuts: that is Session 2.</li><li>Does not create docs/planning/solution-plan.md: the brief and the session plan direct amending the existing project-plan.md instead.</li><li>Does not touch docs/session-sets/, the shared CNB docs, README.md, lessons-*.md or project-guidance.md.</li></ul>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[10:44:19]</span> <span class="muted">run-started</span> session=001 mode=pull</div>
+<div class="line"><span class="at">[10:44:19]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[10:45:05]</span> <span class="muted">run-resumed</span> session=001 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[10:45:05]</span> <span class="muted">plan-accepted</span> steps=[&quot;amend-project-plan&quot;] non_goals=4</div>
+<div class="line"><span class="at">[10:45:06]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[10:45:06]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=amend-project-plan</div>
+<div class="line"><span class="at">[10:46:51]</span> <span class="muted">run-resumed</span> session=001 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:46:53]</span> <span class="muted">check-passed</span> step=amend-project-plan argv=[&quot;python&quot;,&quot;-X&quot;,&quot;utf8&quot;,&quot;-c&quot;,&quot;import sys; t = open('docs/planning/project-plan.md', encoding='utf-8').read(); need = ['Production split', 'Handoff artifacts', 'Contract', 'T1', 'T2', 'T3', 'Packaging', 'Release 1.0.0', 'version.json', 'git archive', '117']; miss = [s for s in need if s not in t]; print('missing:', miss) if miss else None; sys.exit(1 if miss else 0)&quot;]</div>
+<div class="line"><span class="at">[10:46:53]</span> <span class="muted">report-accepted</span> seq=2 step=amend-project-plan files=[&quot;docs/planning/project-plan.md&quot;] notes=Imported the wrap-up brief into project-plan.md: objective, production split, handoff artifacts, module contract, 2026-10-30 state, T1-T3/packaging/release 1.0.0 (major); flagged T2's data-stem-minim-* vs rect-carried stems for Session 2.</div>
+<div class="line"><span class="at">[10:46:53]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[10:46:53]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[10:46:55]</span> <span class="muted">job-started</span> name=verification pid=64688 log=.dabbler/runs/s1/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[10:47:13]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s1/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[10:47:13]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[10:47:13]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[10:47:13]</span> <span class="muted">run-of-record</span> suite=toolkit-unit stage=final-full why=toolkit-unit declares whole_at_close command=python -X utf8 -m pytest -q test_music_glyph_toolkit.py</div>
+<div class="line"><span class="at">[10:47:14]</span> <span class="muted">job-started</span> name=run of record: toolkit-unit pid=68968 log=.dabbler/runs/s1/driver/jobs/run-of-record-toolkit-unit.log</div>
+<div class="line"><span class="at">[10:47:18]</span> <span class="muted">job-finished</span> name=run of record: toolkit-unit exit=<span class="good">0</span> log=.dabbler/runs/s1/driver/jobs/run-of-record-toolkit-unit.log</div>
+<div class="line"><span class="at">[10:47:18]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[10:47:25]</span> <span class="muted">landed</span> commit=3a92840622062fe858ed71bef072666affbb0b96</div>
+<div class="line"><span class="at">[10:47:25]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[10:47:25]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[10:47:25]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[10:47:26]</span> <span class="muted">job-started</span> name=close pid=30904 log=.dabbler/runs/s1/driver/jobs/close.log</div>
+<div class="line"><span class="at">[10:47:36]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s1/driver/jobs/close.log</div>
+<div class="line"><span class="at">[10:47:36]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gpt-5.6-terra</td><td>openai</td><td>api</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>toolkit-unit</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q test_music_glyph_toolkit.py</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-unit</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
