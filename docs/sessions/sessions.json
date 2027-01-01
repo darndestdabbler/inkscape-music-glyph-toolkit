@@ -556,9 +556,9 @@
     {
       "number": 25,
       "title": "The four tools' page, and the Trainer as it is, in the README",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2027-01-01T14:01:13.624000-05:00",
-      "completedAt": null,
+      "completedAt": "2027-01-01T14:02:37.712000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
@@ -575,11 +575,18 @@
         "verifierModel": "mai-code-2",
         "verifierProvider": "microsoft",
         "transport": "copilot-cli"
+      },
+      "outcome": {
+        "finished": true,
+        "passed": true,
+        "approved": false,
+        "committed": "3513dde118c61e94810af388e7e7a3df66c2e318",
+        "pushed": true
       }
     }
   ],
   "outsideCommits": {
-    "lookedAt": "35df0359e9889edf0674ea3a138c11d66fad2ea0",
+    "lookedAt": "3513dde118c61e94810af388e7e7a3df66c2e318",
     "commits": []
   }
 }
