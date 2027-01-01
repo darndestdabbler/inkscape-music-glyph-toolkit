@@ -1,0 +1,55 @@
+name: A fault
+description: The toolkit did something wrong, or stopped when it should not have.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting it. A security fault is reported privately, as SECURITY.md says, not here.
+  - type: input
+    id: toolkit-version
+    attributes:
+      label: Toolkit version
+      description: The first line of the dialog shows it, for example "Music Glyph Toolkit 1.3.0".
+      placeholder: "1.3.0"
+    validations:
+      required: true
+  - type: input
+    id: inkscape-version
+    attributes:
+      label: Inkscape version
+      description: Help → About Inkscape shows it. Write "command line" if you ran the toolkit without Inkscape.
+      placeholder: "1.4.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Which entry
+      options:
+        - Notehead Formatter
+        - General Glyph Formatter
+        - The command line (formatting)
+        - The command line (--check)
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: The file
+      description: Attach the SVG file it happened on (drag it into this box, zipped if GitHub refuses it), or paste its text. Say which settings you chose in the dialog, or give the command you ran.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The message Inkscape showed, or what the file looked like afterwards. A screenshot helps.
+    validations:
+      required: true

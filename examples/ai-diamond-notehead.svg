@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by an AI for prompt 1 of docs/using-with-ai.md: a diamond
+     notehead, wider than it is tall, as one path with the id notehead.
+     The formatter scales it to 2 semitones and adds the four named stems. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200">
+  <path id="notehead" d="M 0 100 L 150 0 L 300 100 L 150 200 Z" style="fill:#000000;stroke:none"/>
+</svg>

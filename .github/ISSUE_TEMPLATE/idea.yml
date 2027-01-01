@@ -1,0 +1,24 @@
+name: An idea
+description: Something the toolkit could do, or do better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you are trying to do
+      description: The glyph, the notation or the work it is for, and where the toolkit falls short today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What the toolkit would do. A drawing or an example file helps.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do instead now
+    validations:
+      required: false
