@@ -616,3 +616,184 @@ unnamed pair formats as it did.
 as the README's update steps say), gives each head in
 `D:\notehead-configs` its four named stems, and imports them into the
 Configurator for its sessions 107 and 108.
+
+---
+
+## Toward 1.3.0: used by hand or by an AI, and open to contributors
+
+From the operator's consultation of 2027-01-01, held in the Trainer with a
+survey of the four repositories. The operator wants each of the four tools
+usable in two ways: by a person working in the application, and by an AI
+that works from published formats, documents and commands, with no window
+open. And the four are to be a community's: people contribute, or clone
+them and make something better. What the survey found here: the extension
+already formats a file with no Inkscape running (`inkex` 1.4.1 from PyPI
+is enough), and the README says it has no command line; the format is
+prose spread over three README sections and a planning note; nothing
+checks a file without changing it; the only samples are test fixtures,
+with the unnamed stems; there is no picture, no first-notehead tutorial,
+no guide for an AI, no CONTRIBUTING, no CI, and `AGENTS.md` tells a
+visitor's AI that it is the orchestrator. Sessions 19–22, proposed as
+**1.3.0**, a minor version: a check and documents are added, and the
+formatter writes what it wrote. The Configurator's sessions 116–123, the
+engine's 59–62 and the Trainer's 141–146 are the same work in those
+repositories; the Trainer's session 143 writes the page that joins the
+four and waits for this release.
+
+### Session 19: The command line, a check, the format's page and examples
+
+**Why.** An AI asked for a set of noteheads writes SVG and needs three
+things a person gets from Inkscape: a command that formats the file, a
+command that says whether a file is right, and a page that says what
+right is. A person needs the same page. No release: session 22 publishes.
+
+1. Register.
+2. **The command line, said and held.** The README's claim that the
+   toolkit has no standalone command line goes, and a section *From the
+   command line* takes its place: what to install (`pip install -r
+   requirements-dev.txt`, or `inkex` alone at the version that file
+   pins), and the commands for the Notehead Formatter and the General
+   Glyph Formatter with each argument a person or an AI needs
+   (`--active_tab`, `--nh_semitones`, `--stem_places`, `--output`,
+   `--export_lilypond`, `--lilypond_path`, and the rest as `--help`
+   lists them), each with the example file it runs on. The check is that
+   every command in the section runs as written, from a test.
+3. **A check that changes nothing** (`--check`, or the name as built).
+   It reads a file and writes none. It exits 0 when the file holds to the
+   format of step 4, and 1 with one line for each fault, naming the
+   element by its id, the rule by its number in the format's page, and
+   the fix. It covers at least: shapes that are not paths; the ids
+   `notehead` and `hollow`; stems that are rects with one of the known
+   ids; a named pair with one rect missing; named and unnamed stems in
+   one file; the minim pair beside named stems; a transform left on an
+   element; the viewport; and `data-lilypond-*` attributes that are
+   missing or disagree with the path they describe. A file the formatter
+   has just written passes, for every choice of the dialog's controls.
+4. **The format's page**, `docs/glyph-svg-format.md`, headed with its
+   version, **format 1**. It is the README's *SVG Contract*, *LilyPond
+   Path Data Attributes* and *Viewport* sections and the stem rules of
+   `docs/planning/configurator-handoff-1.2.0.md`, in one place, each rule
+   numbered, with what the Configurator's importer does with each and
+   what it refuses. It says that the format is XML and is checked by
+   step 3's command, there being no JSON Schema for it. The README keeps
+   a short summary and links to the page; the planning note stays as the
+   record it is.
+5. **Examples**, `examples/`, with a `README.md` that lists them: for a
+   solid notehead, a hollow one, a stemless one and a clef, the drawing
+   before formatting and the file after, the noteheads with the four
+   named stems, and the command that made each. A test makes each again
+   and compares byte for byte, and runs the check on each.
+
+**Non-goals.** No change to what the formatter writes, to the dialog or
+to the `.inx` files beyond the version line. No new format version: this
+writes down format 1 as it is. No web page and no GitHub Pages here.
+
+**Tests.** `test_music_glyph_toolkit.py` (suite `toolkit-unit`): each
+rule of the check, passing and failing, with its message.
+`test_integration.py` (suite `toolkit-integration`): the check on every
+reference in `tests/refs/` the formatter writes, which all pass; the
+README's commands; the examples. Suite `release-script`, whole,
+untouched.
+
+### Session 20: A first notehead, and the guide for an AI
+
+**Why.** The README tells a person who knows Inkscape what each control
+does. It has no picture and no path from an empty canvas to a file the
+Configurator takes; and an AI has no page written for it. No release.
+
+1. Register.
+2. **The tutorial**, `docs/tutorial.md`, linked first in the README: a
+   first notehead from an empty document to a formatted file imported
+   into the Configurator, then a hollow one, then a clef. Its pictures of
+   the shapes, before and after, are made from `examples/` by a script
+   and a test holds them current. Its pictures of the dialog are the
+   operator's screenshots, in `docs/images/`, named in the step's notes
+   before the session starts; where one is not there the tutorial goes
+   without it and the report says so. None is drawn or generated in its
+   place.
+3. **Using the toolkit with an AI**, `docs/using-with-ai.md`: what to
+   give the AI (the format's page, the examples, this page, by their
+   addresses on GitHub), the loop it works in (write the shapes as
+   paths; format with the command; check; read the faults; correct),
+   what it cannot do (see the result: a person looks at the file, or at
+   the Configurator's preview), three prompts that work, each run in the
+   session and its output kept in `examples/`, and where the file goes
+   next, the Configurator, by the address of its own guide.
+4. **The README**: the stale sentence about 1.1.0 and the Releases page
+   goes; the named stems say which Configurator reads them, checked
+   against the Configurator's live version and its changelog; the page
+   opens with what the tool is, the two ways to use it and the three
+   companions, and links to the page on the Trainer's site that joins
+   the four (`https://notationtrainer.darndestdabbler.org/guide/`, the
+   page as the Trainer's session 143 names it).
+
+**Non-goals.** No code change. No video.
+
+**Tests.** A test that every link and picture in the README, the
+tutorial, the format's page and the AI guide leads somewhere in the
+repository, and that every command they give runs. Suites
+`toolkit-unit` and `toolkit-integration`, whole.
+
+### Session 21: Contributing, CI, and version 1.3.0
+
+**Why.** Nothing tells a person how to contribute, that Dabbler is not
+needed to do so, or that the code may be cloned and taken elsewhere; no
+test runs on a pull request; and a visitor's AI that opens the
+repository reads `AGENTS.md` and takes itself for the orchestrator. No
+release: session 22 publishes.
+
+**Before it starts**, the operator: turns GitHub Discussions on for the
+repository; gives the address the Code of Conduct names for reports; and
+confirms or changes the rule for outside pull requests proposed in
+step 2.
+
+1. Register.
+2. **`CONTRIBUTING.md`.** How to set up (Python, `pip install -r
+   requirements-dev.txt`), run the three suites, and add a test. That
+   the licence is CC0 1.0, so a contribution is given to the public
+   domain, and that anyone may clone the code and build something else
+   from it, with no permission asked. That Dabbler, `AGENTS.md`,
+   `dabbler.yaml` and `docs/sessions/` are the maintainer's own way of
+   working with AI and are needed by no contributor. **Proposed rule for
+   a pull request from outside:** it is opened against `main`, CI runs
+   the suites, the maintainer reviews it and merges it between sessions,
+   and a change too large to review in one reading is asked for in
+   parts. Where to ask a question (Discussions) and report a fault
+   (Issues).
+3. **`CODE_OF_CONDUCT.md`**, the Contributor Covenant 2.1, with the
+   operator's address for reports. **`SECURITY.md`**, short: what the
+   extension touches, and how to report a fault privately.
+4. **`.github/`**: issue forms for a fault (the Inkscape version, the
+   file, what happened) and for an idea; a pull request template; and a
+   workflow that runs the three suites on every pull request and every
+   push to `main`, on Python as `requirements-dev.txt` needs it.
+5. **`AGENTS.md`, outside the managed fence**, and `CLAUDE.md`'s tail: a
+   paragraph for an AI that was not started by Dabbler. It is not the
+   orchestrator; to use the toolkit it reads `docs/using-with-ai.md`; to
+   contribute it reads `CONTRIBUTING.md`. The check is that
+   `dabbler bootstrap` leaves the paragraph where it is.
+6. **`CHANGELOG.md`** under 1.3.0: the command line documented, the
+   check, the format's page, the examples, the tutorial, the AI guide
+   and the community files. `version.json` and the two `.inx` files'
+   version line say 1.3.0.
+
+**Non-goals.** No change to the extension's behaviour. No release
+automation beyond what session 15 built.
+
+**Tests.** The workflow's commands are the suites' own, compared by a
+test with `dabbler.yaml`. The dialog's version line equals
+`version.json`. All three suites, whole, as before a release.
+
+### Session 22: Release 1.3.0 (release: 1.3.0)
+
+No steps: the framework runs the declared `pack` and `push`, as in
+sessions 16 and 18.
+
+**Before it starts:** set `DABBLER_GITHUB_TOKEN` in the environment the
+session runs in.
+
+**Version: 1.3.0 — minor.** Sessions 19–21 add the check and the
+documents; a file formats as it did.
+
+**After it:** the Trainer's session 143 may name this release's
+addresses.
