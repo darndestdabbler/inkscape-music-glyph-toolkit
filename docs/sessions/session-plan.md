@@ -864,3 +864,52 @@ keeps. No change to the extension; no release.
 
 **Tests.** None new: no suite covers `AGENTS.md` or `CLAUDE.md`. All
 suites, whole, as at every close, prove nothing else moved.
+
+---
+
+### Session 25: The four tools' page, and the Trainer as it is, in the README
+
+**Why.** From the operator's request of 2027-01-01, in a consult on his
+blog post about the four tools, on the day it went live with links that
+lead here. Under the table of companions the README says "The guide to
+the four tools" and links `https://notationtrainer.darndestdabbler.org/guide/`,
+which is the front page of the Trainer's own guide. The page there that
+takes a reader through the four tools is
+`https://notationtrainer.darndestdabbler.org/guide/make-your-own.html`,
+*Make your own notation and lessons*. The Trainer's row, "drills a
+student in a notation the Configurator made", is still true and says
+less than the Trainer's 1.1.0 does; the Configurator's session 128 and
+the engine's session 64 give their rows one wording, and this row takes
+it too. No change to the extension; no release.
+
+1. Register.
+2. **The guide's link.** The sentence under the table links *Make your
+   own notation and lessons* at its own address, as the page that takes a
+   reader through the four tools.
+3. **The Trainer's row.** Read the Trainer's `README.md`, in its
+   repository beside this one or on GitHub, for what it does now. The row
+   names no count of instruments or notations, so it does not go out of
+   date at the Trainer's next release. Proposed, in this table's own
+   manner: "teaches a student to play from a notation the Configurator
+   made, on their own instrument: each bar is heard and then played, with
+   the fingering shown on a picture of the instrument". If the
+   Configurator's or the engine's README already carries its new row, use
+   its words where this table's column allows.
+4. **The same words elsewhere.** Look through `README.md`,
+   `CONTRIBUTING.md`, `docs/`, `examples/README.md` and `tests/README.md`
+   for another description of the Trainer or another link to the guide as
+   the four tools' page, and bring each into line.
+
+**Non-goals.** No change to `music_glyph_toolkit.py`, the `.inx` files,
+the examples or any reference file. No change to a command or a code
+block in the README, which the integration suite runs as written. No
+changelog entry and no new version. Nothing is written in another
+repository.
+
+**Tests.** None new: a test that named the sentence's words would only
+repeat the file. All suites, whole, as at every close; the integration
+suite proves that the README's commands and its LilyPond example still
+run.
+
+**After it:** the operator opens the README on GitHub and follows the
+guide's link to the page with the four tools.
