@@ -391,7 +391,13 @@
             "music_glyph_toolkit.py",
             "docs/glyph-svg-format.md",
             "test_music_glyph_toolkit.py"
-          ]
+          ],
+          "decision": {
+            "choice": "insert",
+            "by": "darndestdabbler",
+            "at": "2027-01-01T02:52:29-05:00",
+            "session": 20
+          }
         }
       ],
       "outcome": {
@@ -404,6 +410,11 @@
     },
     {
       "number": 20,
+      "title": "Settle what session 19 left to a person",
+      "status": "not-started"
+    },
+    {
+      "number": 21,
       "title": "A first notehead, and the guide for an AI",
       "status": "not-started",
       "startedAt": null,
@@ -412,7 +423,7 @@
       "verificationVerdict": null
     },
     {
-      "number": 21,
+      "number": 22,
       "title": "Contributing, CI, and version 1.3.0",
       "status": "not-started",
       "startedAt": null,
@@ -421,7 +432,7 @@
       "verificationVerdict": null
     },
     {
-      "number": 22,
+      "number": 23,
       "title": "Release 1.3.0 (release: 1.3.0)",
       "status": "not-started",
       "startedAt": null,

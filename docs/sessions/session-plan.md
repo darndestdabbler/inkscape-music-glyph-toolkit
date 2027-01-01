@@ -633,7 +633,7 @@ prose spread over three README sections and a planning note; nothing
 checks a file without changing it; the only samples are test fixtures,
 with the unnamed stems; there is no picture, no first-notehead tutorial,
 no guide for an AI, no CONTRIBUTING, no CI, and `AGENTS.md` tells a
-visitor's AI that it is the orchestrator. Sessions 19–22, proposed as
+visitor's AI that it is the orchestrator. Sessions 19–23, proposed as
 **1.3.0**, a minor version: a check and documents are added, and the
 formatter writes what it wrote. The Configurator's sessions 116–123, the
 engine's 59–62 and the Trainer's 141–146 are the same work in those
@@ -645,7 +645,7 @@ four and waits for this release.
 **Why.** An AI asked for a set of noteheads writes SVG and needs three
 things a person gets from Inkscape: a command that formats the file, a
 command that says whether a file is right, and a page that says what
-right is. A person needs the same page. No release: session 22 publishes.
+right is. A person needs the same page. No release: session 23 publishes.
 
 1. Register.
 2. **The command line, said and held.** The README's claim that the
@@ -695,7 +695,25 @@ reference in `tests/refs/` the formatter writes, which all pass; the
 README's commands; the examples. Suite `release-script`, whole,
 untouched.
 
-### Session 20: A first notehead, and the guide for an AI
+### Session 20 of 23: Settle what session 19 left to a person
+
+Scope: `music_glyph_toolkit.py`, `docs/glyph-svg-format.md`, `test_music_glyph_toolkit.py`
+
+**Why.** Session 19 finished with work no review accepted. On 2027-01-01, darndestdabbler sent the question to this session. This session starts on top of that work, and nothing is pushed until it passes; then the framework pushes both.
+
+**Card 1 -- Should the work stay as it is, though the reviewer found this wrong with it? Rule 6 ignores duplicate `notehead`/`hollow` IDs inside `<defs>`, so `--check` exits 0 for a document that violates the stated uniqueness contract.**
+
+- The reviewer's concern: An AI-generated SVG places reusable path templates in `<defs>`, a common SVG pattern, and retains `id="notehead"` or `id="hollow"` there while the formatted visible glyph has the same ID. `walk()` skips `<defs>` entirely, so `is_notehead` and the rule-6 duplicate scan see only the visible element and return success. A Configurator importer selecting `#notehead`/`#hollow` can then select the template rather than the rendered glyph, or otherwise operate on an ambiguous ID. This is probable for the plan’s explicit AI-authored-SVG use case and defeats the purpose of `--check` as the format gate.
+- The author's reason: The finding is right: rule 6 says exactly one element has the id notehead (and at most one hollow), unqualified, but check_glyph_svg counts only the elements it walks, which skips <defs> and the guidelines layer. The fix is a few lines in the rule 6 block of check_glyph_svg in music_glyph_toolkit.py: count the ids 'notehead' and 'hollow' over root.iter() (the whole document, defs included) rather than over drawn, with a unit test that puts a second <path id="notehead"> inside <defs> of a formatted file and expects the rule 6 line. Left as it is, --check exits 0 for such a file, while the Configurator's importer finds #notehead with getElementById and may read the copy in <defs>, which Inkscape writes before the drawing's layer. The formatter itself never writes such a file (its Apply counts every path whose id contains notehead, defs included, and stops unless there is exactly one), so only a hand-made or AI-made file is affected.
+- Where: `music_glyph_toolkit.py`, `docs/glyph-svg-format.md`, `test_music_glyph_toolkit.py`
+
+**What this session does.** It settles the card: it takes the work out, or changes it so that the concern no longer holds. Keeping work on a card is asked for by this section where the concern is met. A session that changes nothing settles nothing, and its cards go back to the person.
+
+**Non-goals.**
+
+- Anything the card does not name.
+
+### Session 21: A first notehead, and the guide for an AI
 
 **Why.** The README tells a person who knows Inkscape what each control
 does. It has no picture and no path from an empty canvas to a file the
@@ -734,13 +752,13 @@ tutorial, the format's page and the AI guide leads somewhere in the
 repository, and that every command they give runs. Suites
 `toolkit-unit` and `toolkit-integration`, whole.
 
-### Session 21: Contributing, CI, and version 1.3.0
+### Session 22: Contributing, CI, and version 1.3.0
 
 **Why.** Nothing tells a person how to contribute, that Dabbler is not
 needed to do so, or that the code may be cloned and taken elsewhere; no
 test runs on a pull request; and a visitor's AI that opens the
 repository reads `AGENTS.md` and takes itself for the orchestrator. No
-release: session 22 publishes.
+release: session 23 publishes.
 
 **Before it starts**, the operator: turns GitHub Discussions on for the
 repository; gives the address the Code of Conduct names for reports; and
@@ -784,7 +802,7 @@ automation beyond what session 15 built.
 test with `dabbler.yaml`. The dialog's version line equals
 `version.json`. All three suites, whole, as before a release.
 
-### Session 22: Release 1.3.0 (release: 1.3.0)
+### Session 23: Release 1.3.0 (release: 1.3.0)
 
 No steps: the framework runs the declared `pack` and `push`, as in
 sessions 16 and 18.
@@ -792,7 +810,7 @@ sessions 16 and 18.
 **Before it starts:** set `DABBLER_GITHUB_TOKEN` in the environment the
 session runs in.
 
-**Version: 1.3.0 — minor.** Sessions 19–21 add the check and the
+**Version: 1.3.0 — minor.** Sessions 19–22 add the check and the
 documents; a file formats as it did.
 
 **After it:** the Trainer's session 143 may name this release's
