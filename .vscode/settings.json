@@ -1,5 +1,5 @@
 {
-  "dabbler.reviewerTransport": "api",
+  "dabbler.reviewerTransport": "copilot-cli",
   "dabbler.authoringModel": "claude-opus-5-5",
   "dabbler.engine": "claude-code",
   "dabbler.reviewerModel": "gpt-5.6-terra",
