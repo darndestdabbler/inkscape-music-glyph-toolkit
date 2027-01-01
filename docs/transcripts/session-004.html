@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 004 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 004 transcript</h1>
+<p class="stamp">Rendered 2026-10-30T11:26:15.047Z by dabbler-ai-router 3.27.0 at 8f733aba7b52dd184ebace82d3cf15258c8f3d9d.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-10-30T07:20:23.707-04:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 4: Minim stem anchors</h3>
+<p><strong>Why.</strong> The one open cross-repo item owned here (the engine's <code>configurator-coordination-backlog.md</code> §4): the SVG contract has one stem placemarker pair, so minim anchors cannot differ from crotchet anchors. The minim pair travels the way the regular pair does, as rects the Configurator's importer reads (project plan §0.4, amended after Session 2): no <code>data-stem-minim-*</code> attributes.</p>
+<ol><li>Register.</li><li>In <code>music_glyph_toolkit.py</code>: treat <code>&lt;rect id=&quot;stem-minim-up&quot;&gt;</code> and <code>&lt;rect id=&quot;stem-minim-down&quot;&gt;</code> as placemarkers like <code>stem-up</code>/<code>stem-down</code> (add them where <code>STEM_IDS</code> is consulted, so &quot;Update SVG Canvas&quot; keeps them in place, never normalizes them as geometry and never exports them as paths, while still counting them in the full-view bounds); with only one of the pair present, abort naming the missing one. Export validation accepts the pair, and the <code>.ly</code> export adds <code>-stem-minim-up</code> / <code>-stem-minim-down</code> defines beside the existing stem defines (bottom-centre of the up rect, top-centre of the down rect, <code>/100</code>, Y inverted). The attachment points and the define lines come from pure functions.</li><li>In <code>test_music_glyph_toolkit.py</code>, tests named after those functions for presence, absence, a half pair and Y inversion.</li><li>README: the minim pair in the contract section (rect ids and how the point is taken from each), and a workflow step for drawing the pair after the first &quot;Update SVG Canvas&quot;.</li></ol>
+<p><strong>Non-goals.</strong> Generating the minim rects automatically. Any change in the Configurator, which reads the attributes in its own Session 6.</p>
+<p><strong>Tests.</strong> The run of record runs <code>toolkit-unit</code> and <code>toolkit-integration</code> whole; the new tests are in <code>toolkit-unit</code>.</p>
+<h2>Work Plan</h2>
+<p>Teach the toolkit a second, user-drawn stem placemarker pair for minims, travelling as rects (&lt;rect id=&quot;stem-minim-up&quot;&gt;, &lt;rect id=&quot;stem-minim-down&quot;&gt;) with no data-stem-minim-* attributes. In music_glyph_toolkit.py the two ids join STEM_IDS, so every place that consults it (MCLZ normalization, transform baking, export validation, the glyph safety check, lilypond-data embedding, path export) treats them exactly like stem-up/stem-down; &quot;Update SVG Canvas&quot; never removes or moves them (only the regular stems are regenerated), counts them in the full-view bounds and the guideline extent, and aborts naming the missing id when only one of the pair is present. Three small pure functions carry the logic: stem_attachment_point (bottom-centre of an up rect, top-centre of a down rect, in SVG units), stem_define (the '#(define name '(x . y))' line, /100 with Y inverted), and minim_stem_pair (given the minim rects found, returns both or none and aborts on a half pair naming the missing one). The .ly export uses them for the existing stem defines (output unchanged) and adds -stem-minim-up / -stem-minim-down defines beside them when the pair is present. test_music_glyph_toolkit.py gains tests named after those functions covering presence, absence, a half pair and Y inversion, and the README documents the pair in a short SVG contract section and adds a workflow step for drawing it after the first &quot;Update SVG Canvas&quot;.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/commit/d776f7a96da4c349a80078082cefc8d5f57f19c7"><code>d776f7a96da4c349a80078082cefc8d5f57f19c7</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Minim placemarkers</td><td><p>In music_glyph_toolkit.py: add 'stem-minim-up' and 'stem-minim-down' to STEM_IDS. Add pure module-level functions stem_attachment_point(x, y, width, height, up) -&gt; (x, y) in SVG units (bottom-centre when up, top-centre when down), stem_define(name, point) -&gt; the '#(define name '(ax . ay))' line (x*0.01, -y*0.01, rounded to 4 places, matching today's stem defines), and minim_stem_pair(rects) taking a dict of minim id -&gt; (x, y, width, height) for the minim rects found, returning it when both or neither are present and raising inkex.AbortExtension naming the missing id on a half pair. In process_notehead, read any minim rects (leave them in place), call minim_stem_pair, and include the rects in the full-view viewBox and guideline extent (generate_full_view takes the rect boxes to union with the notehead box instead of the stem_coords dict). In export_lilypond, compute the existing stem-up/stem-down defines through stem_attachment_point/stem_define (identical output) and append -stem-minim-up / -stem-minim-down defines beside them when the pair is present. In test_music_glyph_toolkit.py add TestStemAttachmentPoint, TestStemDefine and TestMinimStemPair covering presence, absence, a half pair (message names the missing id) and Y inversion.</p></td><td><span class="mono">music_glyph_toolkit.py</span><br><span class="mono">test_music_glyph_toolkit.py</span></td><td><code>python -X utf8 -m pytest -q test_music_glyph_toolkit.py</code><br><code>python -m pytest -q test_integration.py</code></td><td>yes</td></tr>
+<tr><td>Readme minim pair</td><td><p>In README.md add a short 'SVG Contract' section listing the placemarker rects, including stem-minim-up / stem-minim-down and how each attachment point is taken (bottom-centre of the up rect, top-centre of the down rect; the .ly defines are /100 with Y inverted), and add a Mode 1 workflow step: after the first 'Update SVG Canvas', optionally draw the minim pair as rects with those ids (both or neither); later runs keep them in place, and the export adds the -stem-minim-up / -stem-minim-down defines.</p></td><td><span class="mono">README.md</span></td><td><code>python -c import sys; t = open('README.md', encoding='utf-8').read(); sys.exit(0 if all(s in t for s in ('stem-minim-up', 'stem-minim-down', 'SVG Contract')) else 1)</code></td><td>yes</td></tr>
+</table>
+<p>Non-goals:</p>
+<ul><li>Generating the minim rects automatically: the user draws them; the toolkit only keeps, bounds and exports them.</li><li>Any change in the Configurator, which reads the minim rects in its own Session 6.</li><li>Writing data-stem-minim-* (or any data-*) attributes for the minim pair.</li><li>New Inkscape UI options in music_glyph_toolkit.inx.</li></ul>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[11:20:23]</span> <span class="muted">run-started</span> session=004 mode=pull</div>
+<div class="line"><span class="at">[11:20:23]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[11:21:55]</span> <span class="muted">run-resumed</span> session=004 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[11:21:55]</span> <span class="muted">plan-accepted</span> steps=[&quot;minim-placemarkers&quot;,&quot;readme-minim-pair&quot;] non_goals=4</div>
+<div class="line"><span class="at">[11:21:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[11:21:57]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=minim-placemarkers</div>
+<div class="line"><span class="at">[11:23:58]</span> <span class="muted">run-resumed</span> session=004 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:24:00]</span> <span class="muted">check-passed</span> step=minim-placemarkers argv=[&quot;python&quot;,&quot;-X&quot;,&quot;utf8&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;test_music_glyph_toolkit.py&quot;]</div>
+<div class="line"><span class="at">[11:24:01]</span> <span class="muted">check-passed</span> step=minim-placemarkers argv=[&quot;python&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;test_integration.py&quot;]</div>
+<div class="line"><span class="at">[11:24:01]</span> <span class="muted">report-accepted</span> seq=2 step=minim-placemarkers files=[&quot;music_glyph_toolkit.py&quot;,&quot;test_music_glyph_toolkit.py&quot;] notes=Minim ids join STEM_IDS; pure stem_attachment_point/stem_define/minim_stem_pair drive Update SVG Canvas bounds (full view + guidelines) and the .ly defines; regular stem defines unchanged</div>
+<div class="line"><span class="at">[11:24:01]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=readme-minim-pair</div>
+<div class="line"><span class="at">[11:24:30]</span> <span class="muted">run-resumed</span> session=004 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:24:34]</span> <span class="muted">check-passed</span> step=readme-minim-pair argv=[&quot;python&quot;,&quot;-c&quot;,&quot;import sys; t = open('README.md', encoding='utf-8').read(); sys.exit(0 if all(s in t for s in ('stem-minim-up', 'stem-minim-down', 'SVG Contract')) else 1)&quot;]</div>
+<div class="line"><span class="at">[11:24:35]</span> <span class="muted">report-accepted</span> seq=3 step=readme-minim-pair files=[&quot;README.md&quot;] notes=README gains an SVG Contract section (placemarker rects and attachment points), a Mode 1 step for drawing the minim pair, and the minim defines in the export notes</div>
+<div class="line"><span class="at">[11:24:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[11:24:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[11:24:36]</span> <span class="muted">job-started</span> name=verification pid=67472 log=.dabbler/runs/s4/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:25:42]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s4/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:25:42]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[11:25:42]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[11:25:43]</span> <span class="muted">run-of-record</span> suite=toolkit-unit stage=final-full why=toolkit-unit declares whole_at_close command=python -X utf8 -m pytest -q test_music_glyph_toolkit.py</div>
+<div class="line"><span class="at">[11:25:43]</span> <span class="muted">job-started</span> name=run of record: toolkit-unit pid=2296 log=.dabbler/runs/s4/driver/jobs/run-of-record-toolkit-unit.log</div>
+<div class="line"><span class="at">[11:25:47]</span> <span class="muted">job-finished</span> name=run of record: toolkit-unit exit=<span class="good">0</span> log=.dabbler/runs/s4/driver/jobs/run-of-record-toolkit-unit.log</div>
+<div class="line"><span class="at">[11:25:48]</span> <span class="muted">run-of-record</span> suite=toolkit-integration stage=final-full why=toolkit-integration declares whole_at_close command=python -m pytest -q test_integration.py</div>
+<div class="line"><span class="at">[11:25:49]</span> <span class="muted">job-started</span> name=run of record: toolkit-integration pid=60848 log=.dabbler/runs/s4/driver/jobs/run-of-record-toolkit-integration.log</div>
+<div class="line"><span class="at">[11:25:51]</span> <span class="muted">job-finished</span> name=run of record: toolkit-integration exit=<span class="good">0</span> log=.dabbler/runs/s4/driver/jobs/run-of-record-toolkit-integration.log</div>
+<div class="line"><span class="at">[11:25:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[11:25:59]</span> <span class="muted">landed</span> commit=d776f7a96da4c349a80078082cefc8d5f57f19c7</div>
+<div class="line"><span class="at">[11:25:59]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[11:25:59]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[11:25:59]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[11:26:01]</span> <span class="muted">job-started</span> name=close pid=2728 log=.dabbler/runs/s4/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:26:15]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s4/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:26:15]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gpt-5.6-terra</td><td>openai</td><td>api</td><td><details><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** The minim-pair export invariant is nested under `if self.options.stem_placemarkers` in `music_glyph_toolkit.py`. Add an export-level test with a discovered notehead, only `stem-minim-up`, and `stem_placemarkers=False`; export should abort naming `stem-minim-down`, while today it skips minim validation entirely. A paired-present variant should assert both minim defines are emitted even with that option false. This is low-probability because a minim asset normally retains the enabled stem-placemarkers setting.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>toolkit-unit</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q test_music_glyph_toolkit.py</span></td></tr>
+<tr><td>toolkit-integration</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">python -m pytest -q test_integration.py</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-integration</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-unit</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

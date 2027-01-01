@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 010 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 010 transcript</h1>
+<p class="stamp">Rendered 2026-11-03T07:04:40.911Z by dabbler-ai-router 3.27.0 at c813daf325c635d7789c3da330eb934c285a043d.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-11-03T01:13:53.358-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 10: Tests that can fail</h3>
+<ol><li>Register.</li><li>M9: make Tier 2 real.</li></ol>
+<ul><li>Its classes subclass <code>inkex.tester.TestCase</code> with <code>ComparisonMixin</code>.</li><li>References live where inkex looks for them, or the location is configured explicitly.</li><li>Freeze the references with inkex from PyPI, so they need no Inkscape install.</li><li>Document the real command that regenerates them, and remove the <code>--create-references</code> claim unless it is implemented.</li><li>Tier 2 skips only when <code>inkex</code> is not installed, which the dev requirements now prevent.</li></ul>
+<p>Prove it by running the toolkit-integration suite: Tier 2 runs and passes, and corrupting one reference makes it fail.</p>
+<ol><li>M10: replace the vacuous Tier 3 checks.</li></ol>
+<ul><li><code>&quot;1.0&quot; in scheme</code> becomes an exact parse.</li><li>The embed-order check must be able to fail.</li><li>The stem-define tests run the real export.</li><li>Tests that grep the source run the code instead.</li></ul>
+<p>Check this the way the audit did: re-apply the audit's six mutants (stem anchors, rect placement, the data attribute wrapper, minim bounds, stale cleanup, Y inversion) by hand. Each must make a suite fail. Revert them, and record the result in the session notes.</p>
+<h2>Work Plan</h2>
+<p>Make the integration tests able to fail. M9: the Tier 2 classes in test_integration.py subclass inkex.tester.TestCase with ComparisonMixin, override datadir() so inkex reads references from tests/refs/, and skip only when inkex is not importable (the frozen-reference condition goes). The references are frozen with inkex 1.4.1 from PyPI (EXPORT_COMPARE=2), one per fixture and argument set, and a new fixture tests/notehead_minim.svg (a notehead with the minim stem pair, taller than the regular stems) gets its own comparison so the full view's stem bounds are covered. Corrupting one reference must make Tier 2 fail. M10: the vacuous Tier 3 checks are replaced: test_y_inversion parses the first curveto exactly; the embed-order check runs the effect with --round_decimals=0 and requires each data-lilypond-glyph to equal the Scheme of the rounded d; the stem-define, stem-exclusion and header tests run the real LilyPond export on an Update output and read the .ly; the source-grep tests run the effect and read the attributes instead. The audit's six mutants (stem anchors, rect placement, data attribute wrapper, minim bounds, stale cleanup, Y inversion) are applied one at a time to a scratch copy of the tree; each must make a suite fail, and the result goes in the step's notes. Both READMEs, the test file docstring and the dabbler.yaml comment describe Tier 2 as it now is, with the real regeneration command, and the --create-references claim is removed.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/commit/24a02e9a96e5979f34f3748ea0692fc8f217903c"><code>24a02e9a96e5979f34f3748ea0692fc8f217903c</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Tier2 real</td><td><p>In test_integration.py, make the six Tier 2 classes subclass ComparisonMixin and inkex.tester.TestCase (dropping InkscapeExtensionTestMixin), with a datadir() override returning tests/ so inkex reads references from tests/refs/. Remove the tests/expected/ reference condition: Tier 2 is defined whenever inkex imports, and the placeholder skips only when it does not. Add tests/notehead_minim.svg, a centred 2-semitone notehead with stem-minim-up and stem-minim-down rects that reach beyond the regular stems, and a Tier 2 class comparing it with the notehead arguments. Freeze all seven references with EXPORT_COMPARE=2 using PyPI inkex, inspect them, then confirm the suite passes without the variable. Update the module docstring: where references live, the regeneration command, no --create-references. By hand, corrupt one reference, confirm Tier 2 fails, and restore it before reporting.</p></td><td></td><td><code>python -m pytest -q -p no:cacheprovider test_integration.py</code><br><code>python -c import test_integration as t; assert t.HAS_INKEX; assert not hasattr(t, 'TestTier2NotAvailable'); assert hasattr(t, 'TestNoteheadMinim')</code></td><td>yes</td></tr>
+<tr><td>Tier3 real</td><td><p>In test_integration.py, replace the vacuous Tier 3 checks. test_y_inversion parses the first curveto of the export fixture's notehead and asserts its exact six numbers. Replace test_embed_called_after_mclz with a test that runs the glyph tab with --round_decimals=0 on glyph_mixed_commands.svg and asserts each data-lilypond-glyph equals the wrapped format_scheme of that path's output d. Replace TestLilyPondStemDefines, TestLilyPondStemExclusion and TestLilyPondHeaderFormat with tests that run Update on tests/notehead_minim.svg, export it with --output_format=lilypond (HOME and USERPROFILE pointed at tmp_path) and read the .ly: the \version line first, the header lines, one notehead path define and no stem path define, and each of the four stem defines equal to the rect's attachment point /100 with Y inverted. Replace the source-grep tests in TestLilyPondDataAttributeSourceVerification with tests that run the effect and read the attributes (notehead and hollow in notehead mode, glyph in glyph mode, none with --include_lilypond_data=false). Tests that run the extension skip only when inkex is not installed. Then apply the audit's six mutants one at a time to a scratch copy of the tree, outside the repository, and run both suites on each; each must make a suite fail. Report the per-mutant result in the step notes.</p></td><td><span class="mono">test_integration.py</span></td><td><code>python -m pytest -q -p no:cacheprovider test_integration.py</code><br><code>python -X utf8 -m pytest -q -p no:cacheprovider test_music_glyph_toolkit.py</code></td><td>yes</td></tr>
+<tr><td>Test docs</td><td><p>Make the testing documentation true. tests/README.md: Tier 2 runs on PyPI inkex with no Inkscape install, references live in tests/refs/, regenerate with EXPORT_COMPARE=2 (write missing) or EXPORT_COMPARE=3 (overwrite) followed by an inspection and a plain run, remove the --create-references claim and the tests/expected/ entry, add notehead_minim.svg to the fixture table, and describe Tier 3 as running the real export. README.md: correct the Tier 2 note near the top and the Testing section's Tier 2 and Tier 3 paragraphs, and nothing else. dabbler.yaml: correct the comment above the suites so it no longer says Tier 2 skips until references are frozen.</p></td><td><span class="mono">tests/README.md</span><br><span class="mono">README.md</span><br><span class="mono">dabbler.yaml</span></td><td><code>python -c import pathlib; t=[pathlib.Path(p).read_text(encoding='utf-8') for p in ('tests/README.md','README.md','dabbler.yaml','test_integration.py')]; assert not any('create-references' in s or 'tests/expected' in s for s in t); assert 'EXPORT_COMPARE' in t[0] and 'tests/refs' in t[0]</code></td><td>yes</td></tr>
+</table>
+<p>Non-goals:</p>
+<ul><li>No change to music_glyph_toolkit.py or music_glyph_toolkit.inx: this session changes tests, fixtures, references and their documentation only</li><li>No rewrite of Tier 1 (test_music_glyph_toolkit.py), including its _wrap_scheme helper tests; the wrapper is now covered by the Tier 2 references</li><li>No README changes beyond the testing statements (Tier 2/Tier 3 descriptions): the make-path-stencil example, header comment text, macOS path and semitone wording are Session 11's</li><li>No new dabbler.yaml suite and no CI workflow: the existing toolkit-integration suite runs Tier 2 because inkex is in requirements-dev.txt</li></ul>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[06:13:53]</span> <span class="muted">run-started</span> session=010 mode=pull</div>
+<div class="line"><span class="at">[06:13:53]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[06:28:14]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[06:28:14]</span> <span class="muted">plan-accepted</span> steps=[&quot;tier2-real&quot;,&quot;tier3-real&quot;,&quot;test-docs&quot;] non_goals=4</div>
+<div class="line"><span class="at">[06:28:52]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[06:28:52]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=tier2-real</div>
+<div class="line"><span class="at">[06:34:38]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[06:35:07]</span> <span class="muted">check-passed</span> step=tier2-real argv=[&quot;python&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;-p&quot;,&quot;no:cacheprovider&quot;,&quot;test_integration.py&quot;]</div>
+<div class="line"><span class="at">[06:35:21]</span> <span class="muted">check-passed</span> step=tier2-real argv=[&quot;python&quot;,&quot;-c&quot;,&quot;import test_integration as t; assert t.HAS_INKEX; assert not hasattr(t, 'TestTier2NotAvailable'); assert hasattr(t, 'TestNoteheadMinim')&quot;]</div>
+<div class="line"><span class="at">[06:35:29]</span> <span class="muted">report-accepted</span> seq=2 step=tier2-real files=[] notes=Tier 2 subclasses inkex.tester.TestCase+ComparisonMixin, datadir=tests/, 7 refs frozen in tests/refs/ with EXPORT_COMPARE=2 (PyPI inkex 1.4.1); 35 passed plain; in a scratch copy, editing stem-up y in one ref failed 1 test, restoring passed, CRLF refs still pass</div>
+<div class="line"><span class="at">[06:35:29]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=tier3-real</div>
+<div class="line"><span class="at">[06:40:08]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[06:40:30]</span> <span class="muted">check-passed</span> step=tier3-real argv=[&quot;python&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;-p&quot;,&quot;no:cacheprovider&quot;,&quot;test_integration.py&quot;]</div>
+<div class="line"><span class="at">[06:40:39]</span> <span class="muted">check-passed</span> step=tier3-real argv=[&quot;python&quot;,&quot;-X&quot;,&quot;utf8&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;-p&quot;,&quot;no:cacheprovider&quot;,&quot;test_music_glyph_toolkit.py&quot;]</div>
+<div class="line"><span class="at">[06:40:45]</span> <span class="muted">report-accepted</span> seq=3 step=tier3-real files=[&quot;test_integration.py&quot;] notes=Tier 3 now runs the real effect/export (33 passed; 10 skip cleanly with inkex blocked). Mutants on a scratch copy, unit|integration: stem-anchors FAIL|FAIL, rect-placement pass|FAIL, data-attr-wrapper pass|FAIL, minim-bounds pass|FAIL, stale-cleanup FAIL|pass, y-inversion FAIL|FAIL, plus embed-before-rounding pass|FAIL; all reverted (tree never mutated)</div>
+<div class="line"><span class="at">[06:40:45]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=test-docs</div>
+<div class="line"><span class="at">[06:43:41]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[06:44:16]</span> <span class="muted">check-passed</span> step=test-docs argv=[&quot;python&quot;,&quot;-c&quot;,&quot;import pathlib; t=[pathlib.Path(p).read_text(encoding='utf-8') for p in ('tests/README.md','README.md','dabbler.yaml','test_integration.py')]; assert not any('create-references' in s or 'tests/expected' in s for s in t); assert 'EXPORT_COMPARE' in t[0] and 'tests/refs' in t[0]&quot;]</div>
+<div class="line"><span class="at">[06:44:25]</span> <span class="muted">report-accepted</span> seq=4 step=test-docs files=[&quot;tests/README.md&quot;,&quot;README.md&quot;,&quot;dabbler.yaml&quot;] notes=Testing docs made true: Tier 2 on PyPI inkex with refs in tests/refs/, EXPORT_COMPARE=2/3 regeneration, no --create-references or tests/expected; Tier 3 described as the real export; -k selectors verified (7 Tier 2 classes / 26 Tier 3 tests)</div>
+<div class="line"><span class="at">[06:44:25]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[06:44:25]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[06:44:34]</span> <span class="muted">job-started</span> name=verification pid=62172 log=.dabbler/runs/s10/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[06:47:22]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s10/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[06:47:22]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[06:47:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[06:47:22]</span> <span class="muted">instruction-issued</span> seq=5 kind=rejection reasons=1</div>
+<div class="line"><span class="at">[06:47:57]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[06:47:57]</span> <span class="muted">dispositions-accepted</span> round=1 fix=[0] reject=[] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;fix&quot;}]</div>
+<div class="line"><span class="at">[06:47:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">fix</span></div>
+<div class="line"><span class="at">[06:47:57]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=fix-round-1</div>
+<div class="line"><span class="at">[06:50:17]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">fix</span> mode=pull</div>
+<div class="line"><span class="at">[06:51:00]</span> <span class="muted">check-passed</span> step=fix-round-1 argv=[&quot;python&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;-p&quot;,&quot;no:cacheprovider&quot;,&quot;test_integration.py&quot;] owner=tier2-real</div>
+<div class="line"><span class="at">[06:51:10]</span> <span class="muted">check-passed</span> step=fix-round-1 argv=[&quot;python&quot;,&quot;-c&quot;,&quot;import test_integration as t; assert t.HAS_INKEX; assert not hasattr(t, 'TestTier2NotAvailable'); assert hasattr(t, 'TestNoteheadMinim')&quot;] owner=tier2-real</div>
+<div class="line"><span class="at">[06:51:23]</span> <span class="muted">check-passed</span> step=fix-round-1 argv=[&quot;python&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;-p&quot;,&quot;no:cacheprovider&quot;,&quot;test_integration.py&quot;] owner=tier3-real</div>
+<div class="line"><span class="at">[06:51:38]</span> <span class="muted">check-passed</span> step=fix-round-1 argv=[&quot;python&quot;,&quot;-X&quot;,&quot;utf8&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;-p&quot;,&quot;no:cacheprovider&quot;,&quot;test_music_glyph_toolkit.py&quot;] owner=tier3-real</div>
+<div class="line"><span class="at">[06:51:57]</span> <span class="muted">check-passed</span> step=fix-round-1 argv=[&quot;python&quot;,&quot;-c&quot;,&quot;import pathlib; t=[pathlib.Path(p).read_text(encoding='utf-8') for p in ('tests/README.md','README.md','dabbler.yaml','test_integration.py')]; assert not any('create-references' in s or 'tests/expected' in s for s in t); assert 'EXPORT_COMPARE' in t[0] and 'tests/refs' in t[0]&quot;] owner=test-docs</div>
+<div class="line"><span class="at">[06:52:13]</span> <span class="muted">report-accepted</span> seq=6 step=fix-round-1 files=[&quot;test_integration.py&quot;] notes=Added Tier 3 test_rerun_in_other_mode_leaves_nothing_stale (both mode orders); 35 passed; re-ran mutants on scratch copy: every one, stale-cleanup included, now fails the integration suite (stale-cleanup: 2 failed)</div>
+<div class="line"><span class="at">[06:52:13]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[06:52:13]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[06:52:26]</span> <span class="muted">job-started</span> name=verification pid=29084 log=.dabbler/runs/s10/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[06:54:36]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s10/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[06:54:36]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[06:54:36]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[06:54:36]</span> <span class="muted">instruction-issued</span> seq=7 kind=rejection reasons=1</div>
+<div class="line"><span class="at">[06:55:31]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[06:55:31]</span> <span class="muted">dispositions-accepted</span> round=2 fix=[0] reject=[] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;fix&quot;}]</div>
+<div class="line"><span class="at">[06:55:31]</span> <span class="milestone">phase</span> phase=<span class="milestone">fix</span></div>
+<div class="line"><span class="at">[06:55:31]</span> <span class="muted">instruction-issued</span> seq=8 kind=step step=fix-round-2</div>
+<div class="line"><span class="at">[06:56:55]</span> <span class="muted">run-resumed</span> session=010 phase=<span class="milestone">fix</span> mode=pull</div>
+<div class="line"><span class="at">[06:57:10]</span> <span class="muted">check-passed</span> step=fix-round-2 argv=[&quot;python&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;-p&quot;,&quot;no:cacheprovider&quot;,&quot;test_integration.py&quot;] owner=tier2-real</div>
+<div class="line"><span class="at">[06:57:19]</span> <span class="muted">check-passed</span> step=fix-round-2 argv=[&quot;python&quot;,&quot;-c&quot;,&quot;import test_integration as t; assert t.HAS_INKEX; assert not hasattr(t, 'TestTier2NotAvailable'); assert hasattr(t, 'TestNoteheadMinim')&quot;] owner=tier2-real</div>
+<div class="line"><span class="at">[06:57:26]</span> <span class="muted">check-passed</span> step=fix-round-2 argv=[&quot;python&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;-p&quot;,&quot;no:cacheprovider&quot;,&quot;test_integration.py&quot;] owner=tier3-real</div>
+<div class="line"><span class="at">[06:57:34]</span> <span class="muted">check-passed</span> step=fix-round-2 argv=[&quot;python&quot;,&quot;-X&quot;,&quot;utf8&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;,&quot;-p&quot;,&quot;no:cacheprovider&quot;,&quot;test_music_glyph_toolkit.py&quot;] owner=tier3-real</div>
+<div class="line"><span class="at">[06:57:42]</span> <span class="muted">check-passed</span> step=fix-round-2 argv=[&quot;python&quot;,&quot;-c&quot;,&quot;import pathlib; t=[pathlib.Path(p).read_text(encoding='utf-8') for p in ('tests/README.md','README.md','dabbler.yaml','test_integration.py')]; assert not any('create-references' in s or 'tests/expected' in s for s in t); assert 'EXPORT_COMPARE' in t[0] and 'tests/refs' in t[0]&quot;] owner=test-docs</div>
+<div class="line"><span class="at">[06:57:49]</span> <span class="muted">report-accepted</span> seq=8 step=fix-round-2 files=[&quot;test_integration.py&quot;] notes=Added Tier 3 test_rerun_unchecked_strips_earlier_data (notehead and glyph mode: data on, then re-run with --include_lilypond_data=false leaves none); 37 passed; stale-cleanup mutant now fails 4 integration tests</div>
+<div class="line"><span class="at">[06:57:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[06:57:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[06:57:54]</span> <span class="muted">job-started</span> name=verification pid=13692 log=.dabbler/runs/s10/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[06:59:06]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s10/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[06:59:06]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[06:59:06]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[06:59:19]</span> <span class="muted">run-of-record</span> suite=toolkit-unit stage=final-full why=toolkit-unit declares whole_at_close command=python -X utf8 -m pytest -q test_music_glyph_toolkit.py</div>
+<div class="line"><span class="at">[06:59:21]</span> <span class="muted">job-started</span> name=run of record: toolkit-unit pid=81556 log=.dabbler/runs/s10/driver/jobs/run-of-record-toolkit-unit.log</div>
+<div class="line"><span class="at">[06:59:44]</span> <span class="muted">job-finished</span> name=run of record: toolkit-unit exit=<span class="good">0</span> log=.dabbler/runs/s10/driver/jobs/run-of-record-toolkit-unit.log</div>
+<div class="line"><span class="at">[06:59:50]</span> <span class="muted">run-of-record</span> suite=toolkit-integration stage=final-full why=toolkit-integration declares whole_at_close command=python -m pytest -q test_integration.py</div>
+<div class="line"><span class="at">[06:59:53]</span> <span class="muted">job-started</span> name=run of record: toolkit-integration pid=73352 log=.dabbler/runs/s10/driver/jobs/run-of-record-toolkit-integration.log</div>
+<div class="line"><span class="at">[07:00:19]</span> <span class="muted">job-finished</span> name=run of record: toolkit-integration exit=<span class="good">0</span> log=.dabbler/runs/s10/driver/jobs/run-of-record-toolkit-integration.log</div>
+<div class="line"><span class="at">[07:00:19]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[07:01:48]</span> <span class="muted">landed</span> commit=24a02e9a96e5979f34f3748ea0692fc8f217903c</div>
+<div class="line"><span class="at">[07:01:48]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[07:02:04]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[07:02:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[07:02:21]</span> <span class="muted">job-started</span> name=close pid=64052 log=.dabbler/runs/s10/driver/jobs/close.log</div>
+<div class="line"><span class="at">[07:04:40]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s10/driver/jobs/close.log</div>
+<div class="line"><span class="at">[07:04:40]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>gpt-5.6-terra</td><td>openai</td><td>api</td><td><details open><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>The required stale-cleanup mutant is not exercised by the replacement Tier 3 tests.</td><td>fixed — Added Tier 3 test_rerun_in_other_mode_leaves_nothing_stale (both mode orders); 35 passed; re-ran mutants on scratch copy: every one, stale-cleanup included, now fails the integration suite (stale-cleanup: 2 failed) — (test_integration.py)</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>fix-delta</td><td><span class="bad">ISSUES_FOUND</span></td><td>gpt-5.6-terra</td><td>openai</td><td>api</td><td><details open><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>The required enabled-then-disabled stale-data cleanup regression test is still absent; the new rerun test only switches active modes while LilyPond data remains enabled.</td><td>fixed — Added Tier 3 test_rerun_unchecked_strips_earlier_data (notehead and glyph mode: data on, then re-run with --include_lilypond_data=false leaves none); 37 passed; stale-cleanup mutant now fails 4 integration tests — (test_integration.py)</td></tr>
+</table></td></tr>
+<tr><td>3</td><td>fix-delta</td><td><span class="good">VERIFIED</span></td><td>gpt-5.6-terra</td><td>openai</td><td>api</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>toolkit-unit</td><td>final-full</td><td><span class="good">passed</span></td><td>4s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q test_music_glyph_toolkit.py</span></td></tr>
+<tr><td>toolkit-integration</td><td>final-full</td><td><span class="good">passed</span></td><td>4s</td><td></td><td></td><td></td><td><span class="mono">python -m pytest -q test_integration.py</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-integration</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-unit</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
