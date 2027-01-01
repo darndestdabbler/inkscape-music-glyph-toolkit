@@ -35,6 +35,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 21 | A first notehead, and the guide for an AI | no | 2027-01-01 |
 | 22 | Contributing, CI, and version 1.3.0 | no | 2027-01-01 |
 | 23 | Release 1.3.0 (release: 1.3.0) | yes | 2027-01-01 |
+| 24 | Refresh the framework's guidance | no | 2027-01-01 |
 
 ### Session 1 — Author or import the solution plan
 
@@ -186,3 +187,9 @@ Add the community files the repository lacks and set the version to 1.3.0, witho
 **Releasable: yes.**
 
 Release 1.3.0: the framework packs and publishes what is on the trunk.
+
+### Session 24 — Refresh the framework's guidance
+
+**Releasable: no.**
+
+Refresh the framework's managed guidance in AGENTS.md and CLAUDE.md by running `dabbler bootstrap` at the repository root with no options, then confirm that only the text between the dabbler:managed markers changed: the paragraph 'If Dabbler did not start you' stays above the fence in AGENTS.md and its Claude Code counterpart after the fence in CLAUDE.md, word for word; the heading names inkscape-music-glyph-toolkit; and any other file bootstrap touched is put back. No hand edit inside the fence, no change to dabbler.yaml, the suites, the extension or the documents, and no release.

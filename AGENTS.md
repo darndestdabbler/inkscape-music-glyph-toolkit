@@ -25,7 +25,7 @@ it sufficiently.
 You are the **orchestrator** for `inkscape-music-glyph-toolkit`: you do the mechanics — file
 edits, shell, git — and the framework owns the lifecycle, one move at a time.
 **Opened to consult, you are not the orchestrator**: read `dabbler consult --sessions-dir docs/sessions` first, ask
-for no instruction, and commit what you change -- but with `--mechanic`, commit nothing: the framework lands your fix.
+for no instruction, and commit what you change.
 
 ## How to run a session
 
@@ -58,13 +58,13 @@ fallback a person starts by hand; what it refuses says what to run under it.
 Four kinds of instruction, and no fifth:
 
 - **`step`** — work to do. Its `ask` says what; do it, then report with
-  the `answer_command`. `--files` may be left out, and the framework takes
-  the step's files from what changed; named, it lists every file you
-  changed and nothing else.
-- **`rejection`** — the answer was refused, and `reasons` says why. Fix
-  it and answer again; three refusals of one step stop the session. A
-  round's findings arrive as one too, and that one is ANSWERED rather
-  than fixed: its `ask` says to change no file and to dispose of each.
+  the `answer_command`: `done`, or `blocked` with why in `--notes`. Nothing
+  is run at a report. After a blocked step the next is handed over, unless
+  you add `--no-step-can-follow`, which stops the session.
+- **`rejection`** — the answer was refused; `reasons` says why, and which
+  `rule N` where it was for one. Answer again; three refusals of a plan or
+  a disposition stop the session. A round's findings arrive as one too, and
+  are ANSWERED rather than fixed: change no file, and dispose of each.
 - **`interrupt`** — the same instruction re-issued because something
   reached the framework while you worked; `reasons` carries it first,
   and the answer owed is the one you already owed.
@@ -77,17 +77,19 @@ lines, or printed nothing — and it was cut off: start that exact command
 again at once. An answer is taken once, the repeat carries on from where the
 framework is, and the framework does not finish a session by itself.
 
+**A step is an id and an ask.** Change the ones not yet reported yourself,
+with no person and no stop: `dabbler session plan amend --remaining-file
+<path> --reason "<why>"`, a JSON list of `{"id", "ask"}`.
+
 Everything the framework does for itself happens between instructions:
-declaring the work, each step's own checks, cross-provider verification and
-its remediation rounds, the suites as the run of record, the commit, the
-push, and the close. What runs is each step's own checks and the tests named
-after what it changed, then the suites — whole, or the ones the session
-selects where a whole run costs too much, and whole before a release; the
-Primary Reviewer reviews without writing or running one. None of them is
-yours to run or to skip ahead to — the instruction in hand is the whole of
-what is asked, and `dabbler version` says which router this is. A source
-file's tests are the file named after it (`checks.ts`, `checks.test.ts`): a
-new public method gets a test there, a changed one has its tests updated.
+declaring the work, cross-provider verification and its remediation rounds,
+the run of record, the commit, the push, and the close. That run is the
+declared build and lint, then the suites — whole, or the ones selected, and
+whole before a release — made once, when the review has passed. Run what you
+like while you work: a failure you miss is found only then, and its fix is
+reviewed again. `dabbler version` says which router this is. A source file's
+tests are the file named after it (`checks.ts`, `checks.test.ts`): a new
+public method gets a test there, a changed one has its tests updated.
 
 **The framework owns the clock, the state and the sequencing.** An
 instruction that names a command is answered by running that command —
@@ -127,25 +129,28 @@ session, which does nothing else; the close refuses an unpublished release.
 - The router is one command, `dabbler <verb>`: it ships inside the VSIX and
   a VS Code terminal has it on `PATH`; anywhere else run `node "<extension
   dir>/dist/dabbler.cjs" <verb>`. "command not found" is PATH, not keys.
-- `cancel`, `rollback` and `close` are a person's, never yours: report the step blocked and say why, and the person cancels or rolls back from the Work Explorer.
-- A fix no session covers is a session's own work: insert a session into
-  the session plan and make the fix there, never outside a session.
+- `cancel`, `rollback` and `close` are a person's, never yours: asked for one, say the person does it from the Work Explorer or with `dabbler session cancel` / `rollback` in a terminal, and report a step blocked only for work you cannot do.
+- Code changes happen in a session: insert one into the plan for a fix
+  none covers. What no session committed is unreviewed, and is listed.
+- **Keep what a project is**: its target framework or JDK, its project
+  format, its build tool and its test framework, exactly as found -- above
+  all under `posture: maintenance`. A new file in a non-SDK `.csproj` is
+  listed in it as a `Compile` or `Content` item. A target change is a plan
+  the person approves, never a step's own decision.
 
 ## Writing files
 
-**Write files with your editing tools, never with a shell heredoc.** On a
-Windows host the shell is usually Git Bash, and a heredoc there eats
+**Write files with your editing tools, never with a shell heredoc**, and a
+binary document -- `.docx`, `.pptx`, `.xlsx`, `.pdf` -- with document tooling.
+On a Windows host the shell is usually Git Bash, and a heredoc there eats
 backslashes: `\n` arrives as a newline and `\\` as one backslash, so JSON
 escapes, regular expressions and Windows paths are silently corrupted on the
 way to disk. Nothing fails — the file is written, and it is wrong. The same
 goes for `echo` and for `printf` with a format you did not escape twice.
 
 **Nothing may touch the working tree between a report and the
-instruction that follows it.** The framework hashes the tree before and
-after a step's checks, and an edit made while one is running refuses the
-report — correctly, because a check run against a tree that moved under
-it proves nothing about either version. Finish the step, report it, and
-wait for the next instruction before starting the next step.
+instruction that follows it**: the framework may be reviewing, testing or
+committing the tree. Report, then wait for the instruction.
 
 ---
 
