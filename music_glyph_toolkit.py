@@ -19,6 +19,7 @@ import inkex
 import re
 import math
 import os
+import sys
 from inkex import PathElement
 
 
@@ -895,6 +896,392 @@ def stem_name_disagreement(sid, rect, left, right):
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
+#  The check: does a file hold to format 1 (docs/glyph-svg-format.md)?
+# ═══════════════════════════════════════════════════════════════════════════════
+
+SVG = '{http://www.w3.org/2000/svg}'
+
+# How far the viewport and full view may be from the drawing, in SVG units:
+# the formatter leaves a drawing within 1 unit of its place, and rounding to
+# whole units can add as much again (format page, rule 12)
+CHECK_TOLERANCE = 2.0
+
+NUMBER = r'[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?'
+
+OBJECT_TO_PATH = "In Inkscape, select it and use Path > Object to Path (Ctrl+Shift+C)."
+
+# Rule 3: what is drawn that is not a path, and the fix for each
+NOT_A_PATH = {
+    **{tag: OBJECT_TO_PATH for tag in ('text', 'rect', 'circle', 'ellipse', 'line',
+                                       'polygon', 'polyline')},
+    'use': "In Inkscape, select it and use Edit > Clone > Unlink Clone.",
+    'image': "Trace it with Path > Trace Bitmap, or redraw it as paths.",
+    'svg': "Move its contents into the drawing (Object > Ungroup).",
+    'foreignObject': "Delete it, and redraw what it shows as paths.",
+}
+
+SVG_ARGS = {'M': 2, 'L': 2, 'C': 6, 'Z': 0}
+SCHEME_COMMANDS = {'moveto': 'M', 'lineto': 'L', 'curveto': 'C', 'closepath': 'Z'}
+LILYPOND_ATTRS = ('data-lilypond-notehead', 'data-lilypond-hollow', 'data-lilypond-glyph')
+
+APPLY_AGAIN = "Apply the formatter again"
+
+
+def _tag(el):
+    return el.tag.split('}')[-1]
+
+
+def _name(el):
+    """How a fault names an element: its id, or its tag when it has none."""
+    return el.get('id') or f"<{_tag(el)}>"
+
+
+def _numbers(text, count):
+    """text as exactly count finite numbers, or None."""
+    try:
+        nums = [float(n) for n in re.split(r'[\s,]+', (text or '').strip())]
+    except ValueError:
+        return None
+    return nums if len(nums) == count and all(map(math.isfinite, nums)) else None
+
+
+def strict_mclz(d):
+    """True when d is only absolute M, L, C and Z, each with its own numbers (rule 4)."""
+    group = re.compile(rf'([A-Za-z])((?:[\s,]*{NUMBER})*)')
+    groups = group.findall(d or '')
+    if not groups or group.sub('', d).strip(' \t\r\n,'):
+        return False
+    return all(cmd in SVG_ARGS and len(re.findall(NUMBER, nums)) == SVG_ARGS[cmd]
+               for cmd, nums in groups)
+
+
+def parse_scheme_path(text):
+    """A data-lilypond-* value as [(M|L|C|Z, [numbers])], or None when it is not one."""
+    text = (text or '').strip()
+    if not (text.startswith("'(") and text.endswith(')')):
+        return None
+    body = text[2:-1]
+    item = re.compile(rf'\s*\((moveto|lineto|curveto|closepath)((?:\s+{NUMBER})*)\s*\)')
+    commands, pos = [], 0
+    while (m := item.match(body, pos)):
+        cmd = SCHEME_COMMANDS[m.group(1)]
+        nums = [float(n) for n in re.findall(NUMBER, m.group(2))]
+        if len(nums) != SVG_ARGS[cmd]:
+            return None
+        commands.append((cmd, nums))
+        pos = m.end()
+    return commands if not body[pos:].strip() else None
+
+
+def scheme_disagreement(text, commands):
+    """How a data-lilypond-* value differs from its path's commands (rule 15), or None.
+
+    The value agrees when it has the same commands, each coordinate the
+    path's /100 with Y negated, to the 4 decimals format_scheme writes.
+    """
+    found = parse_scheme_path(text)
+    if found is None:
+        return "is not a LilyPond path: '( (moveto x y) (lineto x y) (curveto ...) (closepath))"
+    if len(found) != len(commands):
+        return f"has {len(found)} commands, and the path has {len(commands)}"
+    for i, ((cmd, nums), (want, args)) in enumerate(zip(found, commands), 1):
+        expected = [round(a * 0.01, 4) * (-1 if k % 2 else 1) for k, a in enumerate(args)]
+        if cmd != want or any(abs(n - e) > 1e-4 + 1e-9 for n, e in zip(nums, expected)):
+            return f"disagrees with the path at command {i} ({want} in the path's d)"
+    return None
+
+
+def _commands(path):
+    """A path's normalized commands, or None when its d does not parse."""
+    try:
+        return parse_and_normalize(path.get('d') or '')
+    except inkex.AbortExtension:
+        return None
+
+
+def _box(paths):
+    """(left, top, right, bottom) of the paths' outlines, or None when none has one."""
+    points = [p for path in paths for p in path_extreme_points(_commands(path) or [])]
+    if not points:
+        return None
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _near(a, b):
+    return abs(a - b) <= CHECK_TOLERANCE + 1e-9
+
+
+def _height_said(value, top):
+    """Rule 7's fault for a data-semitone-height value that is missing or out of range."""
+    said = "no data-semitone-height" if value is None else f"data-semitone-height {value!r}"
+    return f"has {said}: it needs the height in semitones, a number from 0.5 to {top}."
+
+
+def check_glyph_svg(root):
+    """Check a parsed SVG document against format 1 (docs/glyph-svg-format.md).
+
+    Args:
+        root: the document's root element (lxml).
+
+    Returns:
+        One line for each fault, '<element>: rule <n>: <fault>. <fix>',
+        in the order of the rules; [] when the file holds to format 1.
+    """
+    faults = []
+
+    def fault(el, rule, text):
+        faults.append(f"{_name(el)}: rule {rule}: {text}")
+
+    # Rule 1: an SVG document
+    if root.tag != f'{SVG}svg':
+        fault(root, 1, f"the root element is <{_tag(root)}>, not <svg> in the SVG namespace. "
+                       "Save the drawing as an SVG file.")
+        return faults
+
+    # Everything drawn: outside <defs> and the guidelines layer, which no rule governs
+    drawn = []
+
+    def walk(el):
+        for child in el:
+            if not isinstance(child.tag, str) or child.tag == f'{SVG}defs' \
+                    or child.get('id') == GUIDELINES_LAYER_ID:
+                continue
+            drawn.append(child)
+            walk(child)
+    walk(root)
+
+    def of(tag):
+        return [el for el in drawn if el.tag == f'{SVG}{tag}']
+    paths = of('path')
+
+    # Rule 2: a notehead file or a glyph file (a second 'notehead' is rule 6's fault)
+    notehead = next((p for p in paths if p.get('id') == 'notehead'), None)
+    is_notehead = (notehead is not None
+                   and not any(p.get('data-semitone-height') is not None
+                               for p in paths if p.get('id') != 'notehead')
+                   and not any(p.get('data-lilypond-glyph') is not None for p in paths))
+    hollow = next((p for p in paths if p.get('id') == 'hollow'), None) if is_notehead else None
+
+    # Rule 3: every shape is a path
+    for el in drawn:
+        tag = _tag(el)
+        if el.tag == f'{SVG}{tag}' and tag in NOT_A_PATH \
+                and not (tag == 'rect' and (el.get('id') or '').startswith('stem-')):
+            fault(el, 3, f"is a <{tag}>, not a path. {NOT_A_PATH[tag]}")
+    if not paths:
+        fault(root, 3, "draws nothing: the file has no path. Draw the glyph as a path.")
+
+    # Rule 4: strict M, L, C and Z
+    for p in paths:
+        if not strict_mclz(p.get('d')):
+            fault(p, 4, "has path data that is not only absolute M, L, C and Z. "
+                        f"{APPLY_AGAIN}, which rewrites every path that way.")
+
+    # Rule 5: no transform
+    for el in paths + of('rect') + of('g'):
+        if el.get('transform') is not None:
+            fault(el, 5, f"has a transform. {APPLY_AGAIN}, which bakes it into the coordinates.")
+
+    # Rule 6: one notehead, at most one hollow
+    if is_notehead:
+        for word in ('notehead', 'hollow'):
+            for el in [el for el in drawn if el.get('id') == word][1:]:
+                fault(el, 6, f"is a second element with the id '{word}', and a file has one. "
+                             "Give it another id, or delete it.")
+        for p in paths:
+            for word in ('notehead', 'hollow'):
+                eid = p.get('id') or ''
+                if word in eid.lower() and eid != word:
+                    fault(p, 6, f"has an id that contains '{word}', which only the {word} "
+                                f"has. Give it another id.")
+        for el in drawn:
+            if el.get('id') == 'hollow' and el.tag != f'{SVG}path' and _tag(el) not in NOT_A_PATH:
+                fault(el, 6, f"is a <{_tag(el)}>, not a path. {OBJECT_TO_PATH}")
+
+    # Rule 7: data-semitone-height
+    height = None
+    if is_notehead:
+        value = notehead.get('data-semitone-height')
+        height = (_numbers(value, 1) or [None])[0]
+        if height is None or not 0.5 <= height <= 20:
+            height = None
+            fault(notehead, 7, f"{_height_said(value, 20)} Apply the Notehead Formatter, which "
+                               "writes the height you give it.")
+    else:
+        first = None
+        for p in paths:
+            value = p.get('data-semitone-height')
+            s = (_numbers(value, 1) or [None])[0]
+            if s is None or not 0.5 <= s <= 50:
+                fault(p, 7, f"{_height_said(value, 50)} Apply the General Glyph Formatter, "
+                            "which writes the height you give it on every path.")
+            elif first is None:
+                first, height = p, s
+            elif s != height:
+                fault(p, 7, f"has data-semitone-height {s:g}, and {_name(first)} has {height:g}: "
+                            "every path carries the one height. Apply the General Glyph "
+                            "Formatter again.")
+
+    # Rule 8: a stem is a <rect> with a known id
+    stems = {}   # id -> element, for every known stem id present
+    rects = {}   # id -> (x, y, width, height), for every stem rect that reads
+    for el in drawn:
+        sid = el.get('id') or ''
+        if not sid.startswith('stem-'):
+            continue
+        if sid not in STEM_IDS:
+            fault(el, 8, "has an id that begins with stem-, and is not a stem's id "
+                         f"({', '.join(NAMED_STEM_IDS + UNNAMED_STEM_IDS + MINIM_STEM_IDS)}). "
+                         "Give it another id.")
+        elif not is_notehead:
+            fault(el, 8, "is a stem, and a glyph file has none. Delete it, or format the "
+                         "file with the Notehead Formatter.")
+        else:
+            stems.setdefault(sid, el)
+            box = [(_numbers(el.get(a), 1) or [None])[0] for a in ('x', 'y', 'width', 'height')]
+            if el.tag != f'{SVG}rect':
+                fault(el, 8, f"is a <{_tag(el)}>, not a rect. Delete it and draw it as a "
+                             f"rectangle with the id '{sid}'.")
+            elif None in box or box[2] <= 0 or box[3] <= 0:
+                fault(el, 8, "needs numbers for x, y, width and height, the width and height "
+                             f"greater than 0. Draw it again as a rectangle with the id '{sid}'.")
+            else:
+                rects[sid] = tuple(box)
+
+    # Rule 9: each pair whole or absent
+    for pair in (*NAMED_PAIRS.values(), UNNAMED_STEM_IDS):
+        have = [sid for sid in pair if sid in stems]
+        if len(have) == 1:
+            missing = next(sid for sid in pair if sid not in stems)
+            fault(stems[have[0]], 9, f"has no partner. Draw <rect id=\"{missing}\">, or "
+                                     f"delete {have[0]}.")
+
+    # Rule 10: named or unnamed, never both
+    named = [sid for sid in NAMED_STEM_IDS if sid in stems]
+    unnamed = [sid for sid in UNNAMED_STEM_IDS if sid in stems]
+    minim = [sid for sid in MINIM_STEM_IDS if sid in stems]
+    if named and unnamed:
+        fault(stems[unnamed[0]], 10, f"is an unnamed stem, in a file with named stems "
+                                     f"({', '.join(named)}). Delete {', '.join(unnamed)}, "
+                                     "or delete the named stems.")
+
+    # Rule 11: the minim pair, whole, and never beside named stems
+    if len(minim) == 1:
+        missing = next(sid for sid in MINIM_STEM_IDS if sid not in stems)
+        fault(stems[minim[0]], 11, f"has no partner. Draw <rect id=\"{missing}\">, or "
+                                   f"delete {minim[0]}.")
+    if named and minim:
+        fault(stems[minim[0]], 11, f"is a minim stem, in a file with named stems "
+                                   f"({', '.join(named)}): the minim pair goes with the "
+                                   f"unnamed pair only. Delete {', '.join(minim)}.")
+
+    # Rule 12: the viewport is the glyph's box
+    fix = f"{APPLY_AGAIN}, which fits the viewport to the drawing."
+    width = (_numbers(root.get('width'), 1) or [None])[0]
+    high = (_numbers(root.get('height'), 1) or [None])[0]
+    vb = _numbers(root.get('viewBox'), 4)
+    if width is None or high is None or vb is None:
+        fault(root, 12, f"needs a plain number for width and height, and four for viewBox "
+                        f"(width {root.get('width')!r}, height {root.get('height')!r}, "
+                        f"viewBox {root.get('viewBox')!r}). {fix}")
+        vb = None
+    else:
+        w, h = vb[2], vb[3]
+        if not (_near(w, width) and _near(h, high) and _near(vb[0], -w / 2) and _near(vb[1], -h / 2)):
+            fault(root, 12, f"has viewBox {root.get('viewBox')!r} for width {width:g} and height "
+                            f"{high:g}: the viewBox is '-w/2 -h/2 w h', for the width w and "
+                            f"height h. {fix}")
+        if height is not None and not _near(h, height * 100):
+            fault(root, 12, f"has a viewport {h:g} high, and data-semitone-height {height:g} "
+                            f"makes it {height * 100:g}. {fix}")
+        box = _box([notehead] if is_notehead else paths)
+        if box is not None:
+            bw, bh = box[2] - box[0], box[3] - box[1]
+            cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+            if not (_near(cx, 0) and _near(cy, 0) and _near(bw, w) and _near(bh, h)):
+                what = 'notehead' if is_notehead else 'glyph'
+                fault(root, 12, f"has a viewport {w:g} x {h:g}, and the {what} is {bw:g} x "
+                                f"{bh:g} centred on ({cx:g}, {cy:g}): the viewport is the "
+                                f"{what}'s box, centred on (0, 0). {fix}")
+
+    # Rule 13: the full view holds the viewport and every stem rect
+    view = next((el for el in root if el.tag == f'{SVG}view' and el.get('id') == FULL_VIEW_ID), None)
+    if view is None:
+        fault(root, 13, f"has no <view id=\"{FULL_VIEW_ID}\">. {APPLY_AGAIN}, which writes it.")
+    elif vb is not None:
+        boxes = [(vb[0], vb[1], vb[2], vb[3])] + list(rects.values())
+        left = min(b[0] for b in boxes)
+        top = min(b[1] for b in boxes)
+        want = (left, top, max(b[0] + b[2] for b in boxes) - left,
+                max(b[1] + b[3] for b in boxes) - top)
+        got = _numbers(view.get('viewBox'), 4)
+        if got is None or not all(map(_near, got, want)):
+            fault(view, 13, f"has viewBox {view.get('viewBox')!r}, and the box holding the "
+                            f"viewport and every stem is '{' '.join(f'{v:g}' for v in want)}'. "
+                            f"{APPLY_AGAIN}, which writes it.")
+
+    # Rule 14: LilyPond data, all or none, each on its own path
+    if is_notehead:
+        targets = [(notehead, 'data-lilypond-notehead')]
+        if hollow is not None:
+            targets.append((hollow, 'data-lilypond-hollow'))
+    else:
+        targets = [(p, 'data-lilypond-glyph') for p in paths]
+    carrying = [(el, attr) for el, attr in targets if el.get(attr) is not None]
+    if carrying:
+        for el, attr in targets:
+            if el.get(attr) is None:
+                fault(el, 14, f"has no {attr}, and {_name(carrying[0][0])} has "
+                              f"{carrying[0][1]}: every path has its LilyPond data, or none "
+                              f"does. {APPLY_AGAIN}, with Include LilyPond path data ticked "
+                              "or unticked.")
+    kind = 'notehead' if is_notehead else 'glyph'
+    for el in drawn:
+        for attr in LILYPOND_ATTRS:
+            if el.get(attr) is not None and not any(t is el and a == attr for t, a in targets):
+                fault(el, 14, f"carries {attr}, which a {kind} file does not give it. "
+                              f"{APPLY_AGAIN}, which writes only the file's own.")
+
+    # Rule 15: each value is its path
+    for el, attr in carrying:
+        commands = _commands(el)
+        reason = commands is not None and scheme_disagreement(el.get(attr), commands)
+        if reason:
+            fault(el, 15, f"{attr} {reason}. {APPLY_AGAIN}, which writes it from the path.")
+
+    return faults
+
+
+def check_file(path):
+    """check_glyph_svg on the file at path; a file that is not XML is a rule 1 fault."""
+    parser = inkex.etree.XMLParser(resolve_entities=False, no_network=True)
+    try:
+        root = inkex.etree.parse(os.fspath(path), parser).getroot()
+    except (OSError, inkex.etree.XMLSyntaxError) as err:
+        return [f"{path}: rule 1: cannot be read as XML ({err}). Save the drawing as an SVG file."]
+    return check_glyph_svg(root)
+
+
+def check_main(args):
+    """The --check command: print each fault of one file, and return the exit code.
+
+    Args:
+        args: the arguments after --check: one SVG file.
+
+    Returns:
+        0 when the file holds to format 1, 1 when it has a fault, 2 for a wrong call.
+    """
+    if len(args) != 1:
+        print("usage: python music_glyph_toolkit.py --check <file.svg>", file=sys.stderr)
+        return 2
+    faults = check_file(args[0])
+    for line in faults:
+        print(line)
+    return 1 if faults else 0
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
 #  Inkscape extension class
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -1635,4 +2022,7 @@ class MusicGlyphToolkit(inkex.EffectExtension):
 
 
 if __name__ == '__main__':
+    # The check reads a file and writes none; anything else runs the extension
+    if sys.argv[1:2] == ['--check']:
+        sys.exit(check_main(sys.argv[2:]))
     MusicGlyphToolkit().run()

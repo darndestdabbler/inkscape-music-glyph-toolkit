@@ -309,8 +309,8 @@ This is deferred to a future phase.
 
 ## 7. SVG DATA ATTRIBUTES REFERENCE
 
-This section restates what the Music Glyph Toolkit writes, as its README's
-*SVG Contract* and *LilyPond Path Data Attributes* sections describe it.
+This section restates what the Music Glyph Toolkit writes, as its format
+page, `docs/glyph-svg-format.md`, describes it.
 SVG coordinates are in SVG units (1 semitone = 100, Y down); every
 `data-lilypond-*` value is in semitone units (÷100, Y up), which a consumer
 divides by its staff's semitones per staff space to get staff spaces.

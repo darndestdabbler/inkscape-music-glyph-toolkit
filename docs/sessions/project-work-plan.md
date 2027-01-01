@@ -30,6 +30,10 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 16 | Release 1.1.0 (release: 1.1.0) | yes | 2026-12-23 |
 | 17 | Side stems and middle stems, named | no | 2026-12-23 |
 | 18 | Release 1.2.0 (release: 1.2.0) | yes | 2026-12-23 |
+| 19 | The command line, a check, the format's page and examples | no | 2027-01-01 |
+| 20 | A first notehead, and the guide for an AI | — | not declared |
+| 21 | Contributing, CI, and version 1.3.0 | — | not declared |
+| 22 | Release 1.3.0 (release: 1.3.0) | — | not declared |
 
 ### Session 1 — Author or import the solution plan
 
@@ -151,3 +155,9 @@ Teach the Notehead Formatter four named stems, stem-up-side, stem-down-side, ste
 **Releasable: yes.**
 
 Release 1.2.0: the framework packs and publishes what is on the trunk.
+
+### Session 19 — The command line, a check, the format's page and examples
+
+**Releasable: no.**
+
+Give the toolkit a command line that is written down and held by tests, a check that changes nothing, a page that defines the glyph SVG format, and worked examples, without changing what the formatter writes, the dialogs or the .inx files. docs/glyph-svg-format.md, headed format 1, gathers the README's SVG Contract, LilyPond Path Data Attributes and Viewport sections and the stem rules of the 1.2.0 Configurator handoff into numbered rules, each with what the Configurator's importer does with it and what it refuses, and says the format is XML checked by the toolkit's own check (no JSON Schema); the README keeps a short summary that links to it. music_glyph_toolkit.py gains --check, which reads one SVG, writes nothing, and exits 0 when it holds to format 1 or 1 with one line per fault naming the element id, the rule number and the fix, covering at least: shapes that are not paths, the notehead and hollow ids, stems that are rects with known ids, a named pair missing a rect, named and unnamed stems together, the minim pair beside named stems, a transform left on an element, the viewport, and data-lilypond-* attributes missing or disagreeing with their path. Unit tests cover each rule passing and failing with its message; integration tests run the check on every formatter-written reference in tests/refs/ and on the formatter's output for every combination of the dialog's controls. examples/ holds a solid, a hollow and a stemless notehead and a clef, each as drawn and as formatted (the noteheads with the four named stems), with a README.md listing each and the command that made it; a test remakes each byte for byte and checks it. The README's claim that there is no standalone command line goes, replaced by a section 'From the command line' giving the install and the Notehead and General Glyph Formatter commands with their arguments, each on an example file, and a test runs every command in that section as written. No release: session 22 publishes.

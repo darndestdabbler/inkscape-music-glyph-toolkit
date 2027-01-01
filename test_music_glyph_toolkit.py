@@ -37,6 +37,12 @@ from music_glyph_toolkit import (
     stem_attachment_point,
     stem_define,
     minim_stem_pair,
+    check_glyph_svg,
+    check_file,
+    check_main,
+    strict_mclz,
+    parse_scheme_path,
+    scheme_disagreement,
 )
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -2074,3 +2080,403 @@ class TestInxVersionLabel:
         first = dialog[0]
         assert first.tag.split('}')[-1] == 'label'
         assert first.text == f'Music Glyph Toolkit {version}'
+
+
+# ── The check: format 1 (docs/glyph-svg-format.md) ───────────────────────────
+
+SVG_NS = '{http://www.w3.org/2000/svg}'
+APPLY_AGAIN = "Apply the formatter again"
+
+
+def formatted(fixture='diamond_unformatted.svg', *options):
+    """The formatter's output for a fixture, as a plain lxml tree to change and check."""
+    doc = run_toolkit(os.path.join(FIXTURES, fixture), *options)
+    return inkex.etree.fromstring(doc.tostring())
+
+
+def by_id(root, eid):
+    return next(el for el in root.iter() if el.get('id') == eid)
+
+
+def add(parent, tag, **attrs):
+    return inkex.etree.SubElement(parent, f'{SVG_NS}{tag}',
+                                  {k.replace('_', '-'): v for k, v in attrs.items()})
+
+
+def remove(root, eid):
+    el = by_id(root, eid)
+    el.getparent().remove(el)
+
+
+class TestCheckGlyphSvg:
+    """Each rule of format 1, kept and broken, with the line the check prints."""
+
+    @pytest.mark.parametrize('fixture, options', [
+        ('diamond_unformatted.svg', ()),
+        ('diamond_unformatted.svg', ('--stem_places=side',)),
+        ('diamond_unformatted.svg', ('--stem_places=middle',)),
+        ('diamond_unformatted.svg', (UNNAMED,)),
+        ('diamond_unformatted.svg', ('--stem_placemarkers=false',)),
+        ('diamond_unformatted.svg', ('--include_lilypond_data=false',)),
+        ('diamond_unformatted.svg', ('--active_tab=tab_glyph',)),
+        ('notehead_minim.svg', (UNNAMED,)),
+        ('notehead_arcs.svg', ('--round_decimals=0',)),
+        ('glyph_mixed_commands.svg', ('--active_tab=tab_glyph', '--round_decimals=0')),
+    ])
+    def test_what_the_formatter_writes_keeps_every_rule(self, fixture, options):
+        assert check_glyph_svg(formatted(fixture, *options)) == []
+
+    def test_rule_1_root_is_svg(self):
+        root = inkex.etree.fromstring(b'<html/>')
+        assert check_glyph_svg(root) == [
+            "<html>: rule 1: the root element is <html>, not <svg> in the SVG namespace. "
+            "Save the drawing as an SVG file."]
+
+    def test_rule_2_a_second_height_makes_a_glyph_file(self):
+        root = formatted()
+        by_id(root, 'hollow').set('data-semitone-height', '2.0')
+        assert ("stem-up-side: rule 8: is a stem, and a glyph file has none. Delete it, "
+                "or format the file with the Notehead Formatter.") in check_glyph_svg(root)
+
+    def test_rule_3_a_shape_that_is_not_a_path(self):
+        root = formatted()
+        add(by_id(root, 'layer1'), 'circle', id='dot', cx='0', cy='0', r='5')
+        assert check_glyph_svg(root) == [
+            "dot: rule 3: is a <circle>, not a path. In Inkscape, select it and use "
+            "Path > Object to Path (Ctrl+Shift+C)."]
+
+    def test_rule_3_a_clone(self):
+        root = formatted()
+        add(by_id(root, 'layer1'), 'use', id='clone')
+        assert check_glyph_svg(root) == [
+            "clone: rule 3: is a <use>, not a path. In Inkscape, select it and use "
+            "Edit > Clone > Unlink Clone."]
+
+    def test_rule_3_a_foreign_object(self):
+        root = formatted()
+        foreign = add(by_id(root, 'layer1'), 'foreignObject', id='foreign',
+                      x='0', y='0', width='10', height='10')
+        inkex.etree.SubElement(foreign, '{http://www.w3.org/1999/xhtml}p').text = 'x'
+        assert check_glyph_svg(root) == [
+            "foreign: rule 3: is a <foreignObject>, not a path. Delete it, and redraw what "
+            "it shows as paths."]
+
+    def test_rule_3_the_guidelines_lines_are_not_shapes(self):
+        root = formatted()
+        assert root.find(f'.//{SVG_NS}line') is not None
+        assert check_glyph_svg(root) == []
+
+    def test_rule_3_a_file_with_no_path(self):
+        root = formatted('glyph_multipath.svg', '--active_tab=tab_glyph')
+        for path in root.findall(f'.//{SVG_NS}path'):
+            path.getparent().remove(path)
+        assert ("<svg>: rule 3: draws nothing: the file has no path. Draw the glyph as a path."
+                in check_glyph_svg(root))
+
+    def test_rule_4_strict_mclz(self):
+        root = formatted()
+        by_id(root, 'notehead').set('d', 'm 0 -100 l 112.5 100 l -112.5 100 l -112.5 -100 z')
+        assert check_glyph_svg(root) == [
+            "notehead: rule 4: has path data that is not only absolute M, L, C and Z. "
+            f"{APPLY_AGAIN}, which rewrites every path that way."]
+
+    def test_rule_5_no_transform(self):
+        root = formatted()
+        by_id(root, 'layer1').set('transform', 'translate(0,0)')
+        assert check_glyph_svg(root) == [
+            f"layer1: rule 5: has a transform. {APPLY_AGAIN}, which bakes it into the coordinates."]
+
+    def test_rule_6_one_notehead(self):
+        root = formatted()
+        add(by_id(root, 'layer1'), 'path', id='notehead-copy', d='M 0.0 0.0 L 1.0 1.0 Z')
+        assert check_glyph_svg(root) == [
+            "notehead-copy: rule 6: has an id that contains 'notehead', which only the "
+            "notehead has. Give it another id."]
+
+    @pytest.mark.parametrize('word', ['notehead', 'hollow'])
+    def test_rule_6_a_second_element_with_the_id(self, word):
+        root = formatted()
+        add(by_id(root, 'layer1'), 'path', id=word, d='M 0.0 0.0 L 1.0 1.0 Z')
+        assert check_glyph_svg(root) == [
+            f"{word}: rule 6: is a second element with the id '{word}', and a file has one. "
+            "Give it another id, or delete it."]
+
+    def test_rule_6_a_formatted_notehead_copied(self):
+        root = formatted()
+        notehead = by_id(root, 'notehead')
+        notehead.addnext(inkex.etree.fromstring(inkex.etree.tostring(notehead)))
+        faults = check_glyph_svg(root)
+        # Still a notehead file, so the copy's rule 6 fault comes first (its
+        # data-lilypond-notehead is a rule 14 fault of its own)
+        assert faults[0] == (
+            "notehead: rule 6: is a second element with the id 'notehead', and a file has one. "
+            "Give it another id, or delete it.")
+        assert [f.split(': ')[1] for f in faults] == ['rule 6', 'rule 14']
+
+    def test_rule_6_the_hollow_is_a_path(self):
+        root = formatted()
+        remove(root, 'hollow')
+        add(by_id(root, 'layer1'), 'g', id='hollow')
+        assert check_glyph_svg(root) == [
+            "hollow: rule 6: is a <g>, not a path. In Inkscape, select it and use "
+            "Path > Object to Path (Ctrl+Shift+C)."]
+
+    @pytest.mark.parametrize('value, said', [
+        (None, "no data-semitone-height"),
+        ('25', "data-semitone-height '25'"),
+        ('two', "data-semitone-height 'two'"),
+    ])
+    def test_rule_7_the_notehead_height(self, value, said):
+        root = formatted()
+        notehead = by_id(root, 'notehead')
+        if value is None:
+            del notehead.attrib['data-semitone-height']
+        else:
+            notehead.set('data-semitone-height', value)
+        assert check_glyph_svg(root) == [
+            f"notehead: rule 7: has {said}: it needs the height in semitones, a number from "
+            "0.5 to 20. Apply the Notehead Formatter, which writes the height you give it."]
+
+    def test_rule_7_one_height_on_every_glyph_path(self):
+        root = formatted('diamond_unformatted.svg', '--active_tab=tab_glyph')
+        by_id(root, 'hollow').set('data-semitone-height', '3.0')
+        assert check_glyph_svg(root) == [
+            "hollow: rule 7: has data-semitone-height 3, and notehead has 4: every path "
+            "carries the one height. Apply the General Glyph Formatter again."]
+
+    def test_rule_8_a_stem_that_is_not_a_rect(self):
+        root = formatted()
+        remove(root, 'stem-up-side')
+        add(by_id(root, 'layer1'), 'path', id='stem-up-side',
+            d='M 90.0 -350.0 L 112.5 -350.0 L 112.5 0.0 Z')
+        assert ("stem-up-side: rule 8: is a <path>, not a rect. Delete it and draw it as a "
+                "rectangle with the id 'stem-up-side'.") in check_glyph_svg(root)
+
+    def test_rule_8_an_id_that_is_not_a_stems(self):
+        root = formatted()
+        add(by_id(root, 'layer1'), 'rect', id='stem-left', x='0', y='0', width='1', height='1')
+        assert check_glyph_svg(root) == [
+            "stem-left: rule 8: has an id that begins with stem-, and is not a stem's id "
+            "(stem-up-side, stem-down-side, stem-up-middle, stem-down-middle, stem-up, "
+            "stem-down, stem-minim-up, stem-minim-down). Give it another id."]
+
+    def test_rule_8_a_rect_with_no_width(self):
+        root = formatted()
+        by_id(root, 'stem-up-side').set('width', '0')
+        assert ("stem-up-side: rule 8: needs numbers for x, y, width and height, the width and "
+                "height greater than 0. Draw it again as a rectangle with the id "
+                "'stem-up-side'.") in check_glyph_svg(root)
+
+    def test_rule_8_a_glyph_file_has_no_stems(self):
+        root = formatted('diamond_unformatted.svg', '--active_tab=tab_glyph')
+        add(by_id(root, 'layer1'), 'rect', id='stem-up', x='0', y='0', width='1', height='1')
+        assert check_glyph_svg(root) == [
+            "stem-up: rule 8: is a stem, and a glyph file has none. Delete it, or format the "
+            "file with the Notehead Formatter."]
+
+    def test_rule_9_a_named_pair_with_a_rect_missing(self):
+        root = formatted()
+        remove(root, 'stem-down-side')
+        assert check_glyph_svg(root) == [
+            "stem-up-side: rule 9: has no partner. Draw <rect id=\"stem-down-side\">, or "
+            "delete stem-up-side."]
+
+    def test_rule_9_the_unnamed_pair_with_a_rect_missing(self):
+        root = formatted('diamond_unformatted.svg', UNNAMED)
+        remove(root, 'stem-up')
+        assert ("stem-down: rule 9: has no partner. Draw <rect id=\"stem-up\">, or "
+                "delete stem-down.") in check_glyph_svg(root)
+
+    def test_rule_10_named_and_unnamed_stems(self):
+        root = formatted()
+        for sid in ('stem-up', 'stem-down'):
+            add(by_id(root, 'layer1'), 'rect', id=sid, x='0', y='0', width='1', height='1')
+        assert check_glyph_svg(root) == [
+            "stem-up: rule 10: is an unnamed stem, in a file with named stems (stem-up-side, "
+            "stem-down-side, stem-up-middle, stem-down-middle). Delete stem-up, stem-down, "
+            "or delete the named stems."]
+
+    def test_rule_11_a_minim_stem_with_no_partner(self):
+        root = formatted('notehead_minim.svg', UNNAMED)
+        remove(root, 'stem-minim-down')
+        assert ("stem-minim-up: rule 11: has no partner. Draw <rect id=\"stem-minim-down\">, "
+                "or delete stem-minim-up.") in check_glyph_svg(root)
+
+    def test_rule_11_the_minim_pair_beside_named_stems(self):
+        root = formatted()
+        for sid in ('stem-minim-up', 'stem-minim-down'):
+            add(by_id(root, 'layer1'), 'rect', id=sid, x='0', y='0', width='1', height='1')
+        assert check_glyph_svg(root) == [
+            "stem-minim-up: rule 11: is a minim stem, in a file with named stems "
+            "(stem-up-side, stem-down-side, stem-up-middle, stem-down-middle): the minim pair "
+            "goes with the unnamed pair only. Delete stem-minim-up, stem-minim-down."]
+
+    def test_rule_12_a_width_with_a_unit(self):
+        root = formatted()
+        root.set('width', '225px')
+        assert check_glyph_svg(root) == [
+            "svg1: rule 12: needs a plain number for width and height, and four for viewBox "
+            "(width '225px', height '200.0', viewBox '-112.500 -100.000 225.000 200.000'). "
+            f"{APPLY_AGAIN}, which fits the viewport to the drawing."]
+
+    def test_rule_12_a_viewbox_not_centred(self):
+        root = formatted()
+        root.set('viewBox', '0 0 225 200')
+        assert ("svg1: rule 12: has viewBox '0 0 225 200' for width 225 and height 200: the "
+                "viewBox is '-w/2 -h/2 w h', for the width w and height h. "
+                f"{APPLY_AGAIN}, which fits the viewport to the drawing.") in check_glyph_svg(root)
+
+    def test_rule_12_a_height_that_is_not_the_semitones(self):
+        root = formatted()
+        by_id(root, 'notehead').set('data-semitone-height', '3.0')
+        assert check_glyph_svg(root) == [
+            "svg1: rule 12: has a viewport 200 high, and data-semitone-height 3 makes it 300. "
+            f"{APPLY_AGAIN}, which fits the viewport to the drawing."]
+
+    def test_rule_12_a_notehead_moved_off_centre(self):
+        root = formatted('diamond_unformatted.svg', '--include_lilypond_data=false')
+        by_id(root, 'notehead').set('d', 'M 10.0 -100.0 L 122.5 0.0 L 10.0 100.0 L -102.5 0.0 Z')
+        assert check_glyph_svg(root) == [
+            "svg1: rule 12: has a viewport 225 x 200, and the notehead is 225 x 200 centred on "
+            "(10, 0): the viewport is the notehead's box, centred on (0, 0). "
+            f"{APPLY_AGAIN}, which fits the viewport to the drawing."]
+
+    def test_rule_12_within_two_units(self):
+        root = formatted('diamond_unformatted.svg', '--include_lilypond_data=false')
+        by_id(root, 'notehead').set('d', 'M 2.0 -100.0 L 114.5 0.0 L 2.0 100.0 L -110.5 0.0 Z')
+        assert check_glyph_svg(root) == []
+
+    def test_rule_13_no_full_view(self):
+        root = formatted()
+        remove(root, 'full-view')
+        assert check_glyph_svg(root) == [
+            f"svg1: rule 13: has no <view id=\"full-view\">. {APPLY_AGAIN}, which writes it."]
+
+    def test_rule_13_a_full_view_that_misses_a_stem(self):
+        root = formatted()
+        by_id(root, 'full-view').set('viewBox', '-112.5 -100 225 200')
+        assert check_glyph_svg(root) == [
+            "full-view: rule 13: has viewBox '-112.5 -100 225 200', and the box holding the "
+            "viewport and every stem is '-112.5 -440.123 225 880.247'. "
+            f"{APPLY_AGAIN}, which writes it."]
+
+    def test_rule_14_some_paths_without_their_data(self):
+        root = formatted()
+        del by_id(root, 'hollow').attrib['data-lilypond-hollow']
+        assert check_glyph_svg(root) == [
+            "hollow: rule 14: has no data-lilypond-hollow, and notehead has "
+            "data-lilypond-notehead: every path has its LilyPond data, or none does. "
+            f"{APPLY_AGAIN}, with Include LilyPond path data ticked or unticked."]
+
+    def test_rule_14_data_the_kind_of_file_does_not_give(self):
+        root = formatted('diamond_unformatted.svg', '--active_tab=tab_glyph')
+        by_id(root, 'notehead').set('data-lilypond-notehead', "'(\n    (closepath))")
+        assert check_glyph_svg(root) == [
+            "notehead: rule 14: carries data-lilypond-notehead, which a glyph file does not "
+            f"give it. {APPLY_AGAIN}, which writes only the file's own."]
+
+    def test_rule_15_data_that_disagrees_with_its_path(self):
+        root = formatted()
+        notehead = by_id(root, 'notehead')
+        notehead.set('data-lilypond-notehead',
+                     notehead.get('data-lilypond-notehead').replace('(moveto 0.0 1.0)',
+                                                                    '(moveto 0.1 1.0)'))
+        assert check_glyph_svg(root) == [
+            "notehead: rule 15: data-lilypond-notehead disagrees with the path at command 1 "
+            f"(M in the path's d). {APPLY_AGAIN}, which writes it from the path."]
+
+    def test_rule_15_data_that_is_not_a_lilypond_path(self):
+        root = formatted()
+        by_id(root, 'hollow').set('data-lilypond-hollow', 'M 0 0 Z')
+        assert check_glyph_svg(root) == [
+            "hollow: rule 15: data-lilypond-hollow is not a LilyPond path: '( (moveto x y) "
+            "(lineto x y) (curveto ...) (closepath)). "
+            f"{APPLY_AGAIN}, which writes it from the path."]
+
+
+class TestStrictMclz:
+    @pytest.mark.parametrize('d', ['M 0 0 L 1 1 C 1 2 3 4 5 6 Z', 'M0,0L1,1Z', 'M -1.5e2 .5 Z'])
+    def test_absolute_mlcz_is_strict(self, d):
+        assert strict_mclz(d)
+
+    @pytest.mark.parametrize('d', ['', 'm 0 0 l 1 1 z', 'M 0 0 1 1 Z', 'M 0 0 H 1 Z',
+                                   'M 0 0 A 1 1 0 0 1 2 2', 'M 0 0 L 1 Z', 'M 0 0 L 1 1 x'])
+    def test_anything_else_is_not(self, d):
+        assert not strict_mclz(d)
+
+
+class TestParseSchemePath:
+    def test_reads_what_format_scheme_writes(self):
+        commands = parse_and_normalize('M 80 0 C 80 -56 44 -100 0 -100 L -80 0 Z')
+        assert parse_scheme_path(f"'(\n{format_scheme(commands)})") == [
+            ('M', [0.8, -0.0]), ('C', [0.8, 0.56, 0.44, 1.0, 0.0, 1.0]),
+            ('L', [-0.8, -0.0]), ('Z', [])]
+
+    @pytest.mark.parametrize('text', ['', "((moveto 0 0))", "'((moveto 0))",
+                                      "'((lineto 0 0) (arc 1 2))", "'((closepath)) x"])
+    def test_anything_else_is_none(self, text):
+        assert parse_scheme_path(text) is None
+
+
+class TestSchemeDisagreement:
+    COMMANDS = parse_and_normalize('M 0 -100 L 112.5 0 L 0 100 Z')
+
+    def test_format_schemes_own_value_agrees(self):
+        assert scheme_disagreement(f"'(\n{format_scheme(self.COMMANDS)})", self.COMMANDS) is None
+
+    def test_spacing_does_not_matter(self):
+        assert scheme_disagreement("'((moveto 0 1)(lineto 1.125 0)(lineto 0 -1)(closepath))",
+                                   self.COMMANDS) is None
+
+    def test_a_missing_command(self):
+        assert scheme_disagreement("'((moveto 0 1) (closepath))", self.COMMANDS) == \
+            "has 2 commands, and the path has 4"
+
+    def test_a_number_off_by_more_than_the_rounding(self):
+        assert scheme_disagreement("'((moveto 0 1) (lineto 1.1252 0) (lineto 0 -1) (closepath))",
+                                   self.COMMANDS) == \
+            "disagrees with the path at command 2 (L in the path's d)"
+
+
+class TestCheckFile:
+    def test_a_formatted_file_has_no_fault(self, tmp_path):
+        path = tmp_path / 'ok.svg'
+        path.write_bytes(inkex.etree.tostring(formatted()))
+        assert check_file(path) == []
+
+    def test_a_file_that_is_not_xml(self, tmp_path):
+        path = tmp_path / 'bad.svg'
+        path.write_text('not xml', encoding='utf-8')
+        [line] = check_file(path)
+        assert line.startswith(f"{path}: rule 1: cannot be read as XML (")
+        assert line.endswith("). Save the drawing as an SVG file.")
+
+
+class TestCheckMain:
+    """--check: reads one file, writes none, and says so in its exit code."""
+
+    def test_exit_0_and_silent_for_a_file_that_keeps_every_rule(self, tmp_path, capsys):
+        path = tmp_path / 'ok.svg'
+        path.write_bytes(inkex.etree.tostring(formatted()))
+        before = path.read_bytes()
+        assert check_main([str(path)]) == 0
+        assert capsys.readouterr().out == ''
+        assert path.read_bytes() == before
+        assert os.listdir(tmp_path) == ['ok.svg']
+
+    def test_exit_1_and_one_line_for_each_fault(self, tmp_path, capsys):
+        path = tmp_path / 'raw.svg'
+        before = pathlib.Path(FIXTURES, 'notehead_minim.svg').read_bytes()
+        path.write_bytes(before)
+        assert check_main([str(path)]) == 1
+        assert capsys.readouterr().out.splitlines() == [
+            "notehead: rule 7: has no data-semitone-height: it needs the height in semitones, "
+            "a number from 0.5 to 20. Apply the Notehead Formatter, which writes the height "
+            "you give it.",
+            f"<svg>: rule 13: has no <view id=\"full-view\">. {APPLY_AGAIN}, which writes it."]
+        assert path.read_bytes() == before
+
+    @pytest.mark.parametrize('args', [[], ['a.svg', 'b.svg']])
+    def test_exit_2_for_anything_but_one_file(self, args, capsys):
+        assert check_main(args) == 2
+        assert capsys.readouterr().err == "usage: python music_glyph_toolkit.py --check <file.svg>\n"

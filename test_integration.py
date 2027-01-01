@@ -28,6 +28,7 @@ import os
 import re
 import sys
 import math
+import shlex
 import shutil
 import subprocess
 import pytest
@@ -155,7 +156,8 @@ if not HAS_INKEX:
     _mock.etree = None
     sys.modules.setdefault("inkex", _mock)
 
-from music_glyph_toolkit import parse_and_normalize, format_scheme, format_svg_d
+from music_glyph_toolkit import (parse_and_normalize, format_scheme, format_svg_d,
+                                 check_file, check_glyph_svg)
 
 requires_inkex = pytest.mark.skipif(not HAS_INKEX, reason="inkex is not importable")
 
@@ -537,6 +539,121 @@ class TestDialogCombinations:
             assert written == []
 
         assert self._apply(result, tmp_path, monkeypatch, args)[0] == result
+        assert check_glyph_svg(inkex.etree.fromstring(result)) == []
+
+
+# Every Tier 2 reference is a file the formatter wrote, except an empty one:
+# inkex writes nothing when Apply changes nothing
+REFERENCES = sorted(name for name in os.listdir(os.path.join(FIXTURES_INPUT, "refs"))
+                    if os.path.getsize(os.path.join(FIXTURES_INPUT, "refs", name)))
+
+
+@requires_inkex
+class TestCheckPassesEveryReference:
+    """The check finds no fault in any file the formatter has written."""
+
+    @pytest.mark.parametrize("name", REFERENCES)
+    def test_reference_keeps_format_1(self, name):
+        assert check_file(os.path.join(FIXTURES_INPUT, "refs", name)) == []
+
+
+EXAMPLES = os.path.join(TEST_DIR, "examples")
+
+
+def read_text(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def readme_commands(markdown):
+    """Every toolkit command in Markdown text's bash blocks, split as a shell would."""
+    blocks = re.findall(r"```bash\n(.*?)```", markdown, re.DOTALL)
+    return [shlex.split(line) for block in blocks for line in block.splitlines()
+            if line.startswith("python music_glyph_toolkit.py ")]
+
+
+def run_command(argv, **replace):
+    """Run a README command from the repository root, as written but for the
+    interpreter and any argument in replace; return the finished process."""
+    argv = [sys.executable] + [replace.get(a, a) for a in argv[1:]]
+    return subprocess.run(argv, cwd=TEST_DIR, capture_output=True, timeout=120)
+
+
+EXAMPLE_COMMANDS = [c for c in readme_commands(read_text(os.path.join(EXAMPLES, "README.md")))
+                    if "--check" not in c]
+
+
+@requires_inkex
+class TestExamples:
+    """Each example is what its command in examples/README.md makes of its
+    drawing, byte for byte, and keeps format 1."""
+
+    def test_every_example_has_its_command(self):
+        outputs = sorted(a.split("=", 1)[1] for c in EXAMPLE_COMMANDS for a in c
+                         if a.startswith("--output="))
+        assert outputs == sorted(f"examples/{n}" for n in os.listdir(EXAMPLES)
+                                 if n.endswith("-formatted.svg"))
+        assert len(outputs) == 4
+
+    @pytest.mark.parametrize("argv", EXAMPLE_COMMANDS, ids=lambda c: c[-1])
+    def test_command_makes_the_example_again(self, argv, tmp_path):
+        output = next(a for a in argv if a.startswith("--output="))
+        made = tmp_path / os.path.basename(output)
+        done = run_command(argv, **{output: f"--output={made}"})
+        assert done.returncode == 0, done.stderr.decode(errors="replace")
+        committed = os.path.join(TEST_DIR, output.split("=", 1)[1])
+        with open(committed, "rb") as f:
+            assert made.read_bytes() == f.read()
+        assert check_file(committed) == []
+
+
+README_COMMANDS = readme_commands(
+    read_text(os.path.join(TEST_DIR, "README.md")).split("## From the command line\n", 1)[1]
+    .split("\n## ", 1)[0])
+
+
+@requires_inkex
+class TestReadmeCommandLine:
+    """Every command in the README's From the command line section runs as
+    written, from the repository root, but for the files it writes, which go
+    to a temporary folder (and are read from there by a later command)."""
+
+    def test_the_section_shows_both_formatters_the_export_and_the_check(self):
+        args = {a.split("=", 1)[0] for c in README_COMMANDS for a in c}
+        assert {"--active_tab", "--nh_semitones", "--glyph_semitones", "--stem_places",
+                "--unnamed_pair", "--stem_placemarkers", "--output", "--export_lilypond",
+                "--lilypond_path", "--check"} <= args
+
+    def test_every_command_runs(self, tmp_path):
+        written = {}
+        for argv in README_COMMANDS:
+            replace = {}
+            for arg in argv[1:]:
+                name, _, value = arg.partition("=")
+                if name in ("--output", "--lilypond_path"):
+                    written[value] = tmp_path / value
+                    replace[arg] = f"{name}={written[value]}"
+                elif arg in written:
+                    replace[arg] = str(written[arg])
+            done = run_command(argv, **replace)
+            assert done.returncode == 0, (argv, done.stderr.decode(errors="replace"))
+            for value in written:
+                assert written[value].is_file(), value
+                if value.endswith(".svg"):
+                    assert check_file(written[value]) == [], value
+        assert sorted(written) == ["clef-formatted.svg", "hollow-notehead-named.svg",
+                                   "hollow-notehead-unnamed.svg", "solid-notehead-exported.svg",
+                                   "solid-notehead-formatted.svg", "solid-notehead.ly",
+                                   "stemless-notehead-formatted.svg"]
+
+    def test_the_check_of_a_drawing_prints_the_faults_the_readme_shows(self):
+        shown = [line for line in read_text(os.path.join(TEST_DIR, "README.md")).splitlines()
+                 if line.startswith(("notehead: rule 4:", "layer1: rule 5:"))]
+        done = run_command(["python", "music_glyph_toolkit.py", "--check",
+                            "examples/solid-notehead.svg"])
+        assert done.returncode == 1
+        assert len(shown) == 2
+        assert set(shown) <= set(done.stdout.decode().splitlines())
 
 
 def _rect_attrs(doc, sid):

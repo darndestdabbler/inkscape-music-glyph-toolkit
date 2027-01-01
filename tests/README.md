@@ -53,7 +53,14 @@ fixtures, re-running it on its own output to check that Update keeps the
 drawing intact: the four named stems read like the unnamed pair, the ids
 each **Stems to place** choice generates, the rename to each place, a
 dragged stem's message, and two Applies byte for byte equal for every
-**Stems to place** and **This file's stem-up and stem-down are** choice. Uses the real `inkex` from PyPI (in `requirements-dev.txt`),
+**Stems to place** and **This file's stem-up and stem-down are** choice.
+`TestCheckGlyphSvg` keeps and breaks each rule of format 1
+(`docs/glyph-svg-format.md`) on the formatter's own output and checks the
+line the check prints for it; `TestStrictMclz`, `TestParseSchemePath` and
+`TestSchemeDisagreement` test its helpers, and `TestCheckFile` and
+`TestCheckMain` the `--check` command: a file it cannot read, exit 0 and
+silent, exit 1 with one line per fault, exit 2 for a wrong call, and the
+file unchanged. Uses the real `inkex` from PyPI (in `requirements-dev.txt`),
 so it needs no Inkscape install.
 
 ### Tier 3: LilyPond Export
@@ -72,8 +79,8 @@ scaling, valid keywords and argument counts. `TestDialogCombinations` runs
 every combination of formatter, export, guidelines and LilyPond data on
 `diamond_unformatted.svg` and on its formatted result: Apply never aborts,
 leaves the notehead centred with strict M/C/L/Z paths, writes a `.ly`
-exactly when export is ticked, and a repeat changes nothing, for every choice of
-**Stems to place**. `TestNamedStemDefines` checks the named defines and their order,
+exactly when export is ticked, a repeat changes nothing, and the check finds no
+fault in what it wrote, for every choice of **Stems to place**. `TestNamedStemDefines` checks the named defines and their order,
 and that an unnamed file's `.ly` is as 1.1.0 wrote it. `TestRenameTheOperatorsMiddlePairs`
 renames the hand-placed pairs of the operator's oval and heart to middle stems, unmoved to
 the last digit, and checks the message when they are named for the side instead. The tests that run the
@@ -95,7 +102,15 @@ choice; `diamond_formatted.svg` has four, for *One unnamed pair* and for each
 place its `stem-up` and `stem-down` can be named. The *One unnamed pair*
 reference is empty, because `inkex` writes nothing when Apply changes nothing.
 `inkex.tester` fails a run that writes a message, so the disagreement message is
-tested in Tier 1 and Tier 3, not here. They skip,
+tested in Tier 1 and Tier 3, not here. `TestCheckPassesEveryReference` runs the
+check on every non-empty reference, and each one keeps format 1. `TestExamples`
+runs each command in `examples/README.md`, as written but for its `--output`,
+compares what it writes byte for byte with the example's formatted file, and
+runs the check on that file. `TestReadmeCommandLine` runs every command in the
+README's *From the command line* section from the repository root, as written
+but for the files it writes, which go to a temporary folder; each exits with 0,
+and each SVG it writes keeps format 1. It also checks that the faults the
+section shows for a drawing are the ones the check prints. They skip,
 as a single placeholder test, only when `inkex` is not importable.
 
 **Regenerating references** (after an intended change to the output):

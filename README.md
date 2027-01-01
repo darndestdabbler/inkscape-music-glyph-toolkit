@@ -8,7 +8,6 @@ This toolkit standardizes musical assets by applying strict mathematical coordin
 
 ## Known limitations
 
-* **Inkscape is required.** The toolkit runs only as an Inkscape extension; it has no standalone command line.
 * **Text must be converted to paths.** The extension cannot read text or unconverted shapes (see [Pre-Requisites & Safety](#pre-requisites--safety)).
 * **Attributes go stale after manual edits.** The `data-lilypond-*` attributes reflect the paths as of the last **Apply**; edit a path by hand and they are out of date until you run the extension again.
 * **The tests need `inkex`.** `requirements-dev.txt` installs it from PyPI, so no Inkscape install is needed; without it, the tests that run the extension skip. See [Testing](#testing).
@@ -125,26 +124,108 @@ Stem rectangles (the named stems, `stem-up`, `stem-down`, and the minim pair) ar
 
 **Units:** every exported coordinate, and every `data-lilypond-*` value, is in semitones (1 semitone = 1.0), not staff spaces. A consumer converts semitones to staff spaces by dividing by its staff's semitones per staff space, as the Configurator does from 1.0.1. On a staff with 2 semitones per staff space, for example, use X and Y scales of 0.5 in `make-path-stencil` and halve the stem attachment points.
 
-## SVG Contract
+## From the command line
 
-Stem attachment points travel as `<rect>` placemarkers, read by ID; no `data-stem-*` attributes are written for them. A placemarker must be a `<rect>`: one drawn as a `<path>` (or any other shape) stops **Apply**, and with it the export, with a message to draw it as a rectangle.
+Both formatters, and a check of the result, also run without Inkscape, from a terminal: for a person with many files, a script, or an AI that writes the SVG. Each command takes the same settings as the dialog, with the same defaults.
 
-| Rect ID | Drawn by | Attachment point |
-|---|---|---|
-| `stem-up-side` | the tool, with *Side and middle* or *Side only* | bottom-centre of the rect |
-| `stem-down-side` | the tool, with *Side and middle* or *Side only* | top-centre of the rect |
-| `stem-up-middle` | the tool, with *Side and middle* or *Middle only* | bottom-centre of the rect |
-| `stem-down-middle` | the tool, with *Side and middle* or *Middle only* | top-centre of the rect |
-| `stem-up` | the tool, with *One unnamed pair* (the toolkit before 1.2.0) | bottom-centre of the rect |
-| `stem-down` | the tool, with *One unnamed pair* (the toolkit before 1.2.0) | top-centre of the rect |
-| `stem-minim-up` | you (optional, with `stem-minim-down`, unnamed pair only) | bottom-centre of the rect |
-| `stem-minim-down` | you (optional, with `stem-minim-up`, unnamed pair only) | top-centre of the rect |
+### Install
 
-A file holds named stems or the unnamed pair, never both, and each named pair whole or not at all. **Apply** stops, changing nothing, and names the rect and the fix when a named pair has one rect and its place is not to be placed; when the file has `stem-up` or `stem-down`, a named place is chosen and **This file's stem-up and stem-down are** is *Stop and ask*; when the file has named stems and *One unnamed pair* is chosen; and when the file has the minim pair and its stems are, or are about to be, named.
+You need Python 3 and the `inkex` library. From the root of this repository, install what the tests use, `inkex` among it:
 
-Points are in SVG units (1 semitone = 100, Y down). The `.ly` export writes each as a `-<rect id>` define, scaled `/100` with Y inverted.
+```bash
+python -m pip install -r requirements-dev.txt
+```
 
-The output never has a transform on a path, a stem rect, or any group or layer above one. **Apply** bakes every transform (a rotated or flipped group, a translated layer, a flipped rect) into the coordinates, so a consumer reads `d`, `x`, `y`, `width` and `height` as they are. A transformed stem rect becomes its axis-aligned bounding box.
+Or install `inkex` alone, at the version `requirements-dev.txt` pins:
+
+```bash
+python -m pip install inkex==1.4.1
+```
+
+Run every command below from the root of the repository. Each one runs on a drawing in [`examples/`](examples/README.md).
+
+### The Notehead Formatter
+
+```bash
+python music_glyph_toolkit.py --active_tab=tab_notehead --nh_semitones=2.0 --stem_places=both --output=solid-notehead-formatted.svg examples/solid-notehead.svg
+```
+
+The file to format comes last, and `--output` names the file to write. Without `--output`, the result goes to standard output. When the file is already formatted and Apply would change nothing, nothing is written and no `--output` file is made: the file you gave is already the result.
+
+A stemless notehead, such as a semibreve, with **Stem placemarkers** unticked:
+
+```bash
+python music_glyph_toolkit.py --active_tab=tab_notehead --nh_semitones=2.0 --stem_placemarkers=false --output=stemless-notehead-formatted.svg examples/stemless-notehead.svg
+```
+
+*One unnamed pair (stem-up, stem-down)*, as the toolkit wrote before 1.2.0, and then the same file given named stems, its `stem-up` and `stem-down` taken as middle stems:
+
+```bash
+python music_glyph_toolkit.py --active_tab=tab_notehead --nh_semitones=2.0 --stem_places=unnamed --output=hollow-notehead-unnamed.svg examples/hollow-notehead.svg
+python music_glyph_toolkit.py --active_tab=tab_notehead --nh_semitones=2.0 --stem_places=both --unnamed_pair=middle --output=hollow-notehead-named.svg hollow-notehead-unnamed.svg
+```
+
+Also export to LilyPond, to a `.ly` file you name:
+
+```bash
+python music_glyph_toolkit.py --active_tab=tab_notehead --nh_semitones=2.0 --export_lilypond=true --lilypond_path=solid-notehead.ly --output=solid-notehead-exported.svg examples/solid-notehead.svg
+```
+
+### The General Glyph Formatter
+
+```bash
+python music_glyph_toolkit.py --active_tab=tab_glyph --glyph_semitones=8.0 --output=clef-formatted.svg examples/clef.svg
+```
+
+### The arguments
+
+`python music_glyph_toolkit.py --help` lists them all. Booleans take `true` or `false`.
+
+| Argument | Dialog control | Values | Default |
+|---|---|---|---|
+| `--active_tab` | which menu entry | `tab_notehead` (Notehead Formatter) or `tab_glyph` (General Glyph Formatter) | `tab_notehead` |
+| `--nh_semitones` | Notehead Height (Semitones) | 0.5 to 20 | `2.0` |
+| `--stem_placemarkers` | Stem placemarkers | `true`, or `false` for a stemless notehead | `true` |
+| `--stem_places` | Stems to place | `both` (Side and middle), `side`, `middle`, or `unnamed` (One unnamed pair) | `both` |
+| `--unnamed_pair` | This file's stem-up and stem-down are | `ask` (Stop and ask), `side` or `middle` | `ask` |
+| `--color_stem_up` | Stem-Up Color (Hex) | a hex colour | `#FF00FF` |
+| `--color_stem_down` | Stem-Down Color (Hex) | a hex colour | `#00FFFF` |
+| `--glyph_semitones` | Target Height (Semitones), General Glyph Formatter | 0.5 to 50 | `4.0` |
+| `--round_decimals` | Coordinate Decimal Places | 0 to 6 | `3` |
+| `--show_guidelines` | Show semitone guidelines | `true` or `false` | `true` |
+| `--include_lilypond_data` | Include LilyPond path data | `true` or `false` | `true` |
+| `--export_lilypond` | Also export to LilyPond (.ly) | `true` or `false` | `false` |
+| `--lilypond_path` | LilyPond file | the `.ly` file to write; blank is `<document name>.ly` on your Desktop | blank |
+| `--output` | — | the SVG file to write; without it, standard output | standard output |
+
+`--id` and `--selected-nodes` are Inkscape's own, and the toolkit ignores them. The notehead's settings do nothing with `--active_tab=tab_glyph`, and `--glyph_semitones` does nothing with `tab_notehead`.
+
+When Apply would stop in Inkscape, the command writes no file, prints the same message to standard error, and exits with a code other than 0. A message that Inkscape shows after a successful Apply, such as the file a `.ly` was saved to, is printed to standard error too.
+
+### Check a file
+
+```bash
+python music_glyph_toolkit.py --check examples/clef-formatted.svg
+```
+
+The check reads the file and writes nothing. It exits with 0 when the file keeps [format 1](docs/glyph-svg-format.md). Otherwise it exits with 1 and prints one line for each fault, naming the element, the rule and the fix. A drawing that has never been formatted has several, for example:
+
+```
+notehead: rule 4: has path data that is not only absolute M, L, C and Z. Apply the formatter again, which rewrites every path that way.
+layer1: rule 5: has a transform. Apply the formatter again, which bakes it into the coordinates.
+```
+
+## The SVG Format
+
+The files the toolkit writes are in **format 1**, which [`docs/glyph-svg-format.md`](docs/glyph-svg-format.md) sets out as numbered rules, each with what the Configurator's importer does with it. In short:
+
+* **Units:** 1 semitone = 100 SVG units, Y down, the glyph centred on (0, 0). The root's `width`, `height` and `viewBox` fit the notehead, or the glyph, exactly, and `<view id="full-view">` holds the stems as well.
+* **Shapes:** every shape is a `<path>` of absolute `M`, `L`, `C` and `Z` commands, and nothing carries a transform.
+* **The notehead:** a notehead file has one path `notehead`, at most one path `hollow`, and the height in semitones in `data-semitone-height`. A glyph file has that attribute on every path.
+* **Stems:** each stem is a `<rect>`, read by its id: `stem-up-side`, `stem-down-side`, `stem-up-middle` and `stem-down-middle`, or the unnamed pair `stem-up` and `stem-down`, with the optional `stem-minim-up` and `stem-minim-down` beside it. An up stem attaches at its rect's bottom-centre and a down stem at its top-centre. Each pair is whole or absent, and named and unnamed stems are never in one file.
+* **LilyPond data:** with **Include LilyPond path data**, each path carries its LilyPond Scheme path: `data-lilypond-notehead`, `data-lilypond-hollow` or `data-lilypond-glyph`.
+
+`python music_glyph_toolkit.py --check <file.svg>` says whether a file keeps those rules, and changes nothing.
 
 ## Guidelines
 
@@ -161,78 +242,6 @@ Lines are labeled using the convention `semitone i`, `semitone i + 1`, `semitone
 | semitone i − N | +N×100 | `guideline-semi-iminusN` |
 
 The guidelines layer can be toggled on/off via the **Show semitone guidelines** checkbox in the extension UI, or by toggling layer visibility in Inkscape's Layers panel.
-
-## LilyPond Path Data Attributes
-
-When the **Include LilyPond path data** checkbox is enabled (the default), the extension embeds pre-baked LilyPond Scheme path strings as `data-` attributes on SVG elements on every **Apply**. This allows consuming applications (like the Chromatic Configurator) to import shapes without performing any path conversion.
-
-### Attributes
-
-| Attribute | Element | Formatter | Description |
-|-----------|---------|-----------|-------------|
-| `data-lilypond-notehead` | `#notehead` | Notehead | LilyPond path for the main notehead shape |
-| `data-lilypond-hollow` | `#hollow` | Notehead | LilyPond path for the hollow cutout (if present) |
-| `data-lilypond-glyph` | Each path | General Glyph | LilyPond path for each glyph path element |
-
-### Format
-
-Each attribute value is a complete LilyPond path string in wrapped Scheme list format:
-
-```scheme
-'(
-    (moveto 0.8 0.0)
-    (curveto 0.8 -0.56 0.44 -1.0 0.0 -1.0)
-    (curveto -0.44 -1.0 -0.8 -0.56 -0.8 0.0)
-    (curveto -0.8 0.56 -0.44 1.0 0.0 1.0)
-    (curveto 0.44 1.0 0.8 0.56 0.8 0.0)
-    (closepath))
-```
-
-Coordinates are in semitone units (÷100 from SVG units: 1 semitone = 1.0) with Y-axis inverted (SVG Y-down → LilyPond Y-up). This is the same transformation applied by the `format_scheme` function and the LilyPond export.
-
-### When They're Generated
-
-The attributes are set on every **Apply**, after MCLZ path normalization. This ensures the embedded LilyPond data always reflects the final normalized path.
-
-If you manually edit paths in Inkscape after running the extension, the `data-lilypond-*` attributes will be stale until you re-run the extension. This matches the workflow: Apply, adjust, then Apply again, with the export ticked when you want the `.ly`.
-
-### Disabling
-
-Uncheck **Include LilyPond path data** in the extension settings to suppress these attributes. This also removes any stale attributes from previous runs. Users who don't use the Configurator or other consuming applications may prefer this to keep their SVG output cleaner.
-
-### Usage by Consuming Applications
-
-A consuming application can read the attribute value and emit it directly into a LilyPond `#(define ...)` block:
-
-```javascript
-const noteheadElem = svgDoc.querySelector('#notehead');
-const lilypondPath = noteheadElem.getAttribute('data-lilypond-notehead');
-// lilypondPath is ready to embed: #(define my-path <value>)
-```
-
-When the attribute is absent (checkbox was unchecked, or SVG predates this feature), the application should fall back to converting the SVG `d` attribute manually.
-
-## Viewport
-
-The SVG root element's `width`, `height`, and `viewBox` are set to exactly match the target notehead/glyph dimensions with no margin. The viewBox is centered at the origin:
-
-```
-width  = tnh × (notehead_width / notehead_height)
-height = tnh
-viewBox = "-width/2 -height/2 width height"
-```
-
-This tight fit simplifies scaling and positioning in consuming applications (e.g., JavaScript renderers).
-
-### Full View
-
-A `<view>` element with `id="full-view"` is also added to the SVG. Its `viewBox` encompasses all objects including stems, so a consuming program can optionally display the complete glyph with stems by referencing the SVG with `#full-view`:
-
-```html
-<img src="notehead.svg#full-view" />
-```
-
-In glyph mode (no stems), the full view matches the main viewBox.
 
 ## Architecture
 
