@@ -1,10 +1,23 @@
 # Music Glyph Toolkit for Inkscape
 
-A professional Inkscape extension designed to bridge the gap between visual vector editing and code-based music typesetting (like LilyPond or custom web rendering apps). 
+An Inkscape extension that turns a drawn notehead, clef, rest or accidental into an SVG file a music program can use. It centres the drawing, scales it to a height in semitones (1 semitone = 100 units), rewrites every path as absolute `M`, `L`, `C` and `Z` commands, marks where the stems attach, and can write the same shapes as LilyPond code.
 
-This toolkit standardizes musical assets by applying strict mathematical coordinate translations, proportional semitone-based scaling, absolute path conversion, and direct code generation.
+**Two ways to use it:**
 
-**Status:** 1.2.0 — complete for its scope. The SVGs it produces are made for the [Chromatic Notation Configurator](https://github.com/darndestdabbler/chromatic-notation-configurator), which imports them as noteheads and glyphs.
+* **In Inkscape,** by a person: draw the shape and click **Apply** in the extension's dialog. Start with the [tutorial](docs/tutorial.md), your first notehead from an empty document.
+* **From the command line,** by a person with many files, a script, or an AI that writes the SVG as text: the same formatters, and a check that says whether a file is right, with no Inkscape open. See [Using the toolkit with an AI](docs/using-with-ai.md) and [From the command line](#from-the-command-line).
+
+**Its three companions,** each in its own repository:
+
+| Tool | What it does with this one's files |
+|---|---|
+| [Chromatic Notation Configurator](https://github.com/darndestdabbler/chromatic-notation-configurator) | designs a notation in the browser, and imports these files as its noteheads and clefs |
+| [LilyPond Chromatic Notation Base](https://github.com/darndestdabbler/lilypond-chromatic-notation-base) | the engine: engraves scores in the notation the Configurator exports, with these shapes |
+| [Chromatic Notation Trainer](https://github.com/darndestdabbler/chromatic-notation-trainer) | drills a student in a notation the Configurator made |
+
+[The guide to the four tools](https://notationtrainer.darndestdabbler.org/guide/), on the Trainer's site, says how they fit together.
+
+**Status:** 1.2.0 — complete for its scope. The files it writes keep [format 1](docs/glyph-svg-format.md).
 
 ## Known limitations
 
@@ -31,16 +44,14 @@ The extension is three files: `music_glyph_toolkit_notehead.inx`, `music_glyph_t
 
 ### Install
 
-1. **Get the three files.**
-   * **From 1.1.0 on:** download the release zip (`inkscape-music-glyph-toolkit-<version>.zip`) from the [Releases page](https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/releases) and unzip it. The three files are at the top of the zip.
-   * **Until 1.1.0 is on the Releases page,** the page has no zip. Download the three files from the root of this repository instead, which always works.
+1. **Get the three files.** Download the release zip (`inkscape-music-glyph-toolkit-<version>.zip`) from the [Releases page](https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/releases) and unzip it. The three files are at the top of the zip. Or download them from the root of this repository.
 2. **Find your user extensions folder.** In Inkscape, open **Edit → Preferences → System**. The **User extensions** line shows the folder, and its **Open** button opens it. That setting is the authority on every platform. Usually it is:
    * **Windows:** `%APPDATA%\inkscape\extensions`. Type `%APPDATA%\inkscape` into the File Explorer address bar and press Enter. If there is no `extensions` folder inside, create one with that name. Inkscape from the **Microsoft Store** keeps its folder somewhere else, so use the folder that Preferences shows.
    * **macOS (Inkscape 1.x):** `~/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions/`. In Finder, use **Go → Go to Folder…** and paste that path.
    * **Linux:** `~/.config/inkscape/extensions/`. A Flatpak or Snap Inkscape keeps its folder elsewhere, so use the folder that Preferences shows.
 3. **Copy all three files** into that folder, directly inside it rather than in a subfolder.
 4. **Restart Inkscape.** It reads extensions only when it starts, so close every Inkscape window and open it again.
-5. **Check that it loaded.** Open **Extensions → Music Typography**. It has two entries, **Notehead Formatter…** and **General Glyph Formatter…**. The first line of each dialog shows the version you installed, for example `Music Glyph Toolkit 1.1.0`.
+5. **Check that it loaded.** Open **Extensions → Music Typography**. It has two entries, **Notehead Formatter…** and **General Glyph Formatter…**. The first line of each dialog shows the version you installed, for example `Music Glyph Toolkit 1.2.0`.
 
 ### Update
 
@@ -75,7 +86,7 @@ Each formatter is its own entry under **Extensions → Music Typography**, and e
 4. Open **Extensions → Music Typography → Notehead Formatter…**, enter the desired height in semitones, choose **Stems to place**, and click **Apply**:
    * *Side and middle* (the default) generates `stem-up-side`, `stem-down-side`, `stem-up-middle` and `stem-down-middle`.
    * *Side only* and *Middle only* generate that place's pair. A whole pair of the other place that the file already has is left alone.
-   * *One unnamed pair (stem-up, stem-down)* generates `stem-up` and `stem-down` at the side, as the toolkit did before 1.2.0. Until the Configurator 1.5.0 is released, this is the file every Configurator reads.
+   * *One unnamed pair (stem-up, stem-down)* generates `stem-up` and `stem-down` at the side, as the toolkit did before 1.2.0. The Configurator reads the named stems from its 1.5.0 on; choose this for an older Configurator, which reads `stem-up` and `stem-down` only.
 5. The tool generates only the stems the file lacks. You can reposition them in Inkscape before exporting. Applying again keeps them where you put them, and moves and scales them with the notehead when it is recentred or given a new height. Delete one to have it regenerated at the computed position. If a stem named for the side sits nearer the centre line than the edge, or one named for the middle sits nearer an edge, Apply says so in a message and formats the canvas all the same.
 6. **A file from before 1.2.0** has `stem-up` and `stem-down`. With a named place chosen, Apply stops and asks what they are: set **This file's stem-up and stem-down are** to *Side stems* or *Middle stems*, and Apply gives them that place's names, each rect where it is, then generates the other pair. A file whose stems you dragged to the middle by hand, for example, takes *Middle stems*: it keeps its middle pair and gains a side pair.
 7. Optionally, if minims attach their stems elsewhere, choose *One unnamed pair*, then draw a second pair of rectangles after the first Apply and set their IDs to `stem-minim-up` and `stem-minim-down`. The minim pair goes with the unnamed pair only. Draw both or neither: with only one, the tool stops and names the missing one. Later runs keep them where you drew them, move and scale them with the notehead, and include them in the guidelines and full-view bounds. The export adds `-stem-minim-up` / `-stem-minim-down` defines.

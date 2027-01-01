@@ -32,7 +32,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 18 | Release 1.2.0 (release: 1.2.0) | yes | 2026-12-23 |
 | 19 | The command line, a check, the format's page and examples | no | 2027-01-01 |
 | 20 | Settle what session 19 left to a person | no | 2027-01-01 |
-| 21 | A first notehead, and the guide for an AI | — | not declared |
+| 21 | A first notehead, and the guide for an AI | no | 2027-01-01 |
 | 22 | Contributing, CI, and version 1.3.0 | — | not declared |
 | 23 | Release 1.3.0 (release: 1.3.0) | — | not declared |
 
@@ -168,3 +168,9 @@ Give the toolkit a command line that is written down and held by tests, a check 
 **Releasable: no.**
 
 Settle session 19's card by meeting the reviewer's concern: rule 6 of check_glyph_svg in music_glyph_toolkit.py counts the elements with the id 'notehead' or 'hollow' over the whole document (root.iter(), <defs> and the guidelines layer included) rather than only the drawn elements, and reports every such element other than the drawn notehead and hollow it reads, so --check exits 1 for a file whose <defs> holds a second #notehead or #hollow. A unit test in test_music_glyph_toolkit.py puts a second path with each id inside <defs> of a formatted file and expects the rule 6 line, and docs/glyph-svg-format.md says that rule 6's one-id count covers the whole file, <defs> and the guidelines layer included.
+
+### Session 21 — A first notehead, and the guide for an AI
+
+**Releasable: no.**
+
+Session 21 writes the documents that take a person from an empty Inkscape canvas to a file the Configurator imports, and an AI from a prompt to a checked file, with no change to the toolkit's code. A small script, tools/tutorial_pictures.py, makes the tutorial's before-and-after pictures of the shapes as SVG files under docs/images/tutorial/ from the drawings and formatted files in examples/ (the formatted ones shown at their full-view, so the stems show), and its test, tools/test_tutorial_pictures.py, run as its own suite in dabbler.yaml, holds them current. docs/tutorial.md walks a first solid notehead from an empty document to a formatted file imported into the Configurator, then a hollow one, then a clef; docs/images/ has no operator screenshots of the dialog, so the tutorial goes without them and the report says so, and none is drawn in their place. Three prompts for an AI are run in the session by the loop the guide teaches (write the shapes as paths, format with the command, check, read the faults, correct), and each drawing and formatted file is kept in examples/ with its command in examples/README.md, where the existing examples test makes each again. docs/using-with-ai.md says what to give the AI by its GitHub address, the loop, what the AI cannot do (see the result), the three prompts, and where the file goes next, the Configurator's own AI guide. The README loses the stale 1.1.0 Releases sentence, says the named stems are read by the Configurator from 1.5.0 (its live version 1.6.0, checked against its changelog), and opens with what the tool is, its two ways of use, its three companions and the Trainer's page that joins the four. A test in test_integration.py holds every link and picture of the README, the tutorial, the format's page and the AI guide to a file and heading in the repository, and runs every command they give.

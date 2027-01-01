@@ -1,6 +1,8 @@
 # The examples are compared byte for byte with what the formatter writes
 # (LF line endings), so no checkout may convert them.
 examples/*.svg        -text
+# So are the tutorial's pictures, with what tools/tutorial_pictures.py makes.
+docs/images/tutorial/*.svg -text
 
 # Left out of `git archive`, and so out of the release zip: the zip holds
 # what a user installs or reads, not the tooling that builds it.

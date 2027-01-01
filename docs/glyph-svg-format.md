@@ -13,7 +13,7 @@ and no XML schema either. The toolkit checks a file itself, without changing
 it:
 
 ```bash
-python music_glyph_toolkit.py --check notehead.svg
+python music_glyph_toolkit.py --check examples/solid-notehead-formatted.svg
 ```
 
 The check writes nothing. It exits with 0 when the file keeps every rule

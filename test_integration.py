@@ -566,9 +566,11 @@ def read_text(path):
 
 
 def readme_commands(markdown):
-    """Every toolkit command in Markdown text's bash blocks, split as a shell would."""
-    blocks = re.findall(r"```bash\n(.*?)```", markdown, re.DOTALL)
-    return [shlex.split(line) for block in blocks for line in block.splitlines()
+    """Every toolkit command in Markdown text's bash blocks, indented (in a
+    list) or not, split as a shell would."""
+    blocks = re.findall(r"^[ \t]*```bash\n(.*?)^[ \t]*```", markdown, re.DOTALL | re.MULTILINE)
+    lines = [line.strip() for block in blocks for line in block.splitlines()]
+    return [shlex.split(line) for line in lines
             if line.startswith("python music_glyph_toolkit.py ")]
 
 
@@ -577,6 +579,30 @@ def run_command(argv, **replace):
     interpreter and any argument in replace; return the finished process."""
     argv = [sys.executable] + [replace.get(a, a) for a in argv[1:]]
     return subprocess.run(argv, cwd=TEST_DIR, capture_output=True, timeout=120)
+
+
+def run_commands(commands, tmp_path):
+    """Run commands in order, as run_command does, each file one writes
+    (--output, --lilypond_path) going to tmp_path, where a later command
+    reads it. Each must exit with 0, and every SVG written keep format 1.
+    Return {the name as written: where it went}."""
+    written = {}
+    for argv in commands:
+        replace = {}
+        for arg in argv[1:]:
+            name, _, value = arg.partition("=")
+            if name in ("--output", "--lilypond_path"):
+                written[value] = tmp_path / value
+                replace[arg] = f"{name}={written[value]}"
+            elif arg in written:
+                replace[arg] = str(written[arg])
+        done = run_command(argv, **replace)
+        assert done.returncode == 0, (argv, done.stderr.decode(errors="replace"))
+        for value in written:
+            assert written[value].is_file(), value
+            if value.endswith(".svg"):
+                assert check_file(written[value]) == [], value
+    return written
 
 
 EXAMPLE_COMMANDS = [c for c in readme_commands(read_text(os.path.join(EXAMPLES, "README.md")))
@@ -593,7 +619,7 @@ class TestExamples:
                          if a.startswith("--output="))
         assert outputs == sorted(f"examples/{n}" for n in os.listdir(EXAMPLES)
                                  if n.endswith("-formatted.svg"))
-        assert len(outputs) == 4
+        assert len(outputs) == 7
 
     @pytest.mark.parametrize("argv", EXAMPLE_COMMANDS, ids=lambda c: c[-1])
     def test_command_makes_the_example_again(self, argv, tmp_path):
@@ -625,22 +651,7 @@ class TestReadmeCommandLine:
                 "--lilypond_path", "--check"} <= args
 
     def test_every_command_runs(self, tmp_path):
-        written = {}
-        for argv in README_COMMANDS:
-            replace = {}
-            for arg in argv[1:]:
-                name, _, value = arg.partition("=")
-                if name in ("--output", "--lilypond_path"):
-                    written[value] = tmp_path / value
-                    replace[arg] = f"{name}={written[value]}"
-                elif arg in written:
-                    replace[arg] = str(written[arg])
-            done = run_command(argv, **replace)
-            assert done.returncode == 0, (argv, done.stderr.decode(errors="replace"))
-            for value in written:
-                assert written[value].is_file(), value
-                if value.endswith(".svg"):
-                    assert check_file(written[value]) == [], value
+        written = run_commands(README_COMMANDS, tmp_path)
         assert sorted(written) == ["clef-formatted.svg", "hollow-notehead-named.svg",
                                    "hollow-notehead-unnamed.svg", "solid-notehead-exported.svg",
                                    "solid-notehead-formatted.svg", "solid-notehead.ly",
@@ -654,6 +665,100 @@ class TestReadmeCommandLine:
         assert done.returncode == 1
         assert len(shown) == 2
         assert set(shown) <= set(done.stdout.decode().splitlines())
+
+
+DOC_PAGES = ["README.md", "docs/tutorial.md", "docs/glyph-svg-format.md", "docs/using-with-ai.md"]
+REPO_URL = re.compile(r"https://github\.com/darndestdabbler/inkscape-music-glyph-toolkit/(?:blob|tree)/main/([^#]*)(#.*)?$")
+
+
+def _without_code_blocks(markdown):
+    """Markdown text without its fenced code blocks."""
+    return re.sub(r"^[ \t]*```.*?^[ \t]*```", "", markdown, flags=re.DOTALL | re.MULTILINE)
+
+
+def _prose(markdown):
+    """Markdown text without its fenced code blocks and inline code."""
+    return re.sub(r"`[^`\n]*`", "", _without_code_blocks(markdown))
+
+
+def heading_anchors(markdown):
+    """The anchors GitHub gives the headings of Markdown text."""
+    anchors, seen = set(), {}
+    for heading in re.findall(r"^#{1,6} +(.*?)[ #]*$", _without_code_blocks(markdown), re.MULTILINE):
+        slug = re.sub(r"[^\w\- ]", "", heading.replace("`", "").lower()).replace(" ", "-")
+        n = seen.get(slug, 0)
+        seen[slug] = n + 1
+        anchors.add(slug if n == 0 else f"{slug}-{n}")
+    return anchors
+
+
+def page_links(page):
+    """Every link and picture of a page outside its code, as (target, path
+    in the repository or None, anchor or None); path None is an address
+    outside the repository, which is not fetched."""
+    text = _prose(read_text(os.path.join(TEST_DIR, page)))
+    targets = re.findall(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)", text)
+    targets += re.findall(r"<(https?://[^>\s]+)>", text)
+    links = []
+    for target in targets:
+        own = REPO_URL.match(target)
+        if own:
+            path, anchor = own.group(1).rstrip("/"), (own.group(2) or "")[1:] or None
+        elif re.match(r"[a-z]+:", target):
+            links.append((target, None, None))
+            continue
+        else:
+            rel, _, anchor = target.partition("#")
+            anchor = anchor or None
+            path = os.path.relpath(os.path.normpath(os.path.join(os.path.dirname(page), rel or
+                                                                 os.path.basename(page))), ".")
+        links.append((target, path.replace(os.sep, "/"), anchor))
+    return links
+
+
+class TestDocLinks:
+    """Every link and picture in the README, the tutorial, the format's page
+    and the AI guide leads to a file in the repository, and to a heading of
+    it where the link names one. A github.com address of this repository's
+    main branch counts as its path; other addresses are not fetched."""
+
+    @pytest.mark.parametrize("page", DOC_PAGES)
+    def test_every_link_leads_to_a_file_and_heading(self, page):
+        links = page_links(page)
+        assert any(path for _, path, _ in links)
+        for target, path, anchor in links:
+            if path is None:
+                continue
+            assert os.path.exists(os.path.join(TEST_DIR, path)), (page, target)
+            if anchor:
+                assert path.endswith(".md"), (page, target)
+                assert anchor in heading_anchors(read_text(os.path.join(TEST_DIR, path))), \
+                    (page, target)
+
+    def test_the_tutorial_shows_every_picture_the_script_makes(self):
+        shown = {path for _, path, _ in page_links("docs/tutorial.md")
+                 if path and path.startswith("docs/images/")}
+        assert shown == {f"docs/images/tutorial/{n}"
+                         for n in os.listdir(os.path.join(TEST_DIR, "docs", "images", "tutorial"))}
+
+    def test_anchors_are_github_s(self):
+        assert heading_anchors("## Pre-Requisites & Safety \n### Install\n### Install\n"
+                               "### Rule 6: one `notehead`, at most one `hollow`\n") == {
+            "pre-requisites--safety", "install", "install-1",
+            "rule-6-one-notehead-at-most-one-hollow"}
+
+
+@requires_inkex
+class TestDocCommands:
+    """Every toolkit command that the README, the tutorial, the format's page
+    and the AI guide give in a bash block runs from the repository root, in
+    the page's order, each file it writes going to a temporary folder."""
+
+    @pytest.mark.parametrize("page", DOC_PAGES)
+    def test_every_command_runs(self, page, tmp_path):
+        commands = readme_commands(read_text(os.path.join(TEST_DIR, page)))
+        assert commands, page
+        run_commands(commands, tmp_path)
 
 
 def _rect_attrs(doc, sid):

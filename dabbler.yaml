@@ -48,6 +48,18 @@ testing:
       test_glob: "test_github_release.py"
       test_name: "test_{name}.py"
 
+    # The tutorial's pictures of the shapes are made from examples/ and held
+    # to them, so a changed example fails here until the script is run again.
+    - name: tutorial-pictures
+      command: python -X utf8 -m pytest -q tools/test_tutorial_pictures.py
+      expensive: true
+      whole_at_close: true
+      runs_whole: true
+      covers: [tools/tutorial_pictures.py, tools/test_tutorial_pictures.py, examples/solid-notehead.svg, examples/solid-notehead-formatted.svg, examples/hollow-notehead.svg, examples/hollow-notehead-formatted.svg, examples/clef.svg, examples/clef-formatted.svg]
+      test_roots: ["tools"]
+      test_glob: "test_tutorial_pictures.py"
+      test_name: "test_{name}.py"
+
 # Step (f) of the lifecycle: pack, then push to a feed. A session that
 # declared itself releasable publishes through this block -- argv, never a
 # shell string. The pack zips HEAD, named from version.json's version. The
