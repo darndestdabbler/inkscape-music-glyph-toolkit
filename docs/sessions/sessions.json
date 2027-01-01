@@ -360,9 +360,9 @@
     {
       "number": 19,
       "title": "The command line, a check, the format's page and examples",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2027-01-01T01:37:41.242000-05:00",
-      "completedAt": null,
+      "completedAt": "2027-01-01T02:24:02.398000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
@@ -393,7 +393,14 @@
             "test_music_glyph_toolkit.py"
           ]
         }
-      ]
+      ],
+      "outcome": {
+        "finished": true,
+        "passed": false,
+        "approved": false,
+        "committed": "68a303b1cd083619e8aef15035f75044f0130cd8",
+        "pushed": false
+      }
     },
     {
       "number": 20,
@@ -424,7 +431,7 @@
     }
   ],
   "outsideCommits": {
-    "lookedAt": "e61fff32f8d6116e633acb3e108402c231554d56",
+    "lookedAt": "68a303b1cd083619e8aef15035f75044f0130cd8",
     "commits": []
   }
 }
