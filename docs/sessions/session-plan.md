@@ -830,3 +830,37 @@ documents; a file formats as it did.
 
 **After it:** the Trainer's session 143 may name this release's
 addresses.
+
+---
+
+### Session 24: Refresh the framework's guidance
+
+**Why.** Session 22 ran `dabbler bootstrap` on a scratch clone to prove
+the paragraph for a visitor's AI survives it, and found that the
+installed framework writes a newer managed body into `AGENTS.md` than the
+one this repository holds: the step and rejection kinds, plan amendment,
+the run of record made once after review, keeping what a project is. An
+orchestrator reading the old body follows rules the router no longer
+keeps. No change to the extension; no release.
+
+1. Register.
+2. **Run `dabbler bootstrap`** at the repository root, with no options.
+   It rewrites the managed sections of `AGENTS.md` and `CLAUDE.md`,
+   reinstalls the commit guard, and commits the files it wrote as
+   *Set up Dabbler*. If the commit guard or the session refuses that
+   commit in the middle of a step, report the step blocked with what it
+   printed: the operator then runs `dabbler bootstrap` between sessions,
+   and this session closes with nothing else to do.
+3. **Check what it changed.** Only the text between the
+   `dabbler:managed` markers of `AGENTS.md` and `CLAUDE.md` differs. The
+   paragraph *If Dabbler did not start you* stays above the fence in
+   `AGENTS.md`, and its Claude Code counterpart after the fence in
+   `CLAUDE.md`, word for word. The repository is named
+   `inkscape-music-glyph-toolkit` in the heading. Any other file
+   bootstrap touched is put back.
+
+**Non-goals.** No hand edit inside the fence. No change to
+`dabbler.yaml`, the suites, the extension or the documents.
+
+**Tests.** None new: no suite covers `AGENTS.md` or `CLAUDE.md`. All
+suites, whole, as at every close, prove nothing else moved.
