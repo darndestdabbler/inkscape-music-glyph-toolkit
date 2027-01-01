@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 022 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 022 transcript</h1>
+<p class="stamp">Rendered 2027-01-01T09:42:52.340Z by dabbler-ai-router 4.3.0 at 47794c31b9e53f72045bd1c3d96a1e527660aadf.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2027-01-01T04:19:51.586-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 22: Contributing, CI, and version 1.3.0</h3>
+<p><strong>Why.</strong> Nothing tells a person how to contribute, how the maintainer would have the work done, or that the code may be cloned and taken elsewhere; no test runs on a pull request; and a visitor's AI that opens the repository reads <code>AGENTS.md</code> and takes itself for the orchestrator. No release: session 23 publishes.</p>
+<p><strong>Before it starts</strong>, the operator: turns GitHub Discussions on for the repository; gives the address the Code of Conduct names for reports; and confirms or changes the rule for outside pull requests proposed in step 2.</p>
+<ol><li>Register.</li><li>**<code>CONTRIBUTING.md</code>.** How to set up (Python, <code>pip install -r requirements-dev.txt</code>), run the three suites, and add a test. That the licence is CC0 1.0, so a contribution is given to the public domain, and that anyone may clone the code and build something else from it, with no permission asked. <strong>How the maintainer would have the work done</strong>, from the operator's consultation of 2027-01-01: the maintainer strongly prefers that a contributor work with dabbler-ai-orchestration (<code>https://github.com/darndestdabbler/dabbler-ai-orchestration</code>), or with something equivalent, which is anything that ensures three things: that all work is cross-verified by another AI agent, one that did not write it; that all work is covered by automated tests; and that all work is sufficiently documented. It is a strong preference and not a condition: a pull request made another way is still read. <code>AGENTS.md</code>, <code>dabbler.yaml</code> and <code>docs/sessions/</code> are how this repository is set up for it. The maintainer is happy to help any developer get started with dabbler-ai-orchestration, and the page says where to ask (Discussions). <strong>Proposed rule for a pull request from outside:</strong> it is opened against <code>main</code>, CI runs the suites, the maintainer reviews it and merges it between sessions, and a change too large to review in one reading is asked for in parts. Where to ask a question (Discussions) and report a fault (Issues).</li><li>**<code>CODE_OF_CONDUCT.md</code><strong>, the Contributor Covenant 2.1, with the operator's address for reports. </strong><code>SECURITY.md</code>**, short: what the extension touches, and how to report a fault privately.</li><li>**<code>.github/</code>**: issue forms for a fault (the Inkscape version, the file, what happened) and for an idea; a pull request template, which asks how the change was cross-verified, which tests cover it and what documents it; and a workflow that runs the three suites on every pull request and every push to <code>main</code>, on Python as <code>requirements-dev.txt</code> needs it.</li><li>**<code>AGENTS.md</code>, outside the managed fence**, and <code>CLAUDE.md</code>'s tail: a paragraph for an AI that was not started by Dabbler. It is not the orchestrator; to use the toolkit it reads <code>docs/using-with-ai.md</code>; to contribute it reads <code>CONTRIBUTING.md</code>, whose three things asked of the work hold for it too. The check is that <code>dabbler bootstrap</code> leaves the paragraph where it is.</li><li>**<code>CHANGELOG.md</code>** under 1.3.0: the command line documented, the check, the format's page, the examples, the tutorial, the AI guide and the community files. <code>version.json</code> and the two <code>.inx</code> files' version line say 1.3.0.</li></ol>
+<p><strong>Non-goals.</strong> No change to the extension's behaviour. No release automation beyond what session 15 built.</p>
+<p><strong>Tests.</strong> The workflow's commands are the suites' own, compared by a test with <code>dabbler.yaml</code>. The dialog's version line equals <code>version.json</code>. All three suites, whole, as before a release.</p>
+<h2>Work Plan</h2>
+<p>Add the community files the repository lacks and set the version to 1.3.0, without changing the extension's behaviour. CONTRIBUTING.md says how to set up, run the suites and add a test; that the code is CC0 1.0, so a contribution goes to the public domain and anyone may clone and build on it without asking; that the maintainer strongly prefers, but does not require, work done with dabbler-ai-orchestration or an equivalent that ensures cross-verification by another AI agent, automated test coverage and sufficient documentation, with help offered in Discussions; the confirmed rule for an outside pull request; and where to ask (Discussions) and report (Issues). CODE_OF_CONDUCT.md is the Contributor Covenant 2.1 naming darndestdabbler@gmail.com for reports, and SECURITY.md says what the extension touches and how to report privately. .github/ gets issue forms for a fault and an idea, a pull request template asking how the change was cross-verified, tested and documented, and a workflow running every suite in dabbler.yaml on each pull request and push to main, held to dabbler.yaml by a test. AGENTS.md (outside the managed fence) and CLAUDE.md's tail get a paragraph for an AI not started by Dabbler, which bootstrap must leave in place. CHANGELOG.md records 1.3.0, and version.json and both .inx labels say 1.3.0.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/commit/42da3651acc466d4eb079fdd0ac82dadff73c617"><code>42da3651acc466d4eb079fdd0ac82dadff73c617</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Contributing</td><td><p>Write CONTRIBUTING.md: setup (Python, pip install -r requirements-dev.txt), running the suites dabbler.yaml names and adding a test named after the file it tests; the CC0 1.0 licence, so a contribution is given to the public domain and anyone may clone the code and build something else from it without asking; the maintainer's strong preference (not a condition) for dabbler-ai-orchestration (https://github.com/darndestdabbler/dabbler-ai-orchestration) or an equivalent that ensures all work is cross-verified by another AI agent that did not write it, covered by automated tests, and sufficiently documented, with AGENTS.md, dabbler.yaml and docs/sessions/ as this repository's setup for it and an offer of help getting started in Discussions; the rule for an outside pull request (against main, CI runs the suites, the maintainer reviews and merges between sessions, a change too large for one reading is asked for in parts); questions to Discussions, faults to Issues. Link it from README.md.</p></td><td><span class="mono">CONTRIBUTING.md</span><br><span class="mono">README.md</span></td><td>done</td></tr>
+<tr><td>Conduct and security</td><td><p>Write CODE_OF_CONDUCT.md as the Contributor Covenant 2.1, naming darndestdabbler@gmail.com for reports, and a short SECURITY.md: what the extension touches (the open SVG document in Inkscape, the .ly file it is asked to write, nothing on the network) and how to report a fault privately (GitHub's private vulnerability report, or the same address).</p></td><td><span class="mono">CODE_OF_CONDUCT.md</span><br><span class="mono">SECURITY.md</span></td><td>done</td></tr>
+<tr><td>Github templates</td><td><p>Add .github/ISSUE_TEMPLATE/ with a fault form (Inkscape version, the file, what was expected and what happened), an idea form, and a config.yml linking questions to Discussions; and .github/pull_request_template.md asking how the change was cross-verified, which tests cover it and what documents it.</p></td><td><span class="mono">.github/ISSUE_TEMPLATE/config.yml</span><br><span class="mono">.github/ISSUE_TEMPLATE/fault.yml</span><br><span class="mono">.github/ISSUE_TEMPLATE/idea.yml</span><br><span class="mono">.github/pull_request_template.md</span></td><td>done</td></tr>
+<tr><td>Ci workflow</td><td><p>Add .github/workflows/tests.yml, running on every pull request and push to main on a Python that inkex==1.4.1 installs on: install requirements-dev.txt, then run each suite's command from dabbler.yaml exactly. Add tools/test_ci_workflow.py, which reads the suite commands from dabbler.yaml and the run commands from the workflow without a new dependency and asserts they are the same list, and a suite for it in dabbler.yaml (so the workflow runs it too).</p></td><td><span class="mono">.github/workflows/tests.yml</span><br><span class="mono">CONTRIBUTING.md</span><br><span class="mono">dabbler.yaml</span><br><span class="mono">tools/test_ci_workflow.py</span></td><td>done</td></tr>
+<tr><td>Agents paragraph</td><td><p>Add a paragraph to AGENTS.md outside the managed fence, and the same sense to CLAUDE.md's engine tail, for an AI that was not started by Dabbler: it is not the orchestrator; to use the toolkit it reads docs/using-with-ai.md; to contribute it reads CONTRIBUTING.md, whose three things asked of the work hold for it too. Run dabbler bootstrap and confirm the paragraph is left where it is; revert anything else bootstrap changes that this session does not ask for.</p></td><td><span class="mono">AGENTS.md</span><br><span class="mono">CLAUDE.md</span></td><td>done</td></tr>
+<tr><td>Version 1 3 0</td><td><p>Add a 1.3.0 section to CHANGELOG.md recording what has landed since 1.2.0: the command line documented, the check, the format's page, the examples, the tutorial, the AI guide and the community files (reading the git log and the docs for what each is). Set version.json and both .inx dialog labels to 1.3.0, and run the existing dialog-version test.</p></td><td><span class="mono">CHANGELOG.md</span><br><span class="mono">README.md</span><br><span class="mono">music_glyph_toolkit_glyph.inx</span><br><span class="mono">music_glyph_toolkit_notehead.inx</span><br><span class="mono">version.json</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[09:19:51]</span> <span class="muted">run-started</span> session=022 mode=pull model=claude-opus-5-5 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[09:19:55]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[09:28:34]</span> <span class="muted">run-resumed</span> session=022 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[09:28:34]</span> <span class="muted">answer-taken</span> seq=1 steps=6</div>
+<div class="line"><span class="at">[09:28:34]</span> <span class="muted">plan-accepted</span> steps=[&quot;contributing&quot;,&quot;conduct-and-security&quot;,&quot;github-templates&quot;,&quot;ci-workflow&quot;,&quot;agents-paragraph&quot;,&quot;version-1-3-0&quot;]</div>
+<div class="line"><span class="at">[09:29:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[09:29:39]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=contributing</div>
+<div class="line"><span class="at">[09:33:06]</span> <span class="muted">run-resumed</span> session=022 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:33:06]</span> <span class="muted">answer-taken</span> seq=2 step=contributing status=done notes=CONTRIBUTING.md written (setup, suites, tests, CC0, maintainer's preference, PR rule, where to ask); linked from README</div>
+<div class="line"><span class="at">[09:33:35]</span> <span class="muted">report-accepted</span> seq=2 step=contributing files=[&quot;CONTRIBUTING.md&quot;,&quot;README.md&quot;] notes=CONTRIBUTING.md written (setup, suites, tests, CC0, maintainer's preference, PR rule, where to ask); linked from README</div>
+<div class="line"><span class="at">[09:33:35]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=conduct-and-security</div>
+<div class="line"><span class="at">[09:35:35]</span> <span class="muted">run-resumed</span> session=022 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:35:35]</span> <span class="muted">answer-taken</span> seq=3 step=conduct-and-security status=done notes=CODE_OF_CONDUCT.md (Contributor Covenant 2.1, reports to darndestdabbler@gmail.com) and SECURITY.md written</div>
+<div class="line"><span class="at">[09:36:02]</span> <span class="muted">report-accepted</span> seq=3 step=conduct-and-security files=[&quot;CODE_OF_CONDUCT.md&quot;,&quot;SECURITY.md&quot;] notes=CODE_OF_CONDUCT.md (Contributor Covenant 2.1, reports to darndestdabbler@gmail.com) and SECURITY.md written</div>
+<div class="line"><span class="at">[09:36:02]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=github-templates</div>
+<div class="line"><span class="at">[09:37:21]</span> <span class="muted">run-resumed</span> session=022 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:37:21]</span> <span class="muted">answer-taken</span> seq=4 step=github-templates status=done notes=Fault and idea issue forms, config.yml to Discussions and security policy, PR template asking cross-verification, tests, documentation</div>
+<div class="line"><span class="at">[09:37:22]</span> <span class="muted">report-accepted</span> seq=4 step=github-templates files=[&quot;.github/ISSUE_TEMPLATE/config.yml&quot;,&quot;.github/ISSUE_TEMPLATE/fault.yml&quot;,&quot;.github/ISSUE_TEMPLATE/idea.yml&quot;,&quot;.github/pull_request_template.md&quot;] notes=Fault and idea issue forms, config.yml to Discussions and security policy, PR template asking cross-verification, tests, documentation</div>
+<div class="line"><span class="at">[09:37:22]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=ci-workflow</div>
+<div class="line"><span class="at">[09:38:09]</span> <span class="muted">run-resumed</span> session=022 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:38:09]</span> <span class="muted">answer-taken</span> seq=5 step=ci-workflow status=done notes=tests.yml runs every dabbler.yaml suite on windows-latest/Python 3.11 (inkex needs PyGObject elsewhere); tools/test_ci_workflow.py holds it to dabbler.yaml; ci-workflow suite added</div>
+<div class="line"><span class="at">[09:38:09]</span> <span class="muted">report-accepted</span> seq=5 step=ci-workflow files=[&quot;.github/workflows/tests.yml&quot;,&quot;CONTRIBUTING.md&quot;,&quot;dabbler.yaml&quot;,&quot;tools/test_ci_workflow.py&quot;] notes=tests.yml runs every dabbler.yaml suite on windows-latest/Python 3.11 (inkex needs PyGObject elsewhere); tools/test_ci_workflow.py holds it to dabbler.yaml; ci-workflow suite added</div>
+<div class="line"><span class="at">[09:38:09]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=agents-paragraph</div>
+<div class="line"><span class="at">[09:38:49]</span> <span class="muted">run-resumed</span> session=022 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:38:49]</span> <span class="muted">answer-taken</span> seq=6 step=agents-paragraph status=done notes=Paragraph for an AI not started by Dabbler above AGENTS.md's fence and after CLAUDE.md's; dabbler bootstrap, run in a scratch clone because it commits, left both in place and changed only the managed body</div>
+<div class="line"><span class="at">[09:38:50]</span> <span class="muted">report-accepted</span> seq=6 step=agents-paragraph files=[&quot;AGENTS.md&quot;,&quot;CLAUDE.md&quot;] notes=Paragraph for an AI not started by Dabbler above AGENTS.md's fence and after CLAUDE.md's; dabbler bootstrap, run in a scratch clone because it commits, left both in place and changed only the managed body</div>
+<div class="line"><span class="at">[09:38:50]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=version-1-3-0</div>
+<div class="line"><span class="at">[09:39:38]</span> <span class="muted">run-resumed</span> session=022 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:39:38]</span> <span class="muted">answer-taken</span> seq=7 step=version-1-3-0 status=done notes=CHANGELOG 1.3.0 section (command line, check, format page, examples, tutorial, AI guide, community files); version.json, both .inx labels and README status say 1.3.0</div>
+<div class="line"><span class="at">[09:39:39]</span> <span class="muted">report-accepted</span> seq=7 step=version-1-3-0 files=[&quot;CHANGELOG.md&quot;,&quot;README.md&quot;,&quot;music_glyph_toolkit_glyph.inx&quot;,&quot;music_glyph_toolkit_notehead.inx&quot;,&quot;version.json&quot;] notes=CHANGELOG 1.3.0 section (command line, check, format page, examples, tutorial, AI guide, community files); version.json, both .inx labels and README status say 1.3.0</div>
+<div class="line"><span class="at">[09:39:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[09:39:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[09:39:39]</span> <span class="muted">job-started</span> name=verification pid=28768 log=.dabbler/runs/s22/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[09:40:43]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s22/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[09:40:43]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[09:40:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[09:40:45]</span> <span class="muted">run-of-record</span> suite=toolkit-unit stage=final-full why=toolkit-unit declares whole_at_close command=python -X utf8 -m pytest -q test_music_glyph_toolkit.py</div>
+<div class="line"><span class="at">[09:40:45]</span> <span class="muted">job-started</span> name=run of record: toolkit-unit pid=38288 log=.dabbler/runs/s22/driver/jobs/run-of-record-toolkit-unit.log usual=0:10</div>
+<div class="line"><span class="at">[09:41:09]</span> <span class="muted">job-finished</span> name=run of record: toolkit-unit exit=<span class="good">0</span> log=.dabbler/runs/s22/driver/jobs/run-of-record-toolkit-unit.log</div>
+<div class="line"><span class="at">[09:41:09]</span> <span class="muted">run-of-record</span> suite=toolkit-integration stage=final-full why=toolkit-integration declares whole_at_close command=python -m pytest -q test_integration.py</div>
+<div class="line"><span class="at">[09:41:09]</span> <span class="muted">job-started</span> name=run of record: toolkit-integration pid=77028 log=.dabbler/runs/s22/driver/jobs/run-of-record-toolkit-integration.log usual=0:21</div>
+<div class="line"><span class="at">[09:41:51]</span> <span class="muted">job-finished</span> name=run of record: toolkit-integration exit=<span class="good">0</span> log=.dabbler/runs/s22/driver/jobs/run-of-record-toolkit-integration.log</div>
+<div class="line"><span class="at">[09:41:51]</span> <span class="muted">run-of-record</span> suite=release-script stage=final-full why=release-script declares whole_at_close command=python -X utf8 -m pytest -q tools/test_github_release.py</div>
+<div class="line"><span class="at">[09:41:51]</span> <span class="muted">job-started</span> name=run of record: release-script pid=15016 log=.dabbler/runs/s22/driver/jobs/run-of-record-release-script.log usual=0:09</div>
+<div class="line"><span class="at">[09:41:53]</span> <span class="muted">job-finished</span> name=run of record: release-script exit=<span class="good">0</span> log=.dabbler/runs/s22/driver/jobs/run-of-record-release-script.log</div>
+<div class="line"><span class="at">[09:41:53]</span> <span class="muted">run-of-record</span> suite=tutorial-pictures stage=final-full why=tutorial-pictures declares whole_at_close command=python -X utf8 -m pytest -q tools/test_tutorial_pictures.py</div>
+<div class="line"><span class="at">[09:41:53]</span> <span class="muted">job-started</span> name=run of record: tutorial-pictures pid=60800 log=.dabbler/runs/s22/driver/jobs/run-of-record-tutorial-pictures.log usual=0:20</div>
+<div class="line"><span class="at">[09:41:55]</span> <span class="muted">job-finished</span> name=run of record: tutorial-pictures exit=<span class="good">0</span> log=.dabbler/runs/s22/driver/jobs/run-of-record-tutorial-pictures.log</div>
+<div class="line"><span class="at">[09:41:55]</span> <span class="muted">run-of-record</span> suite=ci-workflow stage=final-full why=ci-workflow declares whole_at_close command=python -X utf8 -m pytest -q tools/test_ci_workflow.py</div>
+<div class="line"><span class="at">[09:41:55]</span> <span class="muted">job-started</span> name=run of record: ci-workflow pid=16472 log=.dabbler/runs/s22/driver/jobs/run-of-record-ci-workflow.log</div>
+<div class="line"><span class="at">[09:41:57]</span> <span class="muted">job-finished</span> name=run of record: ci-workflow exit=<span class="good">0</span> log=.dabbler/runs/s22/driver/jobs/run-of-record-ci-workflow.log</div>
+<div class="line"><span class="at">[09:41:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[09:42:01]</span> <span class="muted">committing</span> subject=Session 22: Contributing, CI, and version 1.3.0</div>
+<div class="line"><span class="at">[09:42:02]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[09:42:05]</span> <span class="muted">landed</span> commit=42da3651acc466d4eb079fdd0ac82dadff73c617</div>
+<div class="line"><span class="at">[09:42:05]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[09:42:05]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[09:42:05]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[09:42:05]</span> <span class="muted">job-started</span> name=close pid=36012 log=.dabbler/runs/s22/driver/jobs/close.log</div>
+<div class="line"><span class="at">[09:42:52]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s22/driver/jobs/close.log</div>
+<div class="line"><span class="at">[09:42:52]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[09:42:52]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>toolkit-unit</td><td>final-full</td><td><span class="good">passed</span></td><td>18s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q test_music_glyph_toolkit.py</span></td></tr>
+<tr><td>toolkit-integration</td><td>final-full</td><td><span class="good">passed</span></td><td>40s</td><td></td><td></td><td></td><td><span class="mono">python -m pytest -q test_integration.py</span></td></tr>
+<tr><td>release-script</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q tools/test_github_release.py</span></td></tr>
+<tr><td>tutorial-pictures</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q tools/test_tutorial_pictures.py</span></td></tr>
+<tr><td>ci-workflow</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">python -X utf8 -m pytest -q tools/test_ci_workflow.py</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-ci-workflow</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-release-script</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-integration</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-toolkit-unit</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-tutorial-pictures</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>
