@@ -17,7 +17,7 @@ An Inkscape extension that turns a drawn notehead, clef, rest or accidental into
 
 [The guide to the four tools](https://notationtrainer.darndestdabbler.org/guide/), on the Trainer's site, says how they fit together.
 
-**Status:** 1.2.0 — complete for its scope. The files it writes keep [format 1](docs/glyph-svg-format.md).
+**Status:** 1.3.0 — complete for its scope. The files it writes keep [format 1](docs/glyph-svg-format.md).
 
 ## Known limitations
 
@@ -51,7 +51,7 @@ The extension is three files: `music_glyph_toolkit_notehead.inx`, `music_glyph_t
    * **Linux:** `~/.config/inkscape/extensions/`. A Flatpak or Snap Inkscape keeps its folder elsewhere, so use the folder that Preferences shows.
 3. **Copy all three files** into that folder, directly inside it rather than in a subfolder.
 4. **Restart Inkscape.** It reads extensions only when it starts, so close every Inkscape window and open it again.
-5. **Check that it loaded.** Open **Extensions → Music Typography**. It has two entries, **Notehead Formatter…** and **General Glyph Formatter…**. The first line of each dialog shows the version you installed, for example `Music Glyph Toolkit 1.2.0`.
+5. **Check that it loaded.** Open **Extensions → Music Typography**. It has two entries, **Notehead Formatter…** and **General Glyph Formatter…**. The first line of each dialog shows the version you installed, for example `Music Glyph Toolkit 1.3.0`.
 
 ### Update
 
@@ -295,6 +295,10 @@ python -m pytest test_integration.py -v -k "LilyPond or OneApply or DialogCombin
 From the repository root, `python -m pytest` runs both files (install `pytest` with `python -m pip install -r requirements-dev.txt`).
 
 See `tests/README.md` for full setup instructions.
+
+## Contributing
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md) says how to set up, run the suites and add a test, how the maintainer would have the work done, and how a pull request is taken. Ask a question in [Discussions](https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/discussions), and report a fault in [Issues](https://github.com/darndestdabbler/inkscape-music-glyph-toolkit/issues).
 
 ## License
 

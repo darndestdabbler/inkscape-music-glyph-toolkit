@@ -1,5 +1,74 @@
 # Changelog
 
+## 1.3.0
+
+Used by hand or by an AI, and open to contributors. What the formatters
+write is unchanged: a file formatted by 1.2.0 formats to the same bytes.
+
+### The command line, written down
+
+- Both formatters run from a terminal with no Inkscape open, for a person
+  with many files, a script, or an AI that writes the SVG as text. The
+  README's new section **From the command line** gives the install
+  (`inkex` from PyPI), a command for each formatter on an example file, and
+  a table of every argument with its dialog control, values and default.
+- When Apply would stop in Inkscape, the command writes no file, prints
+  the same message to standard error, and exits with a code other than 0.
+  A file that is already formatted is not written again.
+
+### A check that changes nothing
+
+- `python music_glyph_toolkit.py --check <file.svg>` reads one file and
+  writes nothing. It exits with 0 when the file keeps format 1, and
+  otherwise with 1 and one line per fault, naming the element, the rule
+  and the fix: shapes that are not paths, the `notehead` and `hollow` ids
+  (counted over the whole file, `<defs>` included), stems that are rects
+  with known ids, a pair missing a rect, named and unnamed stems together,
+  a transform left on an element, the viewport, and `data-lilypond-*`
+  attributes missing or disagreeing with their path.
+
+### The format's own page
+
+- [`docs/glyph-svg-format.md`](docs/glyph-svg-format.md) sets out
+  **format 1**, the SVG the toolkit writes and the Configurator imports,
+  as numbered rules, each with what the Configurator's importer does with
+  it. The README keeps a short summary that links to it.
+
+### Examples
+
+- [`examples/`](examples/README.md) holds noteheads (solid, hollow,
+  stemless), a clef, and three shapes an AI wrote, each as drawn and as
+  formatted, with the command that made it. A test makes each again, byte
+  for byte.
+
+### A tutorial, and a guide for an AI
+
+- [`docs/tutorial.md`](docs/tutorial.md) takes a first solid notehead from
+  an empty Inkscape document to a file the Configurator imports, then a
+  hollow notehead and a clef, with before-and-after pictures made from
+  `examples/`.
+- [`docs/using-with-ai.md`](docs/using-with-ai.md) says what to give an AI,
+  the loop it works in (write the shapes as paths, format, check, read the
+  faults, correct), what it cannot do, three prompts with their results,
+  and where the file goes next.
+- The README opens with what the toolkit is, its two ways of use, and its
+  three companion tools.
+
+### Open to contributors
+
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): setting up, running the suites,
+  adding a test, the CC0 1.0 dedication of a contribution, how the
+  maintainer would have the work done, and how a pull request from outside
+  is taken.
+- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), the Contributor Covenant 2.1,
+  and [`SECURITY.md`](SECURITY.md), which says what the extension touches
+  and how to report a fault privately.
+- Issue forms for a fault and an idea, a pull request template, and a CI
+  workflow that runs every test suite on each pull request and each push
+  to `main`.
+- `AGENTS.md` tells an AI that a visitor opens in the repository that it
+  is not the session orchestrator, and where to read instead.
+
 ## 1.2.0
 
 ### Side stems and middle stems, named

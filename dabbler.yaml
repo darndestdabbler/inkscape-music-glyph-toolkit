@@ -60,6 +60,18 @@ testing:
       test_glob: "test_tutorial_pictures.py"
       test_name: "test_{name}.py"
 
+    # The CI workflow runs each suite above, and this one, with the same
+    # command: this suite holds .github/workflows/tests.yml to this file.
+    - name: ci-workflow
+      command: python -X utf8 -m pytest -q tools/test_ci_workflow.py
+      expensive: true
+      whole_at_close: true
+      runs_whole: true
+      covers: [.github/workflows/tests.yml, dabbler.yaml, tools/test_ci_workflow.py]
+      test_roots: ["tools"]
+      test_glob: "test_ci_workflow.py"
+      test_name: "test_{name}.py"
+
 # Step (f) of the lifecycle: pack, then push to a feed. A session that
 # declared itself releasable publishes through this block -- argv, never a
 # shell string. The pack zips HEAD, named from version.json's version. The

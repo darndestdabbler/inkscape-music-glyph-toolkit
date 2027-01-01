@@ -1,0 +1,39 @@
+# Runs every suite dabbler.yaml names, with the same command, on every pull
+# request and every push to main. tools/test_ci_workflow.py holds the `run:`
+# lines below to dabbler.yaml: a suite added there is added here too.
+#
+# Windows, because inkex 1.4.1 needs PyGObject everywhere else, which pip
+# builds only against system libraries, and because the maintainer's Inkscape
+# runs there: toolkit-integration, run without -X utf8, then proves its file
+# reads do not depend on the console code page.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  suites:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install requirements-dev.txt
+        run: python -m pip install -r requirements-dev.txt
+      - name: toolkit-unit
+        run: python -X utf8 -m pytest -q test_music_glyph_toolkit.py
+      - name: toolkit-integration
+        run: python -m pytest -q test_integration.py
+      - name: release-script
+        run: python -X utf8 -m pytest -q tools/test_github_release.py
+      - name: tutorial-pictures
+        run: python -X utf8 -m pytest -q tools/test_tutorial_pictures.py
+      - name: ci-workflow
+        run: python -X utf8 -m pytest -q tools/test_ci_workflow.py
