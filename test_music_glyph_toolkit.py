@@ -2201,6 +2201,18 @@ class TestCheckGlyphSvg:
             f"{word}: rule 6: is a second element with the id '{word}', and a file has one. "
             "Give it another id, or delete it."]
 
+    @pytest.mark.parametrize('word', ['notehead', 'hollow'])
+    def test_rule_6_a_second_element_with_the_id_in_defs(self, word):
+        root = formatted()
+        defs = root.find(f'{SVG_NS}defs')
+        if defs is None:
+            defs = add(root, 'defs')
+        root.insert(0, defs)  # before the layer, where Inkscape writes it
+        add(defs, 'path', id=word, d='M 0.0 0.0 L 1.0 1.0 Z')
+        assert check_glyph_svg(root) == [
+            f"{word}: rule 6: is a second element with the id '{word}', and a file has one. "
+            "Give it another id, or delete it."]
+
     def test_rule_6_a_formatted_notehead_copied(self):
         root = formatted()
         notehead = by_id(root, 'notehead')

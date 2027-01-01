@@ -1083,12 +1083,18 @@ def check_glyph_svg(root):
         if el.get('transform') is not None:
             fault(el, 5, f"has a transform. {APPLY_AGAIN}, which bakes it into the coordinates.")
 
-    # Rule 6: one notehead, at most one hollow
+    # Rule 6: one notehead, at most one hollow, counted over the whole file
+    # (<defs> and the guidelines layer included), keeping the drawn one
     if is_notehead:
         for word in ('notehead', 'hollow'):
-            for el in [el for el in drawn if el.get('id') == word][1:]:
-                fault(el, 6, f"is a second element with the id '{word}', and a file has one. "
-                             "Give it another id, or delete it.")
+            same = [el for el in root.iter() if isinstance(el.tag, str) and el.get('id') == word]
+            kept = next((el for el in drawn if el.get('id') == word), None)
+            if kept is None and same:
+                kept = same[0]
+            for el in same:
+                if el is not kept:
+                    fault(el, 6, f"is a second element with the id '{word}', and a file has "
+                                 "one. Give it another id, or delete it.")
         for p in paths:
             for word in ('notehead', 'hollow'):
                 eid = p.get('id') or ''

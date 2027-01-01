@@ -124,7 +124,8 @@ reads `d`, `x`, `y`, `width` and `height` as they are.
 
 *Notehead file.* Exactly one element has the id `notehead`, and it is a
 path. At most one element has the id `hollow`, and it is a path: the cutout
-drawn over the notehead, as in a minim. No second element has either id. No other path's id contains
+drawn over the notehead, as in a minim. No second element anywhere in the
+file has either id: not in `<defs>`, and not in the guidelines layer. No other path's id contains
 `notehead` or `hollow`. The file may have other paths: the formatter moves
 and scales them with the notehead, and the export writes each one.
 
@@ -355,7 +356,9 @@ const lilypondPath = noteheadElem.getAttribute('data-lilypond-notehead');
 
 ## What a reader ignores
 
-These are in every file the toolkit writes, and no rule governs them:
+These are in every file the toolkit writes, and no rule governs them, except
+that neither the guidelines layer nor `<defs>` holds a second element with
+the id `notehead` or `hollow` (rule 6):
 
 - **The guidelines layer**, `<g id="guidelines-layer">`, labelled
   *Semitone Guidelines*. It holds one group of two dashed `<line>` elements

@@ -92,3 +92,10 @@
 ## Session 19 verification — LEFT_TO_A_PERSON after 3 round(s)
 
 - For a person: Should the work stay as it is, though the reviewer found this wrong with it? Rule 6 ignores duplicate `notehead`/`hollow` IDs inside `<defs>`, so `--check` exits 0 for a document that violates the stated uniqueness contract.
+
+## Session 20 verification — VERIFIED after 1 round(s)
+
+- Verifier: gpt-5.6-terra (openai) over api
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: none — this round's verifier could not look at the tree
+- Raw round output: `.dabbler/runs/s20/`
