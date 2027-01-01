@@ -754,8 +754,9 @@ repository, and that every command they give runs. Suites
 
 ### Session 22: Contributing, CI, and version 1.3.0
 
-**Why.** Nothing tells a person how to contribute, that Dabbler is not
-needed to do so, or that the code may be cloned and taken elsewhere; no
+**Why.** Nothing tells a person how to contribute, how the maintainer
+would have the work done, or that the code may be cloned and taken
+elsewhere; no
 test runs on a pull request; and a visitor's AI that opens the
 repository reads `AGENTS.md` and takes itself for the orchestrator. No
 release: session 23 publishes.
@@ -770,9 +771,20 @@ step 2.
    requirements-dev.txt`), run the three suites, and add a test. That
    the licence is CC0 1.0, so a contribution is given to the public
    domain, and that anyone may clone the code and build something else
-   from it, with no permission asked. That Dabbler, `AGENTS.md`,
-   `dabbler.yaml` and `docs/sessions/` are the maintainer's own way of
-   working with AI and are needed by no contributor. **Proposed rule for
+   from it, with no permission asked. **How the maintainer would have
+   the work done**, from the operator's consultation of 2027-01-01: the
+   maintainer strongly prefers that a contributor work with
+   dabbler-ai-orchestration
+   (`https://github.com/darndestdabbler/dabbler-ai-orchestration`), or
+   with something equivalent, which is anything that ensures three
+   things: that all work is cross-verified by another AI agent, one
+   that did not write it; that all work is covered by automated tests;
+   and that all work is sufficiently documented. It is a strong
+   preference and not a condition: a pull request made another way is
+   still read. `AGENTS.md`, `dabbler.yaml` and `docs/sessions/` are how
+   this repository is set up for it. The maintainer is happy to help
+   any developer get started with dabbler-ai-orchestration, and the
+   page says where to ask (Discussions). **Proposed rule for
    a pull request from outside:** it is opened against `main`, CI runs
    the suites, the maintainer reviews it and merges it between sessions,
    and a change too large to review in one reading is asked for in
@@ -782,13 +794,16 @@ step 2.
    operator's address for reports. **`SECURITY.md`**, short: what the
    extension touches, and how to report a fault privately.
 4. **`.github/`**: issue forms for a fault (the Inkscape version, the
-   file, what happened) and for an idea; a pull request template; and a
+   file, what happened) and for an idea; a pull request template, which
+   asks how the change was cross-verified, which tests cover it and
+   what documents it; and a
    workflow that runs the three suites on every pull request and every
    push to `main`, on Python as `requirements-dev.txt` needs it.
 5. **`AGENTS.md`, outside the managed fence**, and `CLAUDE.md`'s tail: a
    paragraph for an AI that was not started by Dabbler. It is not the
    orchestrator; to use the toolkit it reads `docs/using-with-ai.md`; to
-   contribute it reads `CONTRIBUTING.md`. The check is that
+   contribute it reads `CONTRIBUTING.md`, whose three things asked of
+   the work hold for it too. The check is that
    `dabbler bootstrap` leaves the paragraph where it is.
 6. **`CHANGELOG.md`** under 1.3.0: the command line documented, the
    check, the format's page, the examples, the tutorial, the AI guide
