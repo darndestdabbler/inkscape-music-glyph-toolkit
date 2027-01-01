@@ -13,9 +13,9 @@ An Inkscape extension that turns a drawn notehead, clef, rest or accidental into
 |---|---|
 | [Chromatic Notation Configurator](https://github.com/darndestdabbler/chromatic-notation-configurator) | designs a notation in the browser, and imports these files as its noteheads and clefs |
 | [LilyPond Chromatic Notation Base](https://github.com/darndestdabbler/lilypond-chromatic-notation-base) | the engine: engraves scores in the notation the Configurator exports, with these shapes |
-| [Chromatic Notation Trainer](https://github.com/darndestdabbler/chromatic-notation-trainer) | drills a student in a notation the Configurator made |
+| [Chromatic Notation Trainer](https://github.com/darndestdabbler/chromatic-notation-trainer) | teaches a student to play from a notation the Configurator made, on their own instrument: each bar is heard and then played, with the fingering shown on a picture of the instrument |
 
-[The guide to the four tools](https://notationtrainer.darndestdabbler.org/guide/), on the Trainer's site, says how they fit together.
+[Make your own notation and lessons](https://notationtrainer.darndestdabbler.org/guide/make-your-own.html), on the Trainer's site, takes you through the four tools in order.
 
 **Status:** 1.3.0 — complete for its scope. The files it writes keep [format 1](docs/glyph-svg-format.md).
 

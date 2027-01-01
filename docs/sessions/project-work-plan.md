@@ -36,6 +36,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 22 | Contributing, CI, and version 1.3.0 | no | 2027-01-01 |
 | 23 | Release 1.3.0 (release: 1.3.0) | yes | 2027-01-01 |
 | 24 | Refresh the framework's guidance | no | 2027-01-01 |
+| 25 | The four tools' page, and the Trainer as it is, in the README | no | 2027-01-01 |
 
 ### Session 1 — Author or import the solution plan
 
@@ -193,3 +194,9 @@ Release 1.3.0: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 Refresh the framework's managed guidance in AGENTS.md and CLAUDE.md by running `dabbler bootstrap` at the repository root with no options, then confirm that only the text between the dabbler:managed markers changed: the paragraph 'If Dabbler did not start you' stays above the fence in AGENTS.md and its Claude Code counterpart after the fence in CLAUDE.md, word for word; the heading names inkscape-music-glyph-toolkit; and any other file bootstrap touched is put back. No hand edit inside the fence, no change to dabbler.yaml, the suites, the extension or the documents, and no release.
+
+### Session 25 — The four tools' page, and the Trainer as it is, in the README
+
+**Releasable: no.**
+
+Bring the README's description of the companions up to date with the Trainer's 1.1.0 and the page that takes a reader through the four tools: the sentence under the table of companions links 'Make your own notation and lessons' at https://notationtrainer.darndestdabbler.org/guide/make-your-own.html instead of the guide's front page, and the Trainer's row takes the wording the Configurator's and the engine's READMEs now give it (teaches a student to play from a notation the Configurator made, on their own instrument: each bar heard and then played, with the fingering shown on a picture of the instrument), naming no count of instruments or notations. CONTRIBUTING.md, docs/, examples/README.md and tests/README.md are checked for another description of the Trainer or link to the guide; a search finds none outside the README and the session transcripts, which are records and stay as they are. No code, .inx, example, reference file, command or code block changes; no changelog entry, no version, nothing written in another repository.
